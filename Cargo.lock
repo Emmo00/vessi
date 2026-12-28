@@ -1449,6 +1449,7 @@ dependencies = [
  "futures-core",
  "pin-project-lite",
  "tokio",
+ "tokio-util",
 ]
 
 [[package]]
@@ -1745,11 +1746,13 @@ dependencies = [
  "chrono",
  "clap",
  "serde_json",
+ "tempfile",
  "tokio",
  "tokio-stream",
  "tonic",
  "tracing",
  "tracing-subscriber",
+ "uuid",
  "vessi-backend",
  "vessi-core",
  "vessi-cri",
