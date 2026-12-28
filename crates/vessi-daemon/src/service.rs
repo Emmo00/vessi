@@ -93,8 +93,10 @@ impl RuntimeService for VessiService {
                 features: Some(RuntimeHandlerFeatures {
                     recursive_read_only_mounts: false,
                     user_namespaces: false,
+                    cgroup_namespaces: false,
                 }),
             }],
+            features: None,
         }))
     }
 

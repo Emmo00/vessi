@@ -51,7 +51,7 @@ fn map_disk(d: Disk) -> DiskInfo {
         id: d.id.to_string(),
         name: d.name,
         labels: d.labels,
-        size_bytes: d.size.bytes(),
+        size_bytes: d.size.get(),
         frozen: d.frozen,
         ready,
         says: d.says.map(|s| ImageSays {
@@ -72,13 +72,13 @@ fn map_machine(m: Machine) -> MachineInfo {
         Phase::Running => MachinePhase::Running,
         Phase::Paused => MachinePhase::Paused,
         Phase::Hibernated => MachinePhase::Hibernated,
+        _ => MachinePhase::Stopped,
     };
     let address = m.shape.nets().find_map(|n| n.address.clone());
     let ended = m.ended.map(|e| match e {
         Ended::Code(c) => MachineEnded::Code(c),
         Ended::Signal(s) => MachineEnded::Signal(s),
     });
-    let size = m.shape.size();
     MachineInfo {
         id: m.id.to_string(),
         name: m.name,
@@ -88,19 +88,18 @@ fn map_machine(m: Machine) -> MachineInfo {
         on_worker: m.on.map(|w| w.to_string()),
         from_point: m.from.map(|p| p.to_string()),
         ended,
-        cpus: size.cpus(),
-        memory_bytes: size.memory().bytes(),
+        cpus: m.shape.cpus,
+        memory_bytes: m.shape.memory.get(),
     }
 }
 
 fn map_point(p: Point) -> PointInfo {
+    let boot_disk_id = p.disk("boot").map(|d| d.to_string());
     let state = match p.state {
         VirtaxPointState::Keeping => PointState::Keeping,
         VirtaxPointState::Ready => PointState::Ready,
         VirtaxPointState::Failed { why } => PointState::Failed(why),
     };
-    let boot_disk_id = p.disk("boot").map(|d| d.to_string());
-    let size = p.shape.size();
     PointInfo {
         id: p.id.to_string(),
         machine_id: p.of.to_string(),
@@ -108,8 +107,8 @@ fn map_point(p: Point) -> PointInfo {
         labels: p.labels,
         state,
         boot_disk_id,
-        cpus: size.cpus(),
-        memory_bytes: size.memory().bytes(),
+        cpus: p.shape.cpus,
+        memory_bytes: p.shape.memory.get(),
     }
 }
 
@@ -426,8 +425,9 @@ impl VirtaxBackend for RealVirtaxBackend {
             item.map(|line| LogLine {
                 at: line.at,
                 stream: match line.stream {
-                    LineStream::Stdout => LogStreamKind::Stdout,
-                    LineStream::Stderr => LogStreamKind::Stderr,
+                    LineStream::Output => LogStreamKind::Stdout,
+                    LineStream::Errors => LogStreamKind::Stderr,
+                    _ => LogStreamKind::Stdout,
                 },
                 line: line.line,
             })
