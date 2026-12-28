@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::Arc;
@@ -11,14 +11,20 @@ use tokio_stream::{Stream, StreamExt};
 use tonic::{Request, Response, Status};
 use tracing::{info, warn};
 use uuid::Uuid;
-use vessi_backend::{BackendError, CreateOciSpec, MachinePhase, VirtaxBackend};
-use vessi_core::checkpoint::read_manifest;
+use vessi_backend::{
+    BackendError, CreateFromPointSpec, CreateOciSpec, MachinePhase, VirtaxBackend,
+};
+use vessi_core::checkpoint::{
+    CheckpointManifest, MANIFEST_FILENAME, MANIFEST_VERSION, RestoreExpectation, hash_env_map,
+    read_manifest, validate_restore_compat, write_manifest,
+};
 use vessi_core::state::{
     ContainerPhase, ContainerRecord, ImageRecord, SandboxPhase, SandboxRecord, StateStore,
     VessiState,
 };
 use vessi_core::validation::{
-    validate_container_config, validate_runtime_handler, validate_sandbox_config,
+    validate_container_config, validate_options_empty, validate_runtime_handler,
+    validate_sandbox_config,
 };
 use vessi_core::{
     CRI_API_VERSION, LABEL_CONTAINER_ID, LABEL_IMAGE_REF, LABEL_MANAGED, LABEL_NODE,
@@ -332,6 +338,115 @@ fn find_image_in_state<'a>(state: &'a VessiState, ref_or_id: &str) -> Option<&'a
         .or_else(|| state.images.values().find(|img| img.image_ref == ref_or_id))
 }
 
+/// Parses the standard gRPC `grpc-timeout` metadata header (`<digits><H|M|S|m|u|n>`).
+/// `CheckpointPod` and `RestorePod` both require the caller to set a deadline.
+fn parse_grpc_timeout(metadata: &tonic::metadata::MetadataMap) -> Result<Duration, Status> {
+    let raw = metadata
+        .get("grpc-timeout")
+        .ok_or_else(|| Status::invalid_argument("caller deadline (grpc-timeout) is required"))?
+        .to_str()
+        .map_err(|_| Status::invalid_argument("invalid grpc-timeout header encoding"))?;
+    if raw.len() < 2 {
+        return Err(Status::invalid_argument(format!(
+            "invalid grpc-timeout value '{raw}'"
+        )));
+    }
+    let (digits, unit) = raw.split_at(raw.len() - 1);
+    let value: u64 = digits
+        .parse()
+        .map_err(|_| Status::invalid_argument(format!("invalid grpc-timeout value '{raw}'")))?;
+    let dur = match unit {
+        "H" => Duration::from_secs(value.saturating_mul(3600)),
+        "M" => Duration::from_secs(value.saturating_mul(60)),
+        "S" => Duration::from_secs(value),
+        "m" => Duration::from_millis(value),
+        "u" => Duration::from_micros(value),
+        "n" => Duration::from_nanos(value),
+        _ => {
+            return Err(Status::invalid_argument(format!(
+                "invalid grpc-timeout unit in '{raw}'"
+            )));
+        }
+    };
+    if dur.is_zero() {
+        return Err(Status::deadline_exceeded("caller deadline is zero"));
+    }
+    Ok(dur)
+}
+
+fn validate_empty_checkpoint_output_dir(path: &str) -> Result<PathBuf, Status> {
+    if path.is_empty() {
+        return Err(Status::invalid_argument("output_path must not be empty"));
+    }
+    let out_dir = PathBuf::from(path);
+    if !out_dir.is_absolute() {
+        return Err(Status::invalid_argument(
+            "output_path must be an absolute path",
+        ));
+    }
+    let meta = std::fs::metadata(&out_dir).map_err(|e| {
+        Status::invalid_argument(format!(
+            "output_path '{}' must already exist: {e}",
+            out_dir.display()
+        ))
+    })?;
+    if !meta.is_dir() {
+        return Err(Status::invalid_argument(format!(
+            "output_path '{}' must be a directory",
+            out_dir.display()
+        )));
+    }
+    let mut entries = std::fs::read_dir(&out_dir).map_err(|e| {
+        Status::internal(format!(
+            "failed to read output_path '{}': {e}",
+            out_dir.display()
+        ))
+    })?;
+    if entries.next().is_some() {
+        return Err(Status::invalid_argument(format!(
+            "output_path '{}' must be empty",
+            out_dir.display()
+        )));
+    }
+    Ok(out_dir)
+}
+
+fn cleanup_partial_manifest_files(out_dir: &Path) {
+    let _ = std::fs::remove_file(out_dir.join(format!("{MANIFEST_FILENAME}.tmp")));
+    let _ = std::fs::remove_file(out_dir.join(MANIFEST_FILENAME));
+}
+
+fn build_restore_expectation(
+    config: &ContainerConfig,
+    env: &BTreeMap<String, String>,
+    cpus: u32,
+    memory_bytes: u64,
+) -> RestoreExpectation {
+    let container_name = config
+        .metadata
+        .as_ref()
+        .map(|m| m.name.clone())
+        .unwrap_or_default();
+    let image_ref = config
+        .image
+        .as_ref()
+        .map(|i| i.image.clone())
+        .unwrap_or_default();
+    let user = parse_user(config).unwrap_or_default();
+    RestoreExpectation {
+        container_name,
+        image_ref,
+        image_digest: None,
+        command: config.command.clone(),
+        args: config.args.clone(),
+        workdir: config.working_dir.clone(),
+        user,
+        env_hashes: hash_env_map(env),
+        cpus: Some(cpus),
+        memory_bytes: Some(memory_bytes),
+    }
+}
+
 #[tonic::async_trait]
 impl RuntimeService for VessiService {
     type StreamPodSandboxesStream = BoxStream<StreamPodSandboxesResponse>;
@@ -643,7 +758,7 @@ impl RuntimeService for VessiService {
             .config
             .ok_or_else(|| Status::invalid_argument("missing container config"))?;
 
-        let (base_disk_id, image_ref, image_digest) = {
+        let (restore_from, base_disk_info) = {
             let state = self.state.lock().await;
             let sbx = state
                 .sandboxes
@@ -662,37 +777,85 @@ impl RuntimeService for VessiService {
             validate_container_config(&config, existing)
                 .map_err(|e| Status::invalid_argument(e.to_string()))?;
 
-            let requested_image = config
-                .image
-                .as_ref()
-                .map(|i| i.image.as_str())
-                .unwrap_or_default();
-            let img = find_image_in_state(&state, requested_image).ok_or_else(|| {
-                Status::not_found(format!(
-                    "image '{requested_image}' has not been pulled on this node"
-                ))
-            })?;
-            let digest = img.repo_digests.first().cloned().unwrap_or_default();
-            (img.id.clone(), img.image_ref.clone(), digest)
+            if let Some(ref ckpt_name) = sbx.restore_from {
+                (Some(ckpt_name.clone()), None)
+            } else {
+                let requested_image = config
+                    .image
+                    .as_ref()
+                    .map(|i| i.image.as_str())
+                    .unwrap_or_default();
+                let img = find_image_in_state(&state, requested_image).ok_or_else(|| {
+                    Status::not_found(format!(
+                        "image '{requested_image}' has not been pulled on this node"
+                    ))
+                })?;
+                let digest = img.repo_digests.first().cloned().unwrap_or_default();
+                (None, Some((img.id.clone(), img.image_ref.clone(), digest)))
+            }
         };
 
         let env = parse_envs(config.envs.clone())?;
+        let (cpus, memory_bytes) = parse_resources(&config);
         let container_id = format!("ctr-{}", Uuid::new_v4().simple());
         let mut disk_labels = self.base_labels();
         disk_labels.insert(LABEL_SANDBOX_ID.to_string(), sbx_id.clone());
         disk_labels.insert(LABEL_CONTAINER_ID.to_string(), container_id.clone());
 
-        let boot_disk = self
-            .backend
-            .copy_disk(&base_disk_id, &format!("vessi-{container_id}"), disk_labels)
-            .await
-            .map_err(backend_to_status)?;
+        // R12: annotation-based restore validates strictly and never falls back to cold boot.
+        let (base_disk_id, boot_disk_id, image_ref, image_digest, from_point_id, deny_egress) =
+            if let Some(ckpt_name) = restore_from {
+                let ckpt_dir = self.store.checkpoints_dir().join(&ckpt_name);
+                let manifest = read_manifest(&ckpt_dir).map_err(|e| {
+                    Status::failed_precondition(format!(
+                        "restore checkpoint '{ckpt_name}' is invalid or missing: {e}"
+                    ))
+                })?;
+                let expected = build_restore_expectation(&config, &env, cpus, memory_bytes);
+                validate_restore_compat(&manifest, &expected).map_err(|e| {
+                    Status::failed_precondition(format!(
+                        "restore checkpoint '{ckpt_name}' is incompatible: {e}"
+                    ))
+                })?;
+                let boot_disk = self
+                    .backend
+                    .copy_point_boot_disk(
+                        &manifest.point_id,
+                        &format!("vessi-{container_id}"),
+                        disk_labels,
+                    )
+                    .await
+                    .map_err(backend_to_status)?;
+                (
+                    None,
+                    boot_disk.id,
+                    manifest.image_ref,
+                    manifest.image_digest,
+                    Some(manifest.point_id),
+                    manifest.deny_egress,
+                )
+            } else {
+                let (base_id, img_ref, img_digest) = base_disk_info
+                    .ok_or_else(|| Status::internal("missing base image metadata"))?;
+                let boot_disk = self
+                    .backend
+                    .copy_disk(&base_id, &format!("vessi-{container_id}"), disk_labels)
+                    .await
+                    .map_err(backend_to_status)?;
+                (
+                    Some(base_id),
+                    boot_disk.id,
+                    img_ref,
+                    img_digest,
+                    None,
+                    false,
+                )
+            };
 
         let meta = config
             .metadata
             .clone()
             .ok_or_else(|| Status::invalid_argument("missing container metadata"))?;
-        let (cpus, memory_bytes) = parse_resources(&config);
         let user = parse_user(&config);
         let workdir = if config.working_dir.is_empty() {
             None
@@ -714,11 +877,11 @@ impl RuntimeService for VessiService {
             env,
             cpus,
             memory_bytes,
-            base_disk_id: Some(base_disk_id),
-            boot_disk_id: Some(boot_disk.id),
+            base_disk_id,
+            boot_disk_id: Some(boot_disk_id.clone()),
             machine_id: None,
-            from_point_id: None,
-            deny_egress: false,
+            from_point_id,
+            deny_egress,
             log_path: config.log_path,
             phase: ContainerPhase::Created,
             created_at_ns: Utc::now().timestamp_nanos_opt().unwrap_or_default(),
@@ -732,7 +895,12 @@ impl RuntimeService for VessiService {
 
         let mut state = self.state.lock().await;
         state.containers.insert(container_id.clone(), record);
-        self.persist_locked(&state)?;
+        if let Err(err) = self.persist_locked(&state) {
+            state.containers.remove(&container_id);
+            drop(state);
+            let _ = self.backend.remove_disk(&boot_disk_id).await;
+            return Err(err);
+        }
 
         info!(container_id = %container_id, "CreateContainer succeeded");
         Ok(Response::new(CreateContainerResponse { container_id }))
@@ -774,23 +942,36 @@ impl RuntimeService for VessiService {
         labels.insert(LABEL_SANDBOX_ID.to_string(), ctr.sandbox_id.clone());
         labels.insert(LABEL_CONTAINER_ID.to_string(), container_id.clone());
 
-        let machine = self
-            .backend
-            .create_oci_machine(CreateOciSpec {
-                boot_disk_id,
-                name: format!("vessi-{container_id}"),
-                labels,
-                network_id,
-                cpus: ctr.cpus,
-                memory_bytes: ctr.memory_bytes,
-                command: ctr.command,
-                args: ctr.args,
-                workdir: ctr.workdir,
-                user: ctr.user,
-                env: ctr.env,
-            })
-            .await
-            .map_err(backend_to_status)?;
+        let machine = if let Some(point_id) = ctr.from_point_id {
+            self.backend
+                .create_from_point_machine(CreateFromPointSpec {
+                    point_id,
+                    boot_disk_id,
+                    name: format!("vessi-{container_id}"),
+                    labels,
+                    network_id,
+                    deny_egress: ctr.deny_egress,
+                })
+                .await
+                .map_err(backend_to_status)?
+        } else {
+            self.backend
+                .create_oci_machine(CreateOciSpec {
+                    boot_disk_id,
+                    name: format!("vessi-{container_id}"),
+                    labels,
+                    network_id,
+                    cpus: ctr.cpus,
+                    memory_bytes: ctr.memory_bytes,
+                    command: ctr.command,
+                    args: ctr.args,
+                    workdir: ctr.workdir,
+                    user: ctr.user,
+                    env: ctr.env,
+                })
+                .await
+                .map_err(backend_to_status)?
+        };
 
         let now_ns = Utc::now().timestamp_nanos_opt().unwrap_or_default();
         {
@@ -1120,16 +1301,312 @@ impl RuntimeService for VessiService {
 
     async fn checkpoint_pod(
         &self,
-        _request: Request<CheckpointPodRequest>,
+        request: Request<CheckpointPodRequest>,
     ) -> Result<Response<CheckpointPodResponse>, Status> {
-        Err(Status::unimplemented("CheckpointPod lands in Phase 3"))
+        let deadline = parse_grpc_timeout(request.metadata())?;
+        let req = request.into_inner();
+
+        validate_options_empty(&req.options)
+            .map_err(|e| Status::invalid_argument(e.to_string()))?;
+        let out_dir = validate_empty_checkpoint_output_dir(&req.output_path)?;
+
+        if req.container_ids.is_empty() {
+            return Err(Status::invalid_argument("container_ids must be non-empty"));
+        }
+        let mut seen = HashSet::new();
+        for cid in &req.container_ids {
+            if !seen.insert(cid.as_str()) {
+                return Err(Status::invalid_argument(format!(
+                    "duplicate container id '{cid}' in checkpoint request"
+                )));
+            }
+        }
+        if req.container_ids.len() > 1 {
+            return Err(Status::invalid_argument(
+                "multi-container pods are out of scope for vessi",
+            ));
+        }
+        let target_cid = req.container_ids[0].clone();
+
+        let (ctr, network_id) = {
+            let state = self.state.lock().await;
+            let sbx = state.sandboxes.get(&req.pod_sandbox_id).ok_or_else(|| {
+                Status::not_found(format!("pod sandbox '{}' not found", req.pod_sandbox_id))
+            })?;
+            if sbx.phase != SandboxPhase::Ready {
+                return Err(Status::failed_precondition(format!(
+                    "pod sandbox '{}' is not ready",
+                    req.pod_sandbox_id
+                )));
+            }
+            let ctr = state
+                .containers
+                .get(&target_cid)
+                .ok_or_else(|| Status::not_found(format!("container '{target_cid}' not found")))?;
+            if ctr.sandbox_id != req.pod_sandbox_id {
+                return Err(Status::invalid_argument(format!(
+                    "container '{target_cid}' does not belong to sandbox '{}'",
+                    req.pod_sandbox_id
+                )));
+            }
+            if ctr.phase != ContainerPhase::Running {
+                return Err(Status::failed_precondition(format!(
+                    "container '{target_cid}' must be running to checkpoint (is {:?})",
+                    ctr.phase
+                )));
+            }
+            let net_id = state.network_id.clone().unwrap_or_default();
+            (ctr.clone(), net_id)
+        };
+
+        let machine_id = ctr.machine_id.clone().ok_or_else(|| {
+            Status::failed_precondition(format!("container '{target_cid}' has no backing machine"))
+        })?;
+
+        let mut labels = self.base_labels();
+        labels.insert(LABEL_SANDBOX_ID.to_string(), req.pod_sandbox_id.clone());
+        labels.insert(LABEL_CONTAINER_ID.to_string(), target_cid.clone());
+        let point_name = format!("vessi-ckpt-{}", Uuid::new_v4().simple());
+
+        // Track point_id so we can clean it up on timeout or manifest write failure.
+        let captured_id: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
+        let captured_id_task = captured_id.clone();
+        let backend = self.backend.clone();
+
+        let capture_res = tokio::time::timeout(deadline, async move {
+            let pnt = backend
+                .capture_point(&machine_id, &point_name, labels)
+                .await?;
+            *captured_id_task.lock().await = Some(pnt.id.clone());
+            backend.wait_point_ready(&pnt.id).await
+        })
+        .await;
+
+        let ready_point = match capture_res {
+            Ok(Ok(p)) => p,
+            Ok(Err(err)) => {
+                if let Some(pid) = captured_id.lock().await.take() {
+                    let _ = self.backend.remove_point(&pid).await;
+                }
+                cleanup_partial_manifest_files(&out_dir);
+                return Err(backend_to_status(err));
+            }
+            Err(_) => {
+                if let Some(pid) = captured_id.lock().await.take() {
+                    let _ = self.backend.remove_point(&pid).await;
+                }
+                cleanup_partial_manifest_files(&out_dir);
+                return Err(Status::deadline_exceeded(
+                    "CheckpointPod exceeded caller deadline",
+                ));
+            }
+        };
+
+        let manifest = CheckpointManifest {
+            version: MANIFEST_VERSION,
+            point_id: ready_point.id.clone(),
+            container_name: ctr.name,
+            image_ref: ctr.image_ref,
+            image_digest: ctr.image_digest,
+            command: ctr.command,
+            args: ctr.args,
+            workdir: ctr.workdir.unwrap_or_default(),
+            user: ctr.user.unwrap_or_default(),
+            env_hashes: hash_env_map(&ctr.env),
+            cpus: ctr.cpus,
+            memory_bytes: ctr.memory_bytes,
+            network_id,
+            deny_egress: ctr.deny_egress,
+        };
+
+        if let Err(err) = write_manifest(&out_dir, &manifest) {
+            cleanup_partial_manifest_files(&out_dir);
+            let _ = self.backend.remove_point(&ready_point.id).await;
+            return Err(Status::internal(format!(
+                "failed to write checkpoint manifest: {err}"
+            )));
+        }
+
+        info!(
+            sandbox_id = %req.pod_sandbox_id,
+            container_id = %target_cid,
+            point_id = %ready_point.id,
+            output_path = %out_dir.display(),
+            "CheckpointPod succeeded"
+        );
+        Ok(Response::new(CheckpointPodResponse {}))
     }
 
     async fn restore_pod(
         &self,
-        _request: Request<RestorePodRequest>,
+        request: Request<RestorePodRequest>,
     ) -> Result<Response<RestorePodResponse>, Status> {
-        Err(Status::unimplemented("RestorePod lands in Phase 3"))
+        let deadline = parse_grpc_timeout(request.metadata())?;
+        let req = request.into_inner();
+
+        validate_runtime_handler(&req.runtime_handler)
+            .map_err(|e| Status::invalid_argument(e.to_string()))?;
+        validate_options_empty(&req.options)
+            .map_err(|e| Status::invalid_argument(e.to_string()))?;
+
+        if req.checkpoint_path.is_empty() {
+            return Err(Status::invalid_argument(
+                "checkpoint_path must not be empty",
+            ));
+        }
+        let ckpt_dir = PathBuf::from(&req.checkpoint_path);
+        if !ckpt_dir.is_absolute() {
+            return Err(Status::invalid_argument(
+                "checkpoint_path must be an absolute path",
+            ));
+        }
+        let manifest = read_manifest(&ckpt_dir).map_err(|e| {
+            Status::invalid_argument(format!(
+                "failed to read checkpoint manifest at '{}': {e}",
+                ckpt_dir.display()
+            ))
+        })?;
+
+        let sbx_cfg = req
+            .config
+            .ok_or_else(|| Status::invalid_argument("missing pod sandbox config"))?;
+        validate_sandbox_config(&sbx_cfg).map_err(|e| Status::invalid_argument(e.to_string()))?;
+
+        if req.container_configs.is_empty() {
+            return Err(Status::invalid_argument(
+                "container_configs must be non-empty",
+            ));
+        }
+        if req.container_configs.len() > 1 {
+            return Err(Status::invalid_argument(
+                "multi-container pods are out of scope for vessi",
+            ));
+        }
+        let ctr_cfg = req.container_configs[0].clone();
+        validate_container_config(&ctr_cfg, 0)
+            .map_err(|e| Status::invalid_argument(e.to_string()))?;
+
+        let env = parse_envs(ctr_cfg.envs.clone())?;
+        let (cpus, memory_bytes) = parse_resources(&ctr_cfg);
+        let expected = build_restore_expectation(&ctr_cfg, &env, cpus, memory_bytes);
+        validate_restore_compat(&manifest, &expected)
+            .map_err(|e| Status::invalid_argument(e.to_string()))?;
+
+        let sbx_id = format!("sbx-{}", Uuid::new_v4().simple());
+        let ctr_id = format!("ctr-{}", Uuid::new_v4().simple());
+        let mut disk_labels = self.base_labels();
+        disk_labels.insert(LABEL_SANDBOX_ID.to_string(), sbx_id.clone());
+        disk_labels.insert(LABEL_CONTAINER_ID.to_string(), ctr_id.clone());
+
+        // Copy only the boot disk from the point; do NOT create or start the machine until StartContainer (R10).
+        let backend = self.backend.clone();
+        let point_id = manifest.point_id.clone();
+        let disk_name = format!("vessi-{ctr_id}");
+        let copy_res = tokio::time::timeout(deadline, async move {
+            let _ = backend.ensure_network(&self.network_name).await?;
+            backend
+                .copy_point_boot_disk(&point_id, &disk_name, disk_labels)
+                .await
+        })
+        .await;
+
+        let boot_disk = match copy_res {
+            Ok(Ok(d)) => d,
+            Ok(Err(err)) => return Err(backend_to_status(err)),
+            Err(_) => {
+                return Err(Status::deadline_exceeded(
+                    "RestorePod exceeded caller deadline",
+                ));
+            }
+        };
+
+        let sbx_meta = sbx_cfg
+            .metadata
+            .ok_or_else(|| Status::invalid_argument("missing sandbox metadata"))?;
+        let ctr_meta = ctr_cfg
+            .metadata
+            .clone()
+            .ok_or_else(|| Status::invalid_argument("missing container metadata"))?;
+        let now_ns = Utc::now().timestamp_nanos_opt().unwrap_or_default();
+
+        let sbx_record = SandboxRecord {
+            id: sbx_id.clone(),
+            name: sbx_meta.name,
+            namespace: sbx_meta.namespace,
+            uid: sbx_meta.uid,
+            attempt: sbx_meta.attempt,
+            phase: SandboxPhase::Ready,
+            created_at_ns: now_ns,
+            log_directory: sbx_cfg.log_directory,
+            annotations: sbx_cfg.annotations.into_iter().collect(),
+            labels: sbx_cfg.labels.into_iter().collect(),
+            restore_from: None,
+            ip: None,
+        };
+
+        let user = parse_user(&ctr_cfg);
+        let workdir = if ctr_cfg.working_dir.is_empty() {
+            None
+        } else {
+            Some(ctr_cfg.working_dir)
+        };
+        let ctr_record = ContainerRecord {
+            id: ctr_id.clone(),
+            sandbox_id: sbx_id.clone(),
+            name: ctr_meta.name.clone(),
+            attempt: ctr_meta.attempt,
+            image_ref: manifest.image_ref,
+            image_digest: manifest.image_digest,
+            command: ctr_cfg.command,
+            args: ctr_cfg.args,
+            workdir,
+            user,
+            env,
+            cpus,
+            memory_bytes,
+            base_disk_id: None,
+            boot_disk_id: Some(boot_disk.id.clone()),
+            machine_id: None,
+            from_point_id: Some(manifest.point_id.clone()),
+            deny_egress: manifest.deny_egress,
+            log_path: ctr_cfg.log_path,
+            phase: ContainerPhase::Created,
+            created_at_ns: now_ns,
+            started_at_ns: None,
+            finished_at_ns: None,
+            exit_code: None,
+            reason: None,
+            labels: ctr_cfg.labels.into_iter().collect(),
+            annotations: ctr_cfg.annotations.into_iter().collect(),
+        };
+
+        let mut state = self.state.lock().await;
+        if state.network_id.is_none() && !manifest.network_id.is_empty() {
+            state.network_id = Some(manifest.network_id);
+        }
+        state.sandboxes.insert(sbx_id.clone(), sbx_record);
+        state.containers.insert(ctr_id.clone(), ctr_record);
+        if let Err(err) = self.persist_locked(&state) {
+            state.containers.remove(&ctr_id);
+            state.sandboxes.remove(&sbx_id);
+            drop(state);
+            let _ = self.backend.remove_disk(&boot_disk.id).await;
+            return Err(err);
+        }
+
+        info!(
+            sandbox_id = %sbx_id,
+            container_id = %ctr_id,
+            point_id = %manifest.point_id,
+            "RestorePod succeeded (container in CREATED state)"
+        );
+        Ok(Response::new(RestorePodResponse {
+            pod_sandbox_id: sbx_id,
+            restored_containers: vec![RestoredContainer {
+                name: ctr_meta.name,
+                container_id: ctr_id,
+            }],
+        }))
     }
 
     async fn get_container_events(
