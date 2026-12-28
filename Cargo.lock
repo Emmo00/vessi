@@ -1730,10 +1730,14 @@ name = "vessi-ctl"
 version = "0.1.0"
 dependencies = [
  "clap",
+ "hyper-util",
  "serde_json",
  "tokio",
+ "tonic",
+ "tower",
  "tracing",
  "tracing-subscriber",
+ "uuid",
  "vessi-backend",
  "vessi-core",
  "vessi-cri",

@@ -1,11 +1,24 @@
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use clap::{Parser, Subcommand};
+use hyper_util::rt::TokioIo;
+use tokio::net::UnixStream;
+use tonic::Request;
+use tonic::transport::{Channel, Endpoint, Uri};
+use tower::service_fn;
+use uuid::Uuid;
 use vessi_backend::{CreateFromPointSpec, CreateOciSpec, RealVirtaxBackend, VirtaxBackend};
 use vessi_core::checkpoint::read_manifest;
-use vessi_core::{LABEL_MANAGED, LABEL_NODE};
+use vessi_core::{LABEL_MANAGED, LABEL_NODE, RUNTIME_NAME};
+use vessi_cri::runtime::v1::runtime_service_client::RuntimeServiceClient;
+use vessi_cri::runtime::v1::{
+    CheckpointPodRequest, ContainerConfig, ContainerFilter, ContainerMetadata, ContainerState,
+    ContainerStateValue, ImageSpec, Int64Value, KeyValue, LinuxContainerConfig,
+    LinuxContainerResources, LinuxContainerSecurityContext, ListContainersRequest,
+    PodSandboxConfig, PodSandboxMetadata, RestorePodRequest, StartContainerRequest,
+};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -27,7 +40,7 @@ enum Commands {
         /// Path to checkpoint directory containing manifest.json.
         checkpoint_path: PathBuf,
     },
-    /// Checkpoint a running pod via CRI CheckpointPod (implemented in Phase 3).
+    /// Checkpoint a running pod via CRI CheckpointPod.
     Checkpoint {
         pod_sandbox_id: String,
         #[arg(long)]
@@ -35,8 +48,22 @@ enum Commands {
         #[arg(long, default_value_t = 60)]
         timeout: u64,
     },
-    /// Restore a pod via CRI RestorePod (implemented in Phase 3).
-    Restore { checkpoint_path: PathBuf },
+    /// Restore a pod via CRI RestorePod.
+    Restore {
+        checkpoint_path: PathBuf,
+        #[arg(long, default_value = "restored-pod")]
+        name: String,
+        #[arg(long, default_value = "default")]
+        namespace: String,
+        /// Environment variable matching the checkpoint (repeatable: KEY=VAL).
+        #[arg(long = "env")]
+        envs: Vec<String>,
+        #[arg(long, default_value_t = 60)]
+        timeout: u64,
+        /// Also call StartContainer after RestorePod completes.
+        #[arg(long)]
+        start: bool,
+    },
     /// Run day-one spikes against a real virtax cluster (VIRTAX_API + VIRTAX_API_KEY).
     Spike {
         #[command(subcommand)]
@@ -62,6 +89,32 @@ enum SpikeCommand {
     },
 }
 
+async fn connect_cri(
+    socket: &Path,
+) -> Result<RuntimeServiceClient<Channel>, Box<dyn std::error::Error>> {
+    let sock_path = socket.to_path_buf();
+    let channel = Endpoint::try_from("http://[::]:50051")?
+        .connect_with_connector(service_fn(move |_: Uri| {
+            let path = sock_path.clone();
+            async move {
+                let stream = UnixStream::connect(path).await?;
+                Ok::<_, std::io::Error>(TokioIo::new(stream))
+            }
+        }))
+        .await?;
+    Ok(RuntimeServiceClient::new(channel))
+}
+
+fn parse_env_pair(raw: &str) -> Result<KeyValue, Box<dyn std::error::Error>> {
+    let (k, v) = raw
+        .split_once('=')
+        .ok_or_else(|| format!("invalid --env '{raw}', expected KEY=VALUE"))?;
+    Ok(KeyValue {
+        key: k.to_string(),
+        value: v.as_bytes().to_vec(),
+    })
+}
+
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     tracing_subscriber::fmt()
@@ -77,11 +130,139 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             let manifest = read_manifest(&checkpoint_path)?;
             println!("{}", serde_json::to_string_pretty(&manifest)?);
         }
-        Commands::Checkpoint { .. } => {
-            return Err("CheckpointPod client wiring lands in Phase 3".into());
+        Commands::Checkpoint {
+            pod_sandbox_id,
+            output,
+            timeout,
+        } => {
+            let abs_output = if output.is_absolute() {
+                output
+            } else {
+                std::env::current_dir()?.join(output)
+            };
+            tokio::fs::create_dir_all(&abs_output).await?;
+
+            let mut client = connect_cri(&cli.socket).await?;
+            let list = client
+                .list_containers(ListContainersRequest {
+                    filter: Some(ContainerFilter {
+                        pod_sandbox_id: pod_sandbox_id.clone(),
+                        state: Some(ContainerStateValue {
+                            state: ContainerState::ContainerRunning as i32,
+                        }),
+                        ..Default::default()
+                    }),
+                })
+                .await?
+                .into_inner();
+            let container_ids: Vec<String> = list.containers.into_iter().map(|c| c.id).collect();
+            if container_ids.is_empty() {
+                return Err(
+                    format!("no running containers found in sandbox '{pod_sandbox_id}'").into(),
+                );
+            }
+
+            let mut req = Request::new(CheckpointPodRequest {
+                pod_sandbox_id: pod_sandbox_id.clone(),
+                output_path: abs_output.display().to_string(),
+                container_ids,
+                options: Default::default(),
+            });
+            req.set_timeout(Duration::from_secs(timeout));
+            client.checkpoint_pod(req).await?;
+            println!(
+                "checkpointed sandbox {pod_sandbox_id} to {}",
+                abs_output.display()
+            );
         }
-        Commands::Restore { .. } => {
-            return Err("RestorePod client wiring lands in Phase 3".into());
+        Commands::Restore {
+            checkpoint_path,
+            name,
+            namespace,
+            envs,
+            timeout,
+            start,
+        } => {
+            let abs_ckpt = if checkpoint_path.is_absolute() {
+                checkpoint_path
+            } else {
+                std::env::current_dir()?.join(checkpoint_path)
+            };
+            let manifest = read_manifest(&abs_ckpt)?;
+            let kv_envs: Vec<KeyValue> = envs
+                .iter()
+                .map(|e| parse_env_pair(e))
+                .collect::<Result<_, _>>()?;
+
+            let security_context = if manifest.user.is_empty() {
+                None
+            } else if let Ok(uid) = manifest.user.parse::<i64>() {
+                Some(LinuxContainerSecurityContext {
+                    run_as_user: Some(Int64Value { value: uid }),
+                    ..Default::default()
+                })
+            } else {
+                Some(LinuxContainerSecurityContext {
+                    run_as_username: manifest.user.clone(),
+                    ..Default::default()
+                })
+            };
+
+            let resources = Some(LinuxContainerResources {
+                cpu_period: 100_000,
+                cpu_quota: i64::from(manifest.cpus) * 100_000,
+                memory_limit_in_bytes: manifest.memory_bytes as i64,
+                ..Default::default()
+            });
+
+            let mut client = connect_cri(&cli.socket).await?;
+            let mut req = Request::new(RestorePodRequest {
+                checkpoint_path: abs_ckpt.display().to_string(),
+                config: Some(PodSandboxConfig {
+                    metadata: Some(PodSandboxMetadata {
+                        name,
+                        namespace,
+                        uid: Uuid::new_v4().to_string(),
+                        attempt: 0,
+                    }),
+                    ..Default::default()
+                }),
+                runtime_handler: RUNTIME_NAME.to_string(),
+                options: Default::default(),
+                container_configs: vec![ContainerConfig {
+                    metadata: Some(ContainerMetadata {
+                        name: manifest.container_name,
+                        attempt: 0,
+                    }),
+                    image: Some(ImageSpec {
+                        image: manifest.image_ref,
+                        ..Default::default()
+                    }),
+                    command: manifest.command,
+                    args: manifest.args,
+                    working_dir: manifest.workdir,
+                    envs: kv_envs,
+                    linux: Some(LinuxContainerConfig {
+                        resources,
+                        security_context,
+                    }),
+                    ..Default::default()
+                }],
+            });
+            req.set_timeout(Duration::from_secs(timeout));
+            let resp = client.restore_pod(req).await?.into_inner();
+            println!("restored sandbox: {}", resp.pod_sandbox_id);
+            for c in &resp.restored_containers {
+                println!("  container {} -> {} (CREATED)", c.name, c.container_id);
+                if start {
+                    client
+                        .start_container(StartContainerRequest {
+                            container_id: c.container_id.clone(),
+                        })
+                        .await?;
+                    println!("  started {}", c.container_id);
+                }
+            }
         }
         Commands::Spike { which } => run_spike(which).await?,
     }
