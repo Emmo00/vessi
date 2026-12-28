@@ -235,9 +235,9 @@ impl VirtaxBackend for RealVirtaxBackend {
 
         match builder.wait().await.map_err(map_err)? {
             Arrival::Arrived(m) => Ok(map_machine(m)),
-            Arrival::CalledOff { why, .. } => {
-                Err(BackendError::Other(format!("machine start called off: {why}")))
-            }
+            Arrival::CalledOff { why, .. } => Err(BackendError::Other(format!(
+                "machine start called off: {why}"
+            ))),
             Arrival::Overtaken(m) => Err(BackendError::Conflict(format!(
                 "machine start overtaken (wanted {:?})",
                 m.wanted

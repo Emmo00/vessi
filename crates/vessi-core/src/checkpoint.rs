@@ -82,10 +82,11 @@ pub fn write_manifest(dir: &Path, manifest: &CheckpointManifest) -> Result<(), C
         path: tmp.display().to_string(),
         source,
     })?;
-    file.write_all(&bytes).map_err(|source| CheckpointError::Io {
-        path: tmp.display().to_string(),
-        source,
-    })?;
+    file.write_all(&bytes)
+        .map_err(|source| CheckpointError::Io {
+            path: tmp.display().to_string(),
+            source,
+        })?;
     file.sync_all().map_err(|source| CheckpointError::Io {
         path: tmp.display().to_string(),
         source,

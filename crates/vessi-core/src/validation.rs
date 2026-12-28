@@ -186,7 +186,9 @@ mod tests {
         });
         assert_eq!(
             validate_container_config(&c, 0),
-            Err(ValidationError::MountUnsupported("/var/run/secrets".to_string()))
+            Err(ValidationError::MountUnsupported(
+                "/var/run/secrets".to_string()
+            ))
         );
     }
 }

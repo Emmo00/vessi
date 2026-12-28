@@ -151,7 +151,11 @@ pub type MachineWatchStream = Pin<Box<dyn Stream<Item = BackendResult<MachineInf
 #[async_trait]
 pub trait VirtaxBackend: Send + Sync {
     async fn ensure_network(&self, name: &str) -> BackendResult<String>;
-    async fn pull_image(&self, image_ref: &str, labels: BTreeMap<String, String>) -> BackendResult<DiskInfo>;
+    async fn pull_image(
+        &self,
+        image_ref: &str,
+        labels: BTreeMap<String, String>,
+    ) -> BackendResult<DiskInfo>;
     async fn list_disks(&self) -> BackendResult<Vec<DiskInfo>>;
     async fn copy_disk(
         &self,
@@ -162,7 +166,10 @@ pub trait VirtaxBackend: Send + Sync {
     async fn remove_disk(&self, disk_id: &str) -> BackendResult<()>;
 
     async fn create_oci_machine(&self, spec: CreateOciSpec) -> BackendResult<MachineInfo>;
-    async fn create_from_point_machine(&self, spec: CreateFromPointSpec) -> BackendResult<MachineInfo>;
+    async fn create_from_point_machine(
+        &self,
+        spec: CreateFromPointSpec,
+    ) -> BackendResult<MachineInfo>;
     async fn get_machine(&self, machine_id: &str) -> BackendResult<MachineInfo>;
     async fn list_machines(&self) -> BackendResult<Vec<MachineInfo>>;
     async fn stop_machine(&self, machine_id: &str, force: bool) -> BackendResult<()>;

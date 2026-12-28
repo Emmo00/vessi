@@ -3,14 +3,15 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use clap::{Parser, Subcommand};
-use vessi_backend::{
-    CreateFromPointSpec, CreateOciSpec, RealVirtaxBackend, VirtaxBackend,
-};
+use vessi_backend::{CreateFromPointSpec, CreateOciSpec, RealVirtaxBackend, VirtaxBackend};
 use vessi_core::checkpoint::read_manifest;
 use vessi_core::{LABEL_MANAGED, LABEL_NODE};
 
 #[derive(Parser, Debug)]
-#[command(name = "vessictl", about = "CLI for Vessi checkpoint/restore and spikes")]
+#[command(
+    name = "vessictl",
+    about = "CLI for Vessi checkpoint/restore and spikes"
+)]
 struct Cli {
     #[arg(long, default_value = "/run/vessi/vessid.sock")]
     socket: PathBuf,
@@ -35,9 +36,7 @@ enum Commands {
         timeout: u64,
     },
     /// Restore a pod via CRI RestorePod (implemented in Phase 3).
-    Restore {
-        checkpoint_path: PathBuf,
-    },
+    Restore { checkpoint_path: PathBuf },
     /// Run day-one spikes against a real virtax cluster (VIRTAX_API + VIRTAX_API_KEY).
     Spike {
         #[command(subcommand)]

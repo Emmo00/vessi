@@ -24,7 +24,11 @@ pub struct VessiService {
 }
 
 impl VessiService {
-    pub fn new(backend: Arc<dyn VirtaxBackend>, store: Arc<StateStore>, initial: VessiState) -> Self {
+    pub fn new(
+        backend: Arc<dyn VirtaxBackend>,
+        store: Arc<StateStore>,
+        initial: VessiState,
+    ) -> Self {
         Self {
             _backend: backend,
             _store: store,
@@ -282,10 +286,7 @@ impl RuntimeService for VessiService {
         Err(Status::unimplemented("ExecSync lands in Phase 2"))
     }
 
-    async fn exec(
-        &self,
-        _request: Request<ExecRequest>,
-    ) -> Result<Response<ExecResponse>, Status> {
+    async fn exec(&self, _request: Request<ExecRequest>) -> Result<Response<ExecResponse>, Status> {
         Err(Status::unimplemented("streaming Exec is a stretch goal"))
     }
 
