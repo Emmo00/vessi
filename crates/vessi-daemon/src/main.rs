@@ -1,5 +1,3 @@
-mod service;
-
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -12,8 +10,8 @@ use vessi_backend::{FakeVirtaxBackend, RealVirtaxBackend, VirtaxBackend};
 use vessi_core::state::StateStore;
 use vessi_cri::runtime::v1::image_service_server::ImageServiceServer;
 use vessi_cri::runtime::v1::runtime_service_server::RuntimeServiceServer;
-
-use crate::service::VessiService;
+use vessi_daemon::reconcile::reconcile_on_startup;
+use vessi_daemon::service::VessiService;
 
 #[derive(Parser, Debug)]
 #[command(name = "vessid", about = "Vessi Kubernetes CRI runtime daemon")]
@@ -55,7 +53,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     let store = Arc::new(StateStore::new(&args.state_dir));
-    let initial = store.load()?;
+    let mut initial = store.load()?;
+    reconcile_on_startup(
+        &backend,
+        &store,
+        &mut initial,
+        &args.node_name,
+        &args.network,
+    )
+    .await?;
 
     if let Some(parent) = args.socket.parent() {
         tokio::fs::create_dir_all(parent).await?;
@@ -66,7 +72,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let listener = UnixListener::bind(&args.socket)?;
     let incoming = UnixListenerStream::new(listener);
-    let svc = VessiService::new(backend, store, initial);
+    let svc = VessiService::new(
+        backend,
+        store,
+        initial,
+        args.node_name.clone(),
+        args.network.clone(),
+    );
+    svc.resume_running_tasks().await;
 
     info!(
         socket = %args.socket.display(),
