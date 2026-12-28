@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: vessi-demo-cold
+  namespace: default
+  labels:
+    app: vessi-demo
+    mode: cold
+spec:
+  restartPolicy: Never
+  enableServiceLinks: false
+  automountServiceAccountToken: false
+  runtimeClassName: vessi
+  nodeSelector:
+    vessi.dev/runtime: "true"
+  tolerations:
+    - key: vessi.dev/runtime
+      operator: Equal
+      value: "true"
+      effect: NoSchedule
+  containers:
+    - name: app
+      image: docker.io/library/vessi-demo:1
+      imagePullPolicy: IfNotPresent
+      command: ["python3"]
+      args: ["/srv/server.py"]
+      workingDir: /srv
+      env:
+        - name: PORT
+          value: "8080"
+        - name: WARMUP_SECONDS
+          value: "5"
+      resources:
+        requests:
+          cpu: "1"
+          memory: "512Mi"
+        limits:
+          cpu: "1"
+          memory: "512Mi"
+      readinessProbe:
+        exec:
+          command:
+            - python3
+            - -c
+            - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=2)"
+        initialDelaySeconds: 1
+        periodSeconds: 1
+        timeoutSeconds: 3
