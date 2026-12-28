@@ -48,12 +48,29 @@ pub enum ContainerPhase {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImageRecord {
+    pub id: String,
+    pub image_ref: String,
+    pub size_bytes: u64,
+    pub repo_tags: Vec<String>,
+    pub repo_digests: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ContainerRecord {
     pub id: String,
     pub sandbox_id: String,
     pub name: String,
     pub attempt: u32,
     pub image_ref: String,
+    pub image_digest: String,
+    pub command: Vec<String>,
+    pub args: Vec<String>,
+    pub workdir: Option<String>,
+    pub user: Option<String>,
+    pub env: BTreeMap<String, String>,
+    pub cpus: u32,
+    pub memory_bytes: u64,
     pub base_disk_id: Option<String>,
     pub boot_disk_id: Option<String>,
     pub machine_id: Option<String>,
@@ -73,6 +90,7 @@ pub struct ContainerRecord {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VessiState {
     pub network_id: Option<String>,
+    pub images: BTreeMap<String, ImageRecord>,
     pub sandboxes: BTreeMap<String, SandboxRecord>,
     pub containers: BTreeMap<String, ContainerRecord>,
 }
@@ -153,6 +171,16 @@ mod tests {
             network_id: Some("net_abc".to_string()),
             ..VessiState::default()
         };
+        state.images.insert(
+            "dsk_img1".to_string(),
+            ImageRecord {
+                id: "dsk_img1".to_string(),
+                image_ref: "docker.io/library/busybox:1.37".to_string(),
+                size_bytes: 4096,
+                repo_tags: vec!["docker.io/library/busybox:1.37".to_string()],
+                repo_digests: vec![],
+            },
+        );
         state.sandboxes.insert(
             "sbx-1".to_string(),
             SandboxRecord {

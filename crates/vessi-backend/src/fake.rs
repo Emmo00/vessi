@@ -3,12 +3,14 @@ use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
 use async_trait::async_trait;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, broadcast};
+use tokio_stream::StreamExt;
+use tokio_stream::wrappers::BroadcastStream;
 use uuid::Uuid;
 
 use crate::{
     BackendError, BackendResult, CreateFromPointSpec, CreateOciSpec, DiskInfo, ExecResult,
-    ImageSays, LogLine, LogLineStream, LogStreamKind, MachineInfo, MachinePhase,
+    ImageSays, LogLine, LogLineStream, LogStreamKind, MachineEnded, MachineInfo, MachinePhase,
     MachineWatchStream, PointInfo, PointState, VirtaxBackend,
 };
 
@@ -21,12 +23,20 @@ pub struct FaultConfig {
     pub fail_create_from_point: Option<String>,
 }
 
+struct FakeMachine {
+    info: MachineInfo,
+    boot_disk_id: Option<String>,
+    watch_tx: broadcast::Sender<MachineInfo>,
+}
+
 #[derive(Default)]
 struct FakeInner {
     networks: BTreeMap<String, String>,
     disks: BTreeMap<String, DiskInfo>,
-    machines: BTreeMap<String, MachineInfo>,
+    machines: BTreeMap<String, FakeMachine>,
     points: BTreeMap<String, PointInfo>,
+    custom_logs: BTreeMap<String, Vec<LogLine>>,
+    custom_exec: BTreeMap<String, ExecResult>,
     next_ip_octet: u8,
     faults: FaultConfig,
 }
@@ -52,6 +62,82 @@ impl FakeVirtaxBackend {
 
     pub async fn disk_count(&self) -> usize {
         self.inner.lock().await.disks.len()
+    }
+
+    /// Simulates a machine's command exiting and notifies active `watch_machine` streams.
+    pub async fn simulate_exit(&self, machine_id: &str, ended: MachineEnded) -> BackendResult<()> {
+        let mut inner = self.inner.lock().await;
+        let fm = inner
+            .machines
+            .get_mut(machine_id)
+            .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))?;
+        fm.info.phase = MachinePhase::Stopped;
+        fm.info.ended = Some(ended);
+        let _ = fm.watch_tx.send(fm.info.clone());
+        Ok(())
+    }
+
+    /// Overrides log lines returned by `logs_stream` for a machine.
+    pub async fn set_logs(&self, machine_id: &str, lines: Vec<LogLine>) {
+        self.inner
+            .lock()
+            .await
+            .custom_logs
+            .insert(machine_id.to_string(), lines);
+    }
+
+    /// Overrides the result returned by `exec_sync` for a machine.
+    pub async fn set_exec_result(&self, machine_id: &str, result: ExecResult) {
+        self.inner
+            .lock()
+            .await
+            .custom_exec
+            .insert(machine_id.to_string(), result);
+    }
+
+    /// Inserts an orphan machine directly (simulating a crash between create and state save).
+    pub async fn insert_orphan_machine(
+        &self,
+        id: &str,
+        name: &str,
+        labels: BTreeMap<String, String>,
+        boot_disk_id: Option<String>,
+    ) {
+        let (watch_tx, _) = broadcast::channel(16);
+        let info = MachineInfo {
+            id: id.to_string(),
+            name: name.to_string(),
+            labels,
+            phase: MachinePhase::Running,
+            address: Some("10.64.0.250".to_string()),
+            on_worker: Some("fake-worker-1".to_string()),
+            from_point: None,
+            ended: None,
+            cpus: 1,
+            memory_bytes: 512 * 1024 * 1024,
+        };
+        self.inner.lock().await.machines.insert(
+            id.to_string(),
+            FakeMachine {
+                info,
+                boot_disk_id,
+                watch_tx,
+            },
+        );
+    }
+
+    /// Inserts an orphan disk directly (simulating a crash between disk copy and state save).
+    pub async fn insert_orphan_disk(&self, id: &str, name: &str, labels: BTreeMap<String, String>) {
+        let disk = DiskInfo {
+            id: id.to_string(),
+            name: name.to_string(),
+            labels,
+            size_bytes: 128 * 1024 * 1024,
+            frozen: false,
+            ready: true,
+            says: None,
+        };
+        self.inner.lock().await.disks.insert(id.to_string(), disk);
     }
 }
 
@@ -154,7 +240,15 @@ impl VirtaxBackend for FakeVirtaxBackend {
             cpus: spec.cpus,
             memory_bytes: spec.memory_bytes,
         };
-        inner.machines.insert(id, info.clone());
+        let (watch_tx, _) = broadcast::channel(16);
+        inner.machines.insert(
+            id,
+            FakeMachine {
+                info: info.clone(),
+                boot_disk_id: Some(spec.boot_disk_id),
+                watch_tx,
+            },
+        );
         Ok(info)
     }
 
@@ -185,7 +279,15 @@ impl VirtaxBackend for FakeVirtaxBackend {
             cpus: point.cpus,
             memory_bytes: point.memory_bytes,
         };
-        inner.machines.insert(id, info.clone());
+        let (watch_tx, _) = broadcast::channel(16);
+        inner.machines.insert(
+            id,
+            FakeMachine {
+                info: info.clone(),
+                boot_disk_id: Some(spec.boot_disk_id),
+                watch_tx,
+            },
+        );
         Ok(info)
     }
 
@@ -195,23 +297,42 @@ impl VirtaxBackend for FakeVirtaxBackend {
             .await
             .machines
             .get(machine_id)
-            .cloned()
+            .map(|fm| fm.info.clone())
             .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))
     }
 
     async fn list_machines(&self) -> BackendResult<Vec<MachineInfo>> {
-        Ok(self.inner.lock().await.machines.values().cloned().collect())
+        Ok(self
+            .inner
+            .lock()
+            .await
+            .machines
+            .values()
+            .map(|fm| fm.info.clone())
+            .collect())
     }
 
     async fn stop_machine(&self, machine_id: &str, _force: bool) -> BackendResult<()> {
-        if let Some(m) = self.inner.lock().await.machines.get_mut(machine_id) {
-            m.phase = MachinePhase::Stopped;
+        if let Some(fm) = self.inner.lock().await.machines.get_mut(machine_id) {
+            fm.info.phase = MachinePhase::Stopped;
+            if fm.info.ended.is_none() {
+                fm.info.ended = Some(MachineEnded::Code(0));
+            }
+            let _ = fm.watch_tx.send(fm.info.clone());
         }
         Ok(())
     }
 
-    async fn remove_machine(&self, machine_id: &str, _remove_all_disks: bool) -> BackendResult<()> {
-        self.inner.lock().await.machines.remove(machine_id);
+    async fn remove_machine(&self, machine_id: &str, remove_all_disks: bool) -> BackendResult<()> {
+        let mut inner = self.inner.lock().await;
+        if let Some(fm) = inner.machines.remove(machine_id)
+            && remove_all_disks
+            && let Some(boot) = fm.boot_disk_id
+        {
+            inner.disks.remove(&boot);
+        }
+        inner.custom_logs.remove(machine_id);
+        inner.custom_exec.remove(machine_id);
         Ok(())
     }
 
@@ -233,6 +354,7 @@ impl VirtaxBackend for FakeVirtaxBackend {
             .machines
             .get(machine_id)
             .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))?
+            .info
             .clone();
         if m.phase != MachinePhase::Running {
             return Err(BackendError::Conflict(format!(
@@ -310,7 +432,13 @@ impl VirtaxBackend for FakeVirtaxBackend {
         cmd: Vec<String>,
         _timeout: Option<Duration>,
     ) -> BackendResult<ExecResult> {
-        let _ = self.get_machine(machine_id).await?;
+        let inner = self.inner.lock().await;
+        if !inner.machines.contains_key(machine_id) {
+            return Err(BackendError::NotFound(format!("machine {machine_id}")));
+        }
+        if let Some(res) = inner.custom_exec.get(machine_id) {
+            return Ok(res.clone());
+        }
         Ok(ExecResult {
             stdout: format!("fake exec: {}\n", cmd.join(" ")).into_bytes(),
             stderr: Vec::new(),
@@ -324,17 +452,36 @@ impl VirtaxBackend for FakeVirtaxBackend {
         _follow: bool,
         _tail: Option<u32>,
     ) -> BackendResult<LogLineStream> {
-        let _ = self.get_machine(machine_id).await?;
-        let lines = vec![Ok(LogLine {
-            at: Some(SystemTime::now()),
-            stream: LogStreamKind::Stdout,
-            line: "fake container started".to_string(),
-        })];
-        Ok(Box::pin(tokio_stream::iter(lines)))
+        let inner = self.inner.lock().await;
+        if !inner.machines.contains_key(machine_id) {
+            return Err(BackendError::NotFound(format!("machine {machine_id}")));
+        }
+        let lines = inner
+            .custom_logs
+            .get(machine_id)
+            .cloned()
+            .unwrap_or_else(|| {
+                vec![LogLine {
+                    at: Some(SystemTime::now()),
+                    stream: LogStreamKind::Stdout,
+                    line: "fake container started".to_string(),
+                }]
+            });
+        Ok(Box::pin(tokio_stream::iter(lines.into_iter().map(Ok))))
     }
 
     async fn watch_machine(&self, machine_id: &str) -> BackendResult<MachineWatchStream> {
-        let m = self.get_machine(machine_id).await?;
-        Ok(Box::pin(tokio_stream::iter(vec![Ok(m)])))
+        let inner = self.inner.lock().await;
+        let fm = inner
+            .machines
+            .get(machine_id)
+            .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))?;
+        let current = fm.info.clone();
+        let rx = fm.watch_tx.subscribe();
+        drop(inner);
+
+        let updates = BroadcastStream::new(rx).filter_map(|res| res.ok().map(Ok));
+        let stream = tokio_stream::iter(vec![Ok(current)]).chain(updates);
+        Ok(Box::pin(stream))
     }
 }
