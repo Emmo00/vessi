@@ -4,3 +4,5 @@
 docs/evidence/*.tmp
 *.log
 .env
+__pycache__/
+*.pyc
