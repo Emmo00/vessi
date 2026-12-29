@@ -6,3 +6,4 @@ docs/evidence/*.tmp
 .env
 __pycache__/
 *.pyc
+*.pem
