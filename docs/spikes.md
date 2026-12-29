@@ -1,45 +1,95 @@
 # Day-one spikes (S1–S5)
 
-Status: **pending** (not yet run against a real virtax cluster or stock v1.38.0 kubelet).
+Measured **29 Dec 2026** on EC2 (`ubuntu@ec2-13-53-151-222.eu-north-1.compute.amazonaws.com`, Ubuntu 26.04.1 LTS, x86-64, kernel `7.0.0-1021-aws`, 2 vCPU, 7.6 GiB RAM, `/dev/kvm`, `enp39s0`, private IP `172.31.13.148`).
 
-Read <https://docs.virtax.dev/concepts/points> before running S1. Record exact commands, raw output, and conclusions here.
+- **virtax cluster release:** `0.1.26` (single-node: `ctl-0`, `ingress-0`, `worker-0`, build `8879778c328afbbf`, rules `5-14`, host module `virtax_host.ko` DKMS ABI 2, 40 GiB local pool).
+- **virtax Rust SDK in `Cargo.toml`:** `virtax = "=0.1.24"` (verified working against cluster `0.1.26`).
 
 | ID | Question | Status | Result |
 | --- | --- | --- | --- |
-| S1 | Can the Rust SDK boot an image, capture it and start a second machine with memory intact? | pending | — |
-| S2 | Does the clone get a new, working network address? What happens to its hostname? | pending | — |
-| S3 | Can the Vessi node and other pods reach a machine's address? | pending | — |
-| S4 | Can program output and exit code be read? | pending | — |
-| S5 | Does a stock v1.38.0 kubelet register a node with a minimal fake `vessid`? | pending | — |
+| S1 | Can the Rust SDK boot an image, capture it and start a second machine with memory intact? | **pass** | Identical random in-memory token `0xf9d0d1ea9c0f06a7` survived capture and fork |
+| S2 | Does the clone get a new, working network address? What happens to its hostname? | **pass** | Distinct IP (`10.64.0.3` vs `10.64.0.2`) and new hostname (`vessi-s1-fork` vs `vessi-s1-src`) |
+| S3 | Can the Vessi node and other pods reach a machine's address? | **partial pass** | Vessi node reaches `10.64.0.2:8080` directly via `virtax-net0` (`HTTP 200`). Other-pod reachability pending K8s setup |
+| S4 | Can program output and exit code be read? | **pass** | `Ended::Code(0)`, `Ended::Code(7)`, and `vx machine logs` returned `VESSI_S4_STDOUT_OK` |
+| S5 | Does a stock v1.38.0 kubelet register a node with a minimal fake `vessid`? | pending | awaiting Kubernetes `v1.38.0` control plane + worker setup |
 
 ## Commands and raw output
 
-### S1 — Boot, capture point, restore with memory intact
+### Cluster verification (`vx node list` & `vx cluster totals`)
 
 ```text
-Pending: run `vessictl spike s1` against a real virtax cluster.
+NAME       KIND     ARCHITECTURE  ADDRESS         MEMBERSHIP  PLACEMENT  HEALTH  BUILD             RULES
+ctl-0      control  x86-64        10.255.255.251                                 8879778c328afbbf  5-14
+ingress-0  ingress  x86-64        10.255.255.250  serving                alive   8879778c328afbbf  5-14
+worker-0   worker   x86-64        10.255.255.249  serving     included   alive   8879778c328afbbf  5-14
+        Workers: 1
+       Machines: 0
+     Processors: 2
+         Memory: 1.3 GiB of 7.6 GiB in use
+           Pool: 0 B of 40 GiB in use
+By architecture: x86-64: workers 1, machines 0, processors 2, memory 1.3 GiB of 7.6 GiB in use
 ```
 
-### S2 — Clone network address and hostname
+### S1 & S2 — Boot, capture point, restore with memory intact, IP & hostname
+
+Command: `VIRTAX_API=172.31.13.148 VIRTAX_API_KEY=<redacted> vessictl spike s1s2`
 
 ```text
-Pending: run `vessictl spike s2` against a real virtax cluster.
+network: net_6c91719628a568574b32
+base_disk: dsk_5a17772927d0fbcbdd86 boot1: dsk_b45e31b424ef9a4914ad
+src machine: mch_bcf1940a17a4a0c0a339 addr=Some("10.64.0.2")
+src check (exit 0): 0xf9d0d1ea9c0f06a7 vessi-s1-src
+point ready: pnt_bc6809312130e96a0f8c
+fork machine: mch_abdeb6bbf64e5b6005b5 addr=Some("10.64.0.3")
+fork check (exit 0): 0xf9d0d1ea9c0f06a7 vessi-s1-fork
 ```
 
-### S3 — Reachability from node and other pods
+Conclusion: memory survived intact (`0xf9d0d1ea9c0f06a7`), the fork received a new IP (`10.64.0.3`), and virtax init updated the fork's hostname to its new machine name (`vessi-s1-fork`).
+
+### S3 — Reachability from node (other pods pending)
+
+Command: start `python3 -m http.server 8080` machine on `vessi-spike`, then `ip route get 10.64.0.2` and `curl -sS --max-time 4 http://10.64.0.2:8080/` from EC2 host.
 
 ```text
-Pending: run on deployment server with virtax + kubelet.
+S3_ID=mch_ebee0365dde6d3396db3 S3_IP=10.64.0.2
+--- ip route get 10.64.0.2 ---
+10.64.0.2 dev virtax-net0 src 10.255.255.249 uid 1000
+    cache
+--- curl http://10.64.0.2:8080/ ---
+<!DOCTYPE HTML>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Directory listing for /</title>
+S3_RESULT=REACHABLE
+The machine mch_ebee0365dde6d3396db3 is stopped.
+Removed the machine mch_ebee0365dde6d3396db3.
+Removed its disks dsk_9badeb27a68ddf4a65dd.
 ```
+
+Conclusion: the Vessi node directly routes to and reaches virtax machine IPs via `virtax-net0`. Pod-to-machine reachability from a separate Kubernetes pod will be tested after S5.
 
 ### S4 — Program output and exit codes (0 and 7)
 
+Command: `VIRTAX_API=172.31.13.148 VIRTAX_API_KEY=<redacted> vessictl spike s4` and `vx machine logs` / `vx machine get` on a short-lived busybox machine (`sh -c 'echo VESSI_S4_STDOUT_OK; sleep 5; exit 7'`).
+
 ```text
-Pending: run `vessictl spike s4` against a real virtax cluster.
+expected=0 phase=Stopped ended=Some(Code(0))
+expected=7 phase=Stopped ended=Some(Code(7))
+VESSI_S4_STDOUT_OK
+       Phase: stopped
+       Ended: with code 7
+```
+
+Cleanup check after S1–S4:
+
+```text
+No machines.
+No points.
 ```
 
 ### S5 — Stock v1.38.0 kubelet registers node with minimal `vessid`
 
 ```text
-Pending: start `vessid --fake --socket /run/vessi/vessid.sock` and point kubelet v1.38.0 at it.
+Pending: set up Kubernetes v1.38.0 control plane + separate tainted Vessi worker node.
 ```
