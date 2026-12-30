@@ -426,6 +426,7 @@ fn cleanup_partial_manifest_files(out_dir: &Path) {
 
 fn build_restore_expectation(
     config: &ContainerConfig,
+    resolved_image_ref: String,
     env: &BTreeMap<String, String>,
     cpus: u32,
     memory_bytes: u64,
@@ -435,15 +436,10 @@ fn build_restore_expectation(
         .as_ref()
         .map(|m| m.name.clone())
         .unwrap_or_default();
-    let image_ref = config
-        .image
-        .as_ref()
-        .map(|i| i.image.clone())
-        .unwrap_or_default();
     let user = parse_user(config).unwrap_or_default();
     RestoreExpectation {
         container_name,
-        image_ref,
+        image_ref: resolved_image_ref,
         image_digest: None,
         command: config.command.clone(),
         args: config.args.clone(),
@@ -766,7 +762,7 @@ impl RuntimeService for VessiService {
             .config
             .ok_or_else(|| Status::invalid_argument("missing container config"))?;
 
-        let (restore_from, base_disk_info) = {
+        let (restore_from, base_disk_info, resolved_restore_image) = {
             let state = self.state.lock().await;
             let sbx = state
                 .sandboxes
@@ -785,21 +781,28 @@ impl RuntimeService for VessiService {
             validate_container_config(&config, existing)
                 .map_err(|e| Status::invalid_argument(e.to_string()))?;
 
+            let requested_image = config
+                .image
+                .as_ref()
+                .map(|i| i.image.as_str())
+                .unwrap_or_default();
             if let Some(ref ckpt_name) = sbx.restore_from {
-                (Some(ckpt_name.clone()), None)
+                let resolved = find_image_in_state(&state, requested_image)
+                    .map(|img| img.image_ref.clone())
+                    .unwrap_or_else(|| requested_image.to_string());
+                (Some(ckpt_name.clone()), None, Some(resolved))
             } else {
-                let requested_image = config
-                    .image
-                    .as_ref()
-                    .map(|i| i.image.as_str())
-                    .unwrap_or_default();
                 let img = find_image_in_state(&state, requested_image).ok_or_else(|| {
                     Status::not_found(format!(
                         "image '{requested_image}' has not been pulled on this node"
                     ))
                 })?;
                 let digest = img.repo_digests.first().cloned().unwrap_or_default();
-                (None, Some((img.id.clone(), img.image_ref.clone(), digest)))
+                (
+                    None,
+                    Some((img.id.clone(), img.image_ref.clone(), digest)),
+                    None,
+                )
             }
         };
 
@@ -819,7 +822,13 @@ impl RuntimeService for VessiService {
                         "restore checkpoint '{ckpt_name}' is invalid or missing: {e}"
                     ))
                 })?;
-                let expected = build_restore_expectation(&config, &env, cpus, memory_bytes);
+                let expected = build_restore_expectation(
+                    &config,
+                    resolved_restore_image.unwrap_or_default(),
+                    &env,
+                    cpus,
+                    memory_bytes,
+                );
                 validate_restore_compat(&manifest, &expected).map_err(|e| {
                     Status::failed_precondition(format!(
                         "restore checkpoint '{ckpt_name}' is incompatible: {e}"
@@ -1502,7 +1511,19 @@ impl RuntimeService for VessiService {
 
         let env = parse_envs(ctr_cfg.envs.clone())?;
         let (cpus, memory_bytes) = parse_resources(&ctr_cfg);
-        let expected = build_restore_expectation(&ctr_cfg, &env, cpus, memory_bytes);
+        let requested_image = ctr_cfg
+            .image
+            .as_ref()
+            .map(|i| i.image.as_str())
+            .unwrap_or_default();
+        let resolved_image = {
+            let state = self.state.lock().await;
+            find_image_in_state(&state, requested_image)
+                .map(|img| img.image_ref.clone())
+                .unwrap_or_else(|| requested_image.to_string())
+        };
+        let expected =
+            build_restore_expectation(&ctr_cfg, resolved_image, &env, cpus, memory_bytes);
         validate_restore_compat(&manifest, &expected)
             .map_err(|e| Status::invalid_argument(e.to_string()))?;
 

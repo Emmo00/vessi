@@ -557,6 +557,38 @@ async fn test_r12_r13_annotation_restore_distinct_identity_and_no_cold_boot() {
     assert!(c2.from_point_id.is_some());
     assert_eq!(fake.machine_count().await, 2);
 
+    // Kubelet passes the pulled image_id (disk ID) rather than the tag in CreateContainer.
+    let pulled_disk_id = loaded
+        .images
+        .keys()
+        .next()
+        .expect("pulled image id")
+        .clone();
+    let sbx_disk = svc
+        .run_pod_sandbox(Request::new(RunPodSandboxRequest {
+            config: Some(annotated_sbx.clone()),
+            runtime_handler: "vessi".to_string(),
+        }))
+        .await
+        .expect("run_pod_sandbox disk_id")
+        .into_inner()
+        .pod_sandbox_id;
+    let ctr_disk = svc
+        .create_container(Request::new(CreateContainerRequest {
+            pod_sandbox_id: sbx_disk,
+            config: Some(base_ctr_config("app", &pulled_disk_id)),
+            sandbox_config: None,
+        }))
+        .await
+        .expect("create_container with pulled disk id must resolve image_ref")
+        .into_inner()
+        .container_id;
+    svc.remove_container(Request::new(RemoveContainerRequest {
+        container_id: ctr_disk,
+    }))
+    .await
+    .expect("cleanup disk_id ctr");
+
     // Mismatched container config on annotated pod fails cleanly — NO cold boot.
     let sbx3 = svc
         .run_pod_sandbox(Request::new(RunPodSandboxRequest {
