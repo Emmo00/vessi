@@ -1,0 +1,3129 @@
+critest version: v1.38.0
+Running Suite: CRI validation - /home/ubuntu
+============================================
+Random Seed: 1798636960
+
+Will run 164 of 169 specs
+•E1230 13:22:49.320080  123864 remote_image.go:339] "PullImage from image service failed" err="rpc error: code = DeadlineExceeded desc = context deadline exceeded" image="gcr.io/k8s-staging-cri-tools/test-image-tag:test"
+•
+------------------------------
+• [FAILED] [7.404 seconds]
+[k8s.io] Image Manager [It] public image without tag should be pulled and removed [Conformance] [Serial]
+sigs.k8s.io/cri-tools/pkg/validate/image.go:78
+
+  Timeline >>
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-latest @ 12/30/26 13:22:49.322
+  Dec 30 13:22:49.322: INFO: Use latest as default image tag.
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-latest:latest @ 12/30/26 13:22:49.322
+  STEP: Check image list to make sure pulling image success : gcr.io/k8s-staging-cri-tools/test-image-latest @ 12/30/26 13:22:56.723
+  STEP: Get image status for image: gcr.io/k8s-staging-cri-tools/test-image-latest @ 12/30/26 13:22:56.723
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image.go:395 @ 12/30/26 13:22:56.724
+  << Timeline
+
+  [FAILED] Should have one image in list
+  Expected
+      <*v1.Image | 0x0>: nil
+  not to be nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image.go:395 @ 12/30/26 13:22:56.724
+------------------------------
+E1230 13:22:58.319506  123864 remote_image.go:315] "ImageStatus failed" err="Id or size of image \"gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf\" is not set" image="gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf"
+• [FAILED] [1.595 seconds]
+[k8s.io] Image Manager [It] public image with digest should be pulled and removed [Conformance] [Serial]
+sigs.k8s.io/cri-tools/pkg/validate/image.go:94
+
+  Timeline >>
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf @ 12/30/26 13:22:56.727
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf @ 12/30/26 13:22:56.727
+  STEP: Check image list to make sure pulling image success : gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf @ 12/30/26 13:22:58.318
+  STEP: Get image status for image: gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf @ 12/30/26 13:22:58.318
+  Dec 30 13:22:58.319: INFO: Unexpected error occurred: Id or size of image "gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf" is not set
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:414 @ 12/30/26 13:22:58.32
+  << Timeline
+
+  [FAILED] failed to get image status
+  Unexpected error:
+      <*errors.errorString | 0x103849184b70>: 
+      Id or size of image "gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf" is not set
+      {
+          s: "Id or size of image \"gcr.io/k8s-staging-cri-tools/test-image-digest@sha256:9700f9a2f5bf2c45f2f605a0bd3bce7cf37420ec9d3ed50ac2758413308766bf\" is not set",
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:414 @ 12/30/26 13:22:58.32
+------------------------------
+•
+------------------------------
+• [FAILED] [6.010 seconds]
+[k8s.io] Image Manager [It] image status get image fields should not have Uid|Username empty [Conformance] [Serial]
+sigs.k8s.io/cri-tools/pkg/validate/image.go:141
+
+  Timeline >>
+  Dec 30 13:23:05.429: INFO: Use latest as default image tag.
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-user-uid:latest @ 12/30/26 13:23:05.429
+  STEP: Get image status for image: gcr.io/k8s-staging-cri-tools/test-image-user-uid @ 12/30/26 13:23:11.434
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-user-uid @ 12/30/26 13:23:11.435
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image.go:182 @ 12/30/26 13:23:11.436
+  << Timeline
+
+  [FAILED] UID only, Image Uid should be 1002
+  Expected
+      <int64>: 0
+  to equal
+      <int64>: 1002
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image.go:182 @ 12/30/26 13:23:11.436
+------------------------------
+I1230 13:23:31.879064  123864 remote_image.go:276] "StreamImages not implemented, falling back to ListImages" filter=""
+•
+------------------------------
+• [FAILED] [8.534 seconds]
+[k8s.io] Image Manager [It] listImage should get exactly 3 repoTags in the result image [Conformance] [Serial]
+sigs.k8s.io/cri-tools/pkg/validate/image.go:219
+
+  Timeline >>
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-tags:1 @ 12/30/26 13:23:31.926
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-tags:2 @ 12/30/26 13:23:31.927
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-tags:3 @ 12/30/26 13:23:31.928
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tags:1 @ 12/30/26 13:23:31.928
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tags:2 @ 12/30/26 13:23:38.637
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tags:3 @ 12/30/26 13:23:39.52
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image.go:228 @ 12/30/26 13:23:40.457
+  << Timeline
+
+  [FAILED] Only 1 image id should be returned
+  Expected
+      <[]string | len:3, cap:4>: [
+          "dsk_02f2fb9df5e3e1b1daf3",
+          "dsk_52642e29193fe7b119c1",
+          "dsk_85afae1d577c8fdae0b3",
+      ]
+  to have length 1
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image.go:228 @ 12/30/26 13:23:40.457
+------------------------------
+I1230 13:23:48.981856  123864 remote_image.go:276] "StreamImages not implemented, falling back to ListImages" filter=""
+• [FAILED] [8.525 seconds]
+[k8s.io] Image Manager [It] removing image by one tag should remove all tags [Conformance] [Serial]
+sigs.k8s.io/cri-tools/pkg/validate/image.go:249
+
+  Timeline >>
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-tags:1 @ 12/30/26 13:23:40.462
+  STEP: Remove image by ID : dsk_52642e29193fe7b119c1 @ 12/30/26 13:23:40.462
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-tags:2 @ 12/30/26 13:23:40.476
+  STEP: Remove image by ID : dsk_85afae1d577c8fdae0b3 @ 12/30/26 13:23:40.477
+  STEP: Remove image : gcr.io/k8s-staging-cri-tools/test-image-tags:3 @ 12/30/26 13:23:40.491
+  STEP: Remove image by ID : dsk_02f2fb9df5e3e1b1daf3 @ 12/30/26 13:23:40.491
+  STEP: Pulling image with multiple tags @ 12/30/26 13:23:40.504
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tags:1 @ 12/30/26 13:23:40.504
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tags:2 @ 12/30/26 13:23:47.134
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tags:3 @ 12/30/26 13:23:48.087
+  STEP: Verifying all tags are present on a single image @ 12/30/26 13:23:48.98
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image.go:281 @ 12/30/26 13:23:48.983
+  << Timeline
+
+  [FAILED] Should have exactly three tags
+  Expected
+      <[]string | len:1, cap:1>: [
+          "gcr.io/k8s-staging-cri-tools/test-image-tags:1",
+      ]
+  to have length 3
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image.go:281 @ 12/30/26 13:23:48.983
+------------------------------
+I1230 13:23:51.788432  123864 remote_image.go:276] "StreamImages not implemented, falling back to ListImages" filter=""
+• [FAILED] [2.805 seconds]
+[k8s.io] Image Manager [It] removing image from one registry should remove all tags from other registries [Conformance] [Serial]
+sigs.k8s.io/cri-tools/pkg/validate/image.go:307
+
+  Timeline >>
+  STEP: Remove image : registry.k8s.io/pause:3.9 @ 12/30/26 13:23:48.986
+  STEP: Remove image : k8s.gcr.io/pause:3.9 @ 12/30/26 13:23:48.987
+  STEP: Pulling the same image from different registries @ 12/30/26 13:23:48.987
+  STEP: Pull image : registry.k8s.io/pause:3.9 @ 12/30/26 13:23:48.987
+  STEP: Pull image : k8s.gcr.io/pause:3.9 @ 12/30/26 13:23:51.213
+  STEP: Verifying all tags are present on a single image @ 12/30/26 13:23:51.787
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image.go:338 @ 12/30/26 13:23:51.789
+  << Timeline
+
+  [FAILED] Should have exactly two tags
+  Expected
+      <[]string | len:1, cap:1>: [
+          "registry.k8s.io/pause:3.9",
+      ]
+  to have length 2
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image.go:338 @ 12/30/26 13:23:51.789
+------------------------------
+SSE1230 13:23:59.409895  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-f4265de88f3f45fb8676360023045a2c' is not ready" podSandboxID="sbx-f4265de88f3f45fb8676360023045a2c"
+
+------------------------------
+• [FAILED] [7.619 seconds]
+[k8s.io] Multiple Containers [Conformance] when running multiple containers in a pod [BeforeEach] should support network
+  [BeforeEach] sigs.k8s.io/cri-tools/pkg/validate/multi_container_linux.go:58
+  [It] sigs.k8s.io/cri-tools/pkg/validate/multi_container_linux.go:96
+
+  Timeline >>
+  STEP: create a PodSandbox @ 12/30/26 13:23:51.797
+  STEP: create a httpd container @ 12/30/26 13:23:51.801
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/httpd:2.4.39-4 @ 12/30/26 13:23:51.801
+  STEP: Pull image : registry.k8s.io/e2e-test-images/httpd:2.4.39-4 @ 12/30/26 13:23:51.802
+  STEP: Create container. @ 12/30/26 13:23:59.408
+  Dec 30 13:23:59.409: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-f4265de88f3f45fb8676360023045a2c' is not ready
+  [FAILED] in [BeforeEach] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:23:59.41
+  STEP: stop PodSandbox @ 12/30/26 13:23:59.41
+  STEP: delete PodSandbox @ 12/30/26 13:23:59.412
+  STEP: cleanup log directory @ 12/30/26 13:23:59.413
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848e2afd0>: 
+      rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-f4265de88f3f45fb8676360023045a2c' is not ready
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "pod sandbox 'sbx-f4265de88f3f45fb8676360023045a2c' is not ready",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [BeforeEach] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:23:59.41
+------------------------------
+E1230 13:24:02.723981  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-bb0fb276e2664767ad729f8298c7901e' is not ready" podSandboxID="sbx-bb0fb276e2664767ad729f8298c7901e"
+• [FAILED] [3.314 seconds]
+[k8s.io] Multiple Containers [Conformance] when running multiple containers in a pod [BeforeEach] should support container log
+  [BeforeEach] sigs.k8s.io/cri-tools/pkg/validate/multi_container_linux.go:58
+  [It] sigs.k8s.io/cri-tools/pkg/validate/multi_container_linux.go:100
+
+  Timeline >>
+  STEP: create a PodSandbox @ 12/30/26 13:23:59.416
+  STEP: create a httpd container @ 12/30/26 13:23:59.418
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/httpd:2.4.39-4 @ 12/30/26 13:23:59.418
+  STEP: Create container. @ 12/30/26 13:23:59.419
+  Dec 30 13:23:59.427: INFO: Created container "ctr-26c8a1606b3748f391f66655c8288629"
+
+  STEP: start the httpd container @ 12/30/26 13:23:59.427
+  STEP: Start container for containerID: ctr-26c8a1606b3748f391f66655c8288629 @ 12/30/26 13:23:59.427
+  Dec 30 13:24:00.458: INFO: Started container "ctr-26c8a1606b3748f391f66655c8288629"
+
+  STEP: Get container status for containerID: ctr-26c8a1606b3748f391f66655c8288629 @ 12/30/26 13:24:00.458
+  STEP: create a busybox container @ 12/30/26 13:24:00.461
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:24:00.461
+  STEP: Pull image : registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:24:00.463
+  STEP: Create container. @ 12/30/26 13:24:02.722
+  Dec 30 13:24:02.724: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-bb0fb276e2664767ad729f8298c7901e' is not ready
+  [FAILED] in [BeforeEach] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:24:02.724
+  STEP: stop PodSandbox @ 12/30/26 13:24:02.724
+  STEP: delete PodSandbox @ 12/30/26 13:24:02.726
+  STEP: cleanup log directory @ 12/30/26 13:24:02.728
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848e2b180>: 
+      rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-bb0fb276e2664767ad729f8298c7901e' is not ready
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "pod sandbox 'sbx-bb0fb276e2664767ad729f8298c7901e' is not ready",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [BeforeEach] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:24:02.724
+------------------------------
+E1230 13:24:03.784782  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-5cd36685f11740f3bbb00fb3979a081f' is not ready" podSandboxID="sbx-5cd36685f11740f3bbb00fb3979a081f"
+• [FAILED] [1.226 seconds]
+[k8s.io] Multiple Containers [Conformance] when running multiple containers in a pod [BeforeEach] should support container exec
+  [BeforeEach] sigs.k8s.io/cri-tools/pkg/validate/multi_container_linux.go:58
+  [It] sigs.k8s.io/cri-tools/pkg/validate/multi_container_linux.go:122
+
+  Timeline >>
+  STEP: create a PodSandbox @ 12/30/26 13:24:02.73
+  STEP: create a httpd container @ 12/30/26 13:24:02.732
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/httpd:2.4.39-4 @ 12/30/26 13:24:02.732
+  STEP: Create container. @ 12/30/26 13:24:02.733
+  Dec 30 13:24:02.742: INFO: Created container "ctr-bda341137b374d3fa1305047d2811c03"
+
+  STEP: start the httpd container @ 12/30/26 13:24:02.742
+  STEP: Start container for containerID: ctr-bda341137b374d3fa1305047d2811c03 @ 12/30/26 13:24:02.742
+  Dec 30 13:24:03.775: INFO: Started container "ctr-bda341137b374d3fa1305047d2811c03"
+
+  STEP: Get container status for containerID: ctr-bda341137b374d3fa1305047d2811c03 @ 12/30/26 13:24:03.775
+  STEP: create a busybox container @ 12/30/26 13:24:03.776
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:24:03.776
+  STEP: Create container. @ 12/30/26 13:24:03.783
+  Dec 30 13:24:03.784: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-5cd36685f11740f3bbb00fb3979a081f' is not ready
+  [FAILED] in [BeforeEach] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:24:03.785
+  STEP: stop PodSandbox @ 12/30/26 13:24:03.785
+  STEP: delete PodSandbox @ 12/30/26 13:24:03.932
+  STEP: cleanup log directory @ 12/30/26 13:24:03.955
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848e2b200>: 
+      rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-5cd36685f11740f3bbb00fb3979a081f' is not ready
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "pod sandbox 'sbx-5cd36685f11740f3bbb00fb3979a081f' is not ready",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [BeforeEach] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:24:03.785
+------------------------------
+SSSSSSSE1230 13:24:03.980355  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt')" podSandboxID="sbx-1290afbd1e3047338bf676d9d76d747e"
+
+------------------------------
+• [FAILED] [0.014 seconds]
+[k8s.io] Container Mount Readonly runtime should support readonly mounts [It] should support non-recursive readonly mounts
+sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:425
+
+  Timeline >>
+  STEP: create Privileged podSandbox @ 12/30/26 13:24:03.973
+  STEP: create host path @ 12/30/26 13:24:03.976
+  STEP: create container with volume @ 12/30/26 13:24:03.976
+  STEP: create a container with volume and name @ 12/30/26 13:24:03.976
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:24:03.976
+  STEP: Create container. @ 12/30/26 13:24:03.978
+  Dec 30 13:24:03.980: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt')
+  STEP: clean up the TempDir @ 12/30/26 13:24:03.98
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:24:03.981
+  STEP: stop PodSandbox @ 12/30/26 13:24:03.981
+  STEP: delete PodSandbox @ 12/30/26 13:24:03.984
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848f12530>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/mnt')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:24:03.981
+------------------------------
+SSSSSSSSS
+------------------------------
+• [FAILED] [65.009 seconds]
+[k8s.io] Container OOM runtime should output OOMKilled reason [It] should terminate with exitCode 137 and reason OOMKilled
+sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:176
+
+  Timeline >>
+  STEP: create Privileged podSandbox @ 12/30/26 13:24:04.028
+  STEP: create container @ 12/30/26 13:24:04.03
+  STEP: create a container that will be killed by OOMKiller @ 12/30/26 13:24:04.03
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:24:04.03
+  STEP: Create container. @ 12/30/26 13:24:04.031
+  Dec 30 13:24:04.039: INFO: Created container "ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9"
+
+  STEP: verifying container status @ 12/30/26 13:24:04.039
+  STEP: start container @ 12/30/26 13:24:04.04
+  STEP: Start container for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:04.04
+  Dec 30 13:24:04.986: INFO: Started container "ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9"
+
+  STEP: container is stopped because of OOM @ 12/30/26 13:24:04.986
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:04.986
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:08.988
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:08.989
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:12.991
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:16.994
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:20.998
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:25.002
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:29.006
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:33.01
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:37.014
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:41.016
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:45.02
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:49.024
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:53.028
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:24:57.031
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:25:01.034
+  STEP: Get container status for containerID: ctr-bf7692bfc3ad4f23b9f2630ef8cea1d9 @ 12/30/26 13:25:05.037
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:191 @ 12/30/26 13:25:08.993
+  STEP: stop PodSandbox @ 12/30/26 13:25:08.993
+  STEP: delete PodSandbox @ 12/30/26 13:25:09.004
+  << Timeline
+
+  [FAILED] Timed out after 60.003s.
+  Expected
+      <string>: 
+  to equal
+      <string>: OOMKilled
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:191 @ 12/30/26 13:25:08.993
+------------------------------
+SE1230 13:25:09.048442  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')" podSandboxID="sbx-2d1e0579a9394845b49e2acfcd551525"
+
+------------------------------
+• [FAILED] [0.020 seconds]
+[k8s.io] Image Volume [Feature:ImageVolume] [It] should return image digest in ContainerStatus mounts
+sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:81
+
+  Timeline >>
+  STEP: Pulling image: gcr.io/k8s-staging-cri-tools/test-image-tag:test @ 12/30/26 13:25:09.038
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tag:test @ 12/30/26 13:25:09.038
+  STEP: Creating pod sandbox @ 12/30/26 13:25:09.043
+  STEP: Creating container with Image Volume @ 12/30/26 13:25:09.047
+  Dec 30 13:25:09.048: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')
+  STEP: stop PodSandbox @ 12/30/26 13:25:09.048
+  STEP: delete PodSandbox @ 12/30/26 13:25:09.052
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56 @ 12/30/26 13:25:09.056
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848f13618>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56 @ 12/30/26 13:25:09.056
+------------------------------
+E1230 13:25:09.068279  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')" podSandboxID="sbx-0bdc344a082a4fcdbb449b21b606c11b"
+• [FAILED] [0.020 seconds]
+[k8s.io] Image Volume [Feature:ImageVolume] [It] should correctly mount image and enforce read-only
+sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:164
+
+  Timeline >>
+  STEP: Pulling image: gcr.io/k8s-staging-cri-tools/test-image-tag:test @ 12/30/26 13:25:09.058
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-tag:test @ 12/30/26 13:25:09.058
+  STEP: Creating pod sandbox @ 12/30/26 13:25:09.063
+  STEP: Creating container with Image Volume @ 12/30/26 13:25:09.067
+  Dec 30 13:25:09.068: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')
+  STEP: stop PodSandbox @ 12/30/26 13:25:09.068
+  STEP: delete PodSandbox @ 12/30/26 13:25:09.072
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56 @ 12/30/26 13:25:09.075
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848f13748>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56 @ 12/30/26 13:25:09.075
+------------------------------
+E1230 13:25:09.087450  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')" podSandboxID="sbx-0f43f763e0bb4013bfb097075cff6975"
+•E1230 13:25:16.209299  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')" podSandboxID="sbx-36e1a016be5c40079a43a4677d342e7c"
+
+------------------------------
+• [FAILED] [7.121 seconds]
+[k8s.io] Image Volume [Feature:ImageVolume] subPath [It] should succeed when using a valid subPath
+sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:332
+
+  Timeline >>
+  STEP: Pulling image: gcr.io/k8s-staging-cri-tools/test-image-predefined-group @ 12/30/26 13:25:09.1
+  Dec 30 13:25:09.100: INFO: Use latest as default image tag.
+  STEP: Pull image : gcr.io/k8s-staging-cri-tools/test-image-predefined-group:latest @ 12/30/26 13:25:09.1
+  STEP: Creating pod sandbox @ 12/30/26 13:25:16.202
+  STEP: Creating container with Image Volume and subPath @ 12/30/26 13:25:16.208
+  Dec 30 13:25:16.209: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')
+  STEP: stop PodSandbox @ 12/30/26 13:25:16.209
+  STEP: delete PodSandbox @ 12/30/26 13:25:16.213
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56 @ 12/30/26 13:25:16.217
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848f12460>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56 @ 12/30/26 13:25:16.217
+------------------------------
+E1230 13:25:16.228963  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/mnt/image-volume')" podSandboxID="sbx-4dab461bb3334c77a95340ba70ea0d24"
+•E1230 13:25:16.239841  123864 remote_runtime.go:326] "RunPodSandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = host network mode is out of scope for vessi"
+
+------------------------------
+• [FAILED] [0.004 seconds]
+[k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support portforward in host network
+sigs.k8s.io/cri-tools/pkg/validate/streaming_linux.go:47
+
+  Timeline >>
+  STEP: create a PodSandbox with container port mapping in host network @ 12/30/26 13:25:16.238
+  Dec 30 13:25:16.239: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = host network mode is out of scope for vessi
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:254 @ 12/30/26 13:25:16.24
+  STEP: stop PodSandbox @ 12/30/26 13:25:16.24
+  STEP: delete PodSandbox @ 12/30/26 13:25:16.24
+  << Timeline
+
+  [FAILED] failed to create PodSandbox
+  Unexpected error:
+      <*status.Error | 0x103848f12918>: 
+      rpc error: code = InvalidArgument desc = host network mode is out of scope for vessi
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "host network mode is out of scope for vessi",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:254 @ 12/30/26 13:25:16.24
+------------------------------
+• [FAILED] [0.077 seconds]
+[k8s.io] AppArmor runtime should support deprecated apparmor_profile field [It] should fail with an unloaded apparmor_profile
+sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:103
+
+  Timeline >>
+  STEP: create a container with apparmor @ 12/30/26 13:25:16.282
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:16.282
+  STEP: Create container. @ 12/30/26 13:25:16.283
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343 @ 12/30/26 13:25:16.299
+  STEP: stop PodSandbox @ 12/30/26 13:25:16.299
+  STEP: delete PodSandbox @ 12/30/26 13:25:16.303
+  << Timeline
+
+  [FAILED] Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343 @ 12/30/26 13:25:16.299
+------------------------------
+• [FAILED] [5.149 seconds]
+[k8s.io] AppArmor runtime should support deprecated apparmor_profile field [It] should enforce a apparmor_profile blocking writes
+sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:119
+
+  Timeline >>
+  STEP: create a container with apparmor @ 12/30/26 13:25:16.359
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:16.359
+  STEP: Create container. @ 12/30/26 13:25:16.359
+  STEP: start container with apparmor @ 12/30/26 13:25:16.372
+  STEP: Get container status for containerID: ctr-4a44b18a4be346c493d0ea0c540ccc6a @ 12/30/26 13:25:17.41
+  STEP: Get container status for containerID: ctr-4a44b18a4be346c493d0ea0c540ccc6a @ 12/30/26 13:25:21.415
+  STEP: get container status @ 12/30/26 13:25:21.417
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363 @ 12/30/26 13:25:21.417
+  STEP: stop PodSandbox @ 12/30/26 13:25:21.417
+  STEP: delete PodSandbox @ 12/30/26 13:25:21.434
+  << Timeline
+
+  [FAILED] Expected
+      <int32>: 0
+  not to equal
+      <int32>: 0
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363 @ 12/30/26 13:25:21.417
+------------------------------
+•
+------------------------------
+• [FAILED] [0.077 seconds]
+[k8s.io] AppArmor runtime should support apparmor field [It] should fail with an unloaded apparmor_profile
+sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:166
+
+  Timeline >>
+  STEP: create a container with apparmor @ 12/30/26 13:25:26.652
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:26.652
+  STEP: Create container. @ 12/30/26 13:25:26.653
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343 @ 12/30/26 13:25:26.669
+  STEP: stop PodSandbox @ 12/30/26 13:25:26.669
+  STEP: delete PodSandbox @ 12/30/26 13:25:26.673
+  << Timeline
+
+  [FAILED] Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343 @ 12/30/26 13:25:26.669
+------------------------------
+• [FAILED] [5.137 seconds]
+[k8s.io] AppArmor runtime should support apparmor field [It] should enforce a apparmor_profile blocking writes
+sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:185
+
+  Timeline >>
+  STEP: create a container with apparmor @ 12/30/26 13:25:26.728
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:26.728
+  STEP: Create container. @ 12/30/26 13:25:26.729
+  STEP: start container with apparmor @ 12/30/26 13:25:26.743
+  STEP: Get container status for containerID: ctr-e00f7f6bed0648c4bc3a1f5f538de78d @ 12/30/26 13:25:27.775
+  STEP: Get container status for containerID: ctr-e00f7f6bed0648c4bc3a1f5f538de78d @ 12/30/26 13:25:31.779
+  STEP: get container status @ 12/30/26 13:25:31.78
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363 @ 12/30/26 13:25:31.78
+  STEP: stop PodSandbox @ 12/30/26 13:25:31.78
+  STEP: delete PodSandbox @ 12/30/26 13:25:31.795
+  << Timeline
+
+  [FAILED] Expected
+      <int32>: 0
+  not to equal
+      <int32>: 0
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363 @ 12/30/26 13:25:31.78
+------------------------------
+•
+------------------------------
+• [FAILED] [0.077 seconds]
+[k8s.io] AppArmor runtime should prefer new apparmor field [It] should fail with an unloaded apparmor_profile
+sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:238
+
+  Timeline >>
+  STEP: create a container with apparmor @ 12/30/26 13:25:37.014
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:37.014
+  STEP: Create container. @ 12/30/26 13:25:37.015
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343 @ 12/30/26 13:25:37.03
+  STEP: stop PodSandbox @ 12/30/26 13:25:37.03
+  STEP: delete PodSandbox @ 12/30/26 13:25:37.034
+  << Timeline
+
+  [FAILED] Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343 @ 12/30/26 13:25:37.03
+------------------------------
+• [FAILED] [5.151 seconds]
+[k8s.io] AppArmor runtime should prefer new apparmor field [It] should enforce a apparmor_profile blocking writes
+sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:258
+
+  Timeline >>
+  STEP: create a container with apparmor @ 12/30/26 13:25:37.091
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:37.091
+  STEP: Create container. @ 12/30/26 13:25:37.091
+  STEP: start container with apparmor @ 12/30/26 13:25:37.107
+  STEP: Get container status for containerID: ctr-11ee5ad6f40940e4837c225bd773af93 @ 12/30/26 13:25:38.147
+  STEP: Get container status for containerID: ctr-11ee5ad6f40940e4837c225bd773af93 @ 12/30/26 13:25:42.151
+  STEP: get container status @ 12/30/26 13:25:42.152
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363 @ 12/30/26 13:25:42.153
+  STEP: stop PodSandbox @ 12/30/26 13:25:42.153
+  STEP: delete PodSandbox @ 12/30/26 13:25:42.169
+  << Timeline
+
+  [FAILED] Expected
+      <int32>: 0
+  not to equal
+      <int32>: 0
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363 @ 12/30/26 13:25:42.153
+------------------------------
+•••SSE1230 13:25:48.452574  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-7ce9cbb49af64c588b355ee644ebb80f" cmd=["cat","/proc/sys/kernel/shm_rmid_forced"]
+
+------------------------------
+• [FAILED] [1.247 seconds]
+[k8s.io] PodSandbox runtime should support sysctls [It] should support safe sysctls
+sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:56
+
+  Timeline >>
+  STEP: create a PodSandbox with sysctls @ 12/30/26 13:25:47.351
+  STEP: create a default container @ 12/30/26 13:25:47.357
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:47.357
+  STEP: Create container. @ 12/30/26 13:25:47.357
+  Dec 30 13:25:47.371: INFO: Created container "ctr-7ce9cbb49af64c588b355ee644ebb80f"
+
+  STEP: start container @ 12/30/26 13:25:47.371
+  STEP: Start container for containerID: ctr-7ce9cbb49af64c588b355ee644ebb80f @ 12/30/26 13:25:47.371
+  Dec 30 13:25:48.416: INFO: Started container "ctr-7ce9cbb49af64c588b355ee644ebb80f"
+
+  STEP: check sysctls kernel.shm_rmid_forced @ 12/30/26 13:25:48.416
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:144 @ 12/30/26 13:25:48.452
+  STEP: stop PodSandbox @ 12/30/26 13:25:48.452
+  STEP: delete PodSandbox @ 12/30/26 13:25:48.564
+  << Timeline
+
+  [FAILED] Unexpected error:
+      <*status.Error | 0x103849944030>: 
+      rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "the machine cannot do this in the phase it is in (phase stopped)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:144 @ 12/30/26 13:25:48.452
+------------------------------
+E1230 13:25:49.689589  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-705507f6482e4c8aa5d8b090768a0dcb" cmd=["cat","/proc/sys/fs/mqueue/msg_max"]
+• [FAILED] [1.230 seconds]
+[k8s.io] PodSandbox runtime should support sysctls [It] should support unsafe sysctls
+sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:79
+
+  Timeline >>
+  STEP: create a PodSandbox with sysctls @ 12/30/26 13:25:48.598
+  STEP: create a default container @ 12/30/26 13:25:48.602
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:48.602
+  STEP: Create container. @ 12/30/26 13:25:48.603
+  Dec 30 13:25:48.618: INFO: Created container "ctr-705507f6482e4c8aa5d8b090768a0dcb"
+
+  STEP: start container @ 12/30/26 13:25:48.618
+  STEP: Start container for containerID: ctr-705507f6482e4c8aa5d8b090768a0dcb @ 12/30/26 13:25:48.618
+  Dec 30 13:25:49.664: INFO: Started container "ctr-705507f6482e4c8aa5d8b090768a0dcb"
+
+  STEP: check sysctls fs.mqueue.msg_max @ 12/30/26 13:25:49.664
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:144 @ 12/30/26 13:25:49.689
+  STEP: stop PodSandbox @ 12/30/26 13:25:49.689
+  STEP: delete PodSandbox @ 12/30/26 13:25:49.789
+  << Timeline
+
+  [FAILED] Unexpected error:
+      <*status.Error | 0x1038499441d8>: 
+      rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "the machine cannot do this in the phase it is in (phase stopped)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:144 @ 12/30/26 13:25:49.689
+------------------------------
+S•••E1230 13:25:49.852670  123864 remote_runtime.go:552] "StopContainer from runtime service failed" err="rpc error: code = NotFound desc = container 'eefebd5b-b5dc-4b58-b175-5705bafb1dd8' not found" containerID="eefebd5b-b5dc-4b58-b175-5705bafb1dd8"
+
+------------------------------
+• [FAILED] [0.003 seconds]
+[k8s.io] Idempotence StopContainer [It] should not return an error if not found
+sigs.k8s.io/cri-tools/pkg/validate/idempotence.go:75
+
+  Timeline >>
+  STEP: test stop not existing container @ 12/30/26 13:25:49.852
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/idempotence.go:77 @ 12/30/26 13:25:49.852
+  << Timeline
+
+  [FAILED] Unexpected error:
+      <*status.Error | 0x103849944558>: 
+      rpc error: code = NotFound desc = container 'eefebd5b-b5dc-4b58-b175-5705bafb1dd8' not found
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 5,
+                  Message: "container 'eefebd5b-b5dc-4b58-b175-5705bafb1dd8' not found",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/idempotence.go:77 @ 12/30/26 13:25:49.852
+------------------------------
+•••I1230 13:25:51.146352  123864 remote_runtime.go:630] "StreamContainers not implemented, falling back to ListContainers" filter="id:\"ctr-524882990cbe4e3c97bd8f5415ac3043\""
+•I1230 13:25:51.188211  123864 remote_runtime.go:630] "StreamContainers not implemented, falling back to ListContainers" filter="id:\"ctr-c80efcac78a84c5c92f23b5dabbec542\""
+•••I1230 13:25:53.695091  123864 remote_runtime.go:630] "StreamContainers not implemented, falling back to ListContainers" filter="id:\"ctr-ed244395f07e4c6f9dbabfde90ba156a\""
+•I1230 13:25:54.952476  123864 remote_runtime.go:630] "StreamContainers not implemented, falling back to ListContainers" filter="id:\"ctr-94690fa504bd4767a53678bd90f523fc\""
+•I1230 13:25:56.197386  123864 remote_runtime.go:630] "StreamContainers not implemented, falling back to ListContainers" filter="id:\"ctr-10960bd613344e1fb77423c8d46c282c\""
+•E1230 13:25:57.287685  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-3de11ed8fb6c4013aa75466d1cab1cb2" cmd=["echo","-n","hello"]
+
+------------------------------
+• [FAILED] [1.241 seconds]
+[k8s.io] Container runtime should support basic operations on container [It] runtime should support execSync [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:272
+
+  Timeline >>
+  STEP: create container @ 12/30/26 13:25:56.212
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:56.212
+  STEP: Create container. @ 12/30/26 13:25:56.213
+  Dec 30 13:25:56.228: INFO: Created container "ctr-3de11ed8fb6c4013aa75466d1cab1cb2"
+
+  STEP: start container @ 12/30/26 13:25:56.228
+  STEP: Start container for containerID: ctr-3de11ed8fb6c4013aa75466d1cab1cb2 @ 12/30/26 13:25:56.228
+  Dec 30 13:25:57.255: INFO: Started container "ctr-3de11ed8fb6c4013aa75466d1cab1cb2"
+
+  STEP: test execSync @ 12/30/26 13:25:57.255
+  STEP: verify execSync output @ 12/30/26 13:25:57.255
+  STEP: execSync for containerID: ctr-3de11ed8fb6c4013aa75466d1cab1cb2 @ 12/30/26 13:25:57.255
+  Dec 30 13:25:57.287: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:807 @ 12/30/26 13:25:57.287
+  STEP: stop PodSandbox @ 12/30/26 13:25:57.287
+  STEP: delete PodSandbox @ 12/30/26 13:25:57.416
+  << Timeline
+
+  [FAILED] failed to execSync in container "ctr-3de11ed8fb6c4013aa75466d1cab1cb2"
+  Unexpected error:
+      <*status.Error | 0x1038499451c8>: 
+      rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "the machine cannot do this in the phase it is in (phase stopped)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:807 @ 12/30/26 13:25:57.287
+------------------------------
+E1230 13:25:58.541600  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = Internal desc = the machine's worker, or init in the machine, does not answer (machine mch_4836d474306bd363a340)" containerID="ctr-c09adc14e51449f2aad8bc3a95a94412" cmd=["sleep","4321"]
+E1230 13:25:58.543845  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = Internal desc = the machine's worker, or init in the machine, does not answer (machine mch_4836d474306bd363a340)" containerID="ctr-c09adc14e51449f2aad8bc3a95a94412" cmd=["sh","-c","pgrep sleep || true"]
+• [FAILED] [1.227 seconds]
+[k8s.io] Container runtime should support basic operations on container [It] runtime should support execSync with timeout [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:291
+
+  Timeline >>
+  STEP: create container @ 12/30/26 13:25:57.456
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:57.456
+  STEP: Create container. @ 12/30/26 13:25:57.456
+  Dec 30 13:25:57.470: INFO: Created container "ctr-c09adc14e51449f2aad8bc3a95a94412"
+
+  STEP: start container @ 12/30/26 13:25:57.47
+  STEP: Start container for containerID: ctr-c09adc14e51449f2aad8bc3a95a94412 @ 12/30/26 13:25:57.47
+  Dec 30 13:25:58.511: INFO: Started container "ctr-c09adc14e51449f2aad8bc3a95a94412"
+
+  STEP: test execSync with timeout @ 12/30/26 13:25:58.511
+  STEP: timeout exec process should be gone @ 12/30/26 13:25:58.541
+  Dec 30 13:25:58.543: INFO: Unexpected error occurred: rpc error: code = Internal desc = the machine's worker, or init in the machine, does not answer (machine mch_4836d474306bd363a340)
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:315 @ 12/30/26 13:25:58.544
+  STEP: stop PodSandbox @ 12/30/26 13:25:58.544
+  STEP: delete PodSandbox @ 12/30/26 13:25:58.642
+  << Timeline
+
+  [FAILED] Unexpected error:
+      <*status.Error | 0x103849993340>: 
+      rpc error: code = Internal desc = the machine's worker, or init in the machine, does not answer (machine mch_4836d474306bd363a340)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 13,
+                  Message: "the machine's worker, or init in the machine, does not answer (machine mch_4836d474306bd363a340)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:315 @ 12/30/26 13:25:58.544
+------------------------------
+E1230 13:25:59.743107  123864 remote_runtime.go:931] "ContainerStats from runtime service failed" err="rpc error: code = Unimplemented desc = ContainerStats not implemented" containerID="ctr-91926cc01c7e4fe7af4a0bd964a625b3"
+• [FAILED] [1.246 seconds]
+[k8s.io] Container runtime should support basic operations on container [It] runtime should support listing container stats [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:320
+
+  Timeline >>
+  STEP: create container @ 12/30/26 13:25:58.682
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:58.683
+  STEP: Create container. @ 12/30/26 13:25:58.683
+  Dec 30 13:25:58.698: INFO: Created container "ctr-91926cc01c7e4fe7af4a0bd964a625b3"
+
+  STEP: start container @ 12/30/26 13:25:58.698
+  STEP: Start container for containerID: ctr-91926cc01c7e4fe7af4a0bd964a625b3 @ 12/30/26 13:25:58.698
+  Dec 30 13:25:59.742: INFO: Started container "ctr-91926cc01c7e4fe7af4a0bd964a625b3"
+
+  STEP: test container stats @ 12/30/26 13:25:59.742
+  STEP: List container stats for containerID: ctr-91926cc01c7e4fe7af4a0bd964a625b3 @ 12/30/26 13:25:59.742
+  Dec 30 13:25:59.743: INFO: Unexpected error occurred: rpc error: code = Unimplemented desc = ContainerStats not implemented
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:1058 @ 12/30/26 13:25:59.743
+  STEP: stop PodSandbox @ 12/30/26 13:25:59.743
+  STEP: delete PodSandbox @ 12/30/26 13:25:59.885
+  << Timeline
+
+  [FAILED] failed to list container stats for "ctr-91926cc01c7e4fe7af4a0bd964a625b3" status
+  Unexpected error:
+      <*status.Error | 0x103849945360>: 
+      rpc error: code = Unimplemented desc = ContainerStats not implemented
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 12,
+                  Message: "ContainerStats not implemented",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:1058 @ 12/30/26 13:25:59.743
+------------------------------
+I1230 13:26:00.990363  123864 remote_runtime.go:991] "StreamContainerStats not implemented, falling back to ListContainerStats" filter="id:\"ctr-1d9d74607b1b4d7c833a8fd05fb57d69\""
+• [FAILED] [1.226 seconds]
+[k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for started containers [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:346
+
+  Timeline >>
+  STEP: create container @ 12/30/26 13:25:59.929
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:25:59.929
+  STEP: Create container. @ 12/30/26 13:25:59.93
+  Dec 30 13:25:59.945: INFO: Created container "ctr-1d9d74607b1b4d7c833a8fd05fb57d69"
+
+  STEP: start container @ 12/30/26 13:25:59.945
+  STEP: Start container for containerID: ctr-1d9d74607b1b4d7c833a8fd05fb57d69 @ 12/30/26 13:25:59.945
+  Dec 30 13:26:00.989: INFO: Started container "ctr-1d9d74607b1b4d7c833a8fd05fb57d69"
+
+  STEP: test container stats @ 12/30/26 13:26:00.989
+  STEP: List container stats for all containers: @ 12/30/26 13:26:00.989
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:369 @ 12/30/26 13:26:00.991
+  STEP: stop PodSandbox @ 12/30/26 13:26:00.991
+  STEP: delete PodSandbox @ 12/30/26 13:26:01.117
+  << Timeline
+
+  [FAILED] Container should be created
+  Expected
+      <bool>: false
+  to be true
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:369 @ 12/30/26 13:26:00.991
+------------------------------
+I1230 13:26:02.235776  123864 remote_runtime.go:991] "StreamContainerStats not implemented, falling back to ListContainerStats" filter="<nil>"
+• [FAILED] [1.253 seconds]
+[k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for started containers when filter is nil [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:373
+
+  Timeline >>
+  STEP: create container @ 12/30/26 13:26:01.156
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:01.156
+  STEP: Create container. @ 12/30/26 13:26:01.157
+  Dec 30 13:26:01.171: INFO: Created container "ctr-16180520a06d4bae9f8f5ed0aed15de2"
+
+  STEP: start container @ 12/30/26 13:26:01.171
+  STEP: Start container for containerID: ctr-16180520a06d4bae9f8f5ed0aed15de2 @ 12/30/26 13:26:01.171
+  Dec 30 13:26:02.235: INFO: Started container "ctr-16180520a06d4bae9f8f5ed0aed15de2"
+
+  STEP: test container stats @ 12/30/26 13:26:02.235
+  STEP: List container stats for all containers: @ 12/30/26 13:26:02.235
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:393 @ 12/30/26 13:26:02.236
+  STEP: stop PodSandbox @ 12/30/26 13:26:02.236
+  STEP: delete PodSandbox @ 12/30/26 13:26:02.371
+  << Timeline
+
+  [FAILED] Stats should be found
+  Expected
+      <bool>: false
+  to be true
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:393 @ 12/30/26 13:26:02.236
+------------------------------
+E1230 13:26:02.428359  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = multi-container pods are out of scope for vessi (sandbox already has a container)" podSandboxID="sbx-2f889c23c0e34d1c917cc83e35387577"
+• [FAILED] [0.043 seconds]
+[k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for three created containers when filter is nil. [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:397
+
+  Timeline >>
+  STEP: create first container  @ 12/30/26 13:26:02.411
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:02.411
+  STEP: Create container. @ 12/30/26 13:26:02.411
+  Dec 30 13:26:02.426: INFO: Created container "ctr-938c0056d2c642ee83b44f3be96214eb"
+
+  STEP: create second container  @ 12/30/26 13:26:02.426
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:02.427
+  STEP: Create container. @ 12/30/26 13:26:02.427
+  Dec 30 13:26:02.428: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = multi-container pods are out of scope for vessi (sandbox already has a container)
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:02.428
+  STEP: stop PodSandbox @ 12/30/26 13:26:02.428
+  STEP: delete PodSandbox @ 12/30/26 13:26:02.432
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103849944270>: 
+      rpc error: code = InvalidArgument desc = multi-container pods are out of scope for vessi (sandbox already has a container)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "multi-container pods are out of scope for vessi (sandbox already has a container)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:02.428
+------------------------------
+I1230 13:26:03.510516  123864 remote_runtime.go:991] "StreamContainerStats not implemented, falling back to ListContainerStats" filter="label_selector:{key:\"foo\"  value:\"bar\"}"
+• [FAILED] [1.235 seconds]
+[k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for containers filtered by labels [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:449
+
+  Timeline >>
+  STEP: create container @ 12/30/26 13:26:02.453
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:02.453
+  STEP: Create container. @ 12/30/26 13:26:02.454
+  Dec 30 13:26:02.467: INFO: Created container "ctr-8ad252d5eaec4dfeade77772d2511282"
+
+  STEP: start container @ 12/30/26 13:26:02.467
+  STEP: Start container for containerID: ctr-8ad252d5eaec4dfeade77772d2511282 @ 12/30/26 13:26:02.467
+  Dec 30 13:26:03.509: INFO: Started container "ctr-8ad252d5eaec4dfeade77772d2511282"
+
+  STEP: test container stats @ 12/30/26 13:26:03.509
+  STEP: List container stats for all containers: @ 12/30/26 13:26:03.509
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:475 @ 12/30/26 13:26:03.512
+  STEP: stop PodSandbox @ 12/30/26 13:26:03.512
+  STEP: delete PodSandbox @ 12/30/26 13:26:03.647
+  << Timeline
+
+  [FAILED] Container should be found
+  Expected
+      <bool>: false
+  to be true
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:475 @ 12/30/26 13:26:03.512
+------------------------------
+E1230 13:26:03.688505  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-cad6e69aac78431d9b495d64f6dfeac94127503353')" podSandboxID="sbx-cad6e69aac78431d9b495d64f6dfeac9"
+• [FAILED] [0.016 seconds]
+[k8s.io] Container runtime should support adding volume and device [It] runtime should support starting container with volume [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:503
+
+  Timeline >>
+  STEP: create host path and flag file @ 12/30/26 13:26:03.687
+  STEP: create container with volume @ 12/30/26 13:26:03.687
+  STEP: create a container with volume and name @ 12/30/26 13:26:03.687
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:03.687
+  STEP: Create container. @ 12/30/26 13:26:03.688
+  Dec 30 13:26:03.688: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-cad6e69aac78431d9b495d64f6dfeac94127503353')
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:03.688
+  STEP: stop PodSandbox @ 12/30/26 13:26:03.688
+  STEP: delete PodSandbox @ 12/30/26 13:26:03.692
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103849992698>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-cad6e69aac78431d9b495d64f6dfeac94127503353')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-cad6e69aac78431d9b495d64f6dfeac94127503353')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:03.688
+------------------------------
+E1230 13:26:03.703779  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-de273c1873f14cc18f10762fd371f9c22632446218-symlink')" podSandboxID="sbx-de273c1873f14cc18f10762fd371f9c2"
+• [FAILED] [0.015 seconds]
+[k8s.io] Container runtime should support adding volume and device [It] runtime should support starting container with volume when host path is a symlink [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:534
+
+  Timeline >>
+  STEP: create host path and flag file @ 12/30/26 13:26:03.702
+  STEP: create symlink @ 12/30/26 13:26:03.702
+  STEP: create volume container with symlink host path @ 12/30/26 13:26:03.702
+  STEP: create a container with volume and name @ 12/30/26 13:26:03.702
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:03.702
+  STEP: Create container. @ 12/30/26 13:26:03.703
+  Dec 30 13:26:03.703: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-de273c1873f14cc18f10762fd371f9c22632446218-symlink')
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:03.703
+  STEP: stop PodSandbox @ 12/30/26 13:26:03.704
+  STEP: delete PodSandbox @ 12/30/26 13:26:03.707
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103849944560>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-de273c1873f14cc18f10762fd371f9c22632446218-symlink')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-de273c1873f14cc18f10762fd371f9c22632446218-symlink')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:03.703
+------------------------------
+E1230 13:26:08.765584  123864 remote_runtime.go:666] "ContainerStatus from runtime service failed" err="rpc error: code = NotFound desc = container 'ctr-10531921e6c040e2a2e98a348078f158' not found" containerID="ctr-10531921e6c040e2a2e98a348078f158"
+• [FAILED] [5.063 seconds]
+[k8s.io] Container runtime should support log [It] runtime should support starting container with log [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:587
+
+  Timeline >>
+  STEP: create a PodSandbox with log directory @ 12/30/26 13:26:03.713
+  STEP: create container with log @ 12/30/26 13:26:03.717
+  STEP: create a container with log and name @ 12/30/26 13:26:03.717
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:03.717
+  STEP: Create container. @ 12/30/26 13:26:03.718
+  Dec 30 13:26:03.734: INFO: Created container "ctr-10531921e6c040e2a2e98a348078f158"
+
+  STEP: start container with log @ 12/30/26 13:26:03.734
+  STEP: Start container for containerID: ctr-10531921e6c040e2a2e98a348078f158 @ 12/30/26 13:26:03.734
+  Dec 30 13:26:04.759: INFO: Started container "ctr-10531921e6c040e2a2e98a348078f158"
+
+  STEP: Get container status for containerID: ctr-10531921e6c040e2a2e98a348078f158 @ 12/30/26 13:26:04.759
+  STEP: Get container status for containerID: ctr-10531921e6c040e2a2e98a348078f158 @ 12/30/26 13:26:08.764
+  Dec 30 13:26:08.765: INFO: Unexpected error occurred: rpc error: code = NotFound desc = container 'ctr-10531921e6c040e2a2e98a348078f158' not found
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:687 @ 12/30/26 13:26:08.765
+  STEP: stop PodSandbox @ 12/30/26 13:26:08.766
+  STEP: delete PodSandbox @ 12/30/26 13:26:08.77
+  STEP: cleanup log directory @ 12/30/26 13:26:08.774
+  << Timeline
+
+  [FAILED] failed to get container "ctr-10531921e6c040e2a2e98a348078f158" status
+  Unexpected error:
+      <*status.Error | 0x1038499929f8>: 
+      rpc error: code = NotFound desc = container 'ctr-10531921e6c040e2a2e98a348078f158' not found
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 5,
+                  Message: "container 'ctr-10531921e6c040e2a2e98a348078f158' not found",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:687 @ 12/30/26 13:26:08.765
+------------------------------
+• [FAILED] [1.222 seconds]
+[k8s.io] Container runtime should support log [It] runtime should support reopening container log [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/container.go:615
+
+  Timeline >>
+  STEP: create a PodSandbox with log directory @ 12/30/26 13:26:08.778
+  STEP: create container with log @ 12/30/26 13:26:08.783
+  STEP: create a container with log and name @ 12/30/26 13:26:08.783
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:08.783
+  STEP: Create container. @ 12/30/26 13:26:08.783
+  Dec 30 13:26:08.796: INFO: Created container "ctr-4a94bb902b9b485780bf83ddd9f862c9"
+
+  STEP: start container with log @ 12/30/26 13:26:08.796
+  STEP: Start container for containerID: ctr-4a94bb902b9b485780bf83ddd9f862c9 @ 12/30/26 13:26:08.796
+  Dec 30 13:26:09.824: INFO: Started container "ctr-4a94bb902b9b485780bf83ddd9f862c9"
+
+  Dec 30 13:26:09.824: INFO: Unexpected error occurred: open /tmp/podLogTest3911122465/PodSandbox-with-log-directory-b6d906e4-f3e0-44ce-960c-375cbd4fa0ed/container-reopen-log-test-f7f01e4f-6270-4211-a680-126a3b3a29e0.log: no such file or directory
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:996 @ 12/30/26 13:26:09.825
+  STEP: stop PodSandbox @ 12/30/26 13:26:09.825
+  STEP: delete PodSandbox @ 12/30/26 13:26:09.964
+  STEP: cleanup log directory @ 12/30/26 13:26:09.996
+  << Timeline
+
+  [FAILED] failed to open log file
+  Unexpected error:
+      <*fs.PathError | 0x10384970a480>: 
+      open /tmp/podLogTest3911122465/PodSandbox-with-log-directory-b6d906e4-f3e0-44ce-960c-375cbd4fa0ed/container-reopen-log-test-f7f01e4f-6270-4211-a680-126a3b3a29e0.log: no such file or directory
+      {
+          Op: "open",
+          Path: "/tmp/podLogTest3911122465/PodSandbox-with-log-directory-b6d906e4-f3e0-44ce-960c-375cbd4fa0ed/container-reopen-log-test-f7f01e4f-6270-4211-a680-126a3b3a29e0.log",
+          Err: <syscall.Errno>0x2,
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:996 @ 12/30/26 13:26:09.825
+------------------------------
+E1230 13:26:13.731587  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-b203d7fd01234250964dd4ba255c08fd' is not ready" podSandboxID="sbx-b203d7fd01234250964dd4ba255c08fd"
+• [FAILED] [3.740 seconds]
+[k8s.io] Security Context NamespaceOption [It] runtime should support HostPID
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:84
+
+  Timeline >>
+  STEP: create podSandbox for security context HostPID @ 12/30/26 13:26:09.999
+  STEP: create NamespaceOption podSandbox @ 12/30/26 13:26:09.999
+  STEP: create nginx container @ 12/30/26 13:26:10.004
+  STEP: create NamespaceOption container @ 12/30/26 13:26:10.004
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/nginx:1.14-2 @ 12/30/26 13:26:10.004
+  STEP: Pull image : registry.k8s.io/e2e-test-images/nginx:1.14-2 @ 12/30/26 13:26:10.005
+  STEP: Create container. @ 12/30/26 13:26:13.73
+  Dec 30 13:26:13.731: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-b203d7fd01234250964dd4ba255c08fd' is not ready
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:13.731
+  STEP: stop PodSandbox @ 12/30/26 13:26:13.731
+  STEP: delete PodSandbox @ 12/30/26 13:26:13.734
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103849992cf8>: 
+      rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-b203d7fd01234250964dd4ba255c08fd' is not ready
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "pod sandbox 'sbx-b203d7fd01234250964dd4ba255c08fd' is not ready",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:13.731
+------------------------------
+• [FAILED] [1.236 seconds]
+[k8s.io] Security Context NamespaceOption [It] runtime should support HostIpc is true
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:237
+
+  Timeline >>
+  STEP: create shared memory segment on the host @ 12/30/26 13:26:13.738
+  STEP: create podSandbox for security context HostIPC is NODE @ 12/30/26 13:26:13.74
+  STEP: create NamespaceOption podSandbox @ 12/30/26 13:26:13.74
+  STEP: create a default container with namespace @ 12/30/26 13:26:13.743
+  STEP: create NamespaceOption container @ 12/30/26 13:26:13.743
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:13.743
+  STEP: Create container. @ 12/30/26 13:26:13.743
+  Dec 30 13:26:13.753: INFO: Created container "ctr-f4fc91d83d6b43ed95cd5bdc6fb53ac6"
+
+  STEP: start container @ 12/30/26 13:26:13.753
+  STEP: Start container for containerID: ctr-f4fc91d83d6b43ed95cd5bdc6fb53ac6 @ 12/30/26 13:26:13.753
+  Dec 30 13:26:14.781: INFO: Started container "ctr-f4fc91d83d6b43ed95cd5bdc6fb53ac6"
+
+  STEP: Get container status for containerID: ctr-f4fc91d83d6b43ed95cd5bdc6fb53ac6 @ 12/30/26 13:26:14.781
+  STEP: check if the shared memory segment is (not) included in the container @ 12/30/26 13:26:14.783
+  STEP: execSync for containerID: ctr-f4fc91d83d6b43ed95cd5bdc6fb53ac6 @ 12/30/26 13:26:14.783
+  Dec 30 13:26:14.789: INFO: Execsync succeed
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:229 @ 12/30/26 13:26:14.789
+  STEP: stop PodSandbox @ 12/30/26 13:26:14.79
+  STEP: delete PodSandbox @ 12/30/26 13:26:14.939
+  << Timeline
+
+  [FAILED] The shared memory segment should be included in the container
+  Expected
+      <string>: 
+      ------ Shared Memory Segments --------
+      key        shmid      owner      perms      bytes      nattch     status      
+      
+      
+  to contain substring
+      <string>: 0
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:229 @ 12/30/26 13:26:14.789
+------------------------------
+•E1230 13:26:18.299491  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = container 'ctr-901dfaa5daf54d68bb9bcb3502097852' is not running" containerID="ctr-901dfaa5daf54d68bb9bcb3502097852" cmd=["cat","/proc/1/cmdline"]
+
+------------------------------
+• [FAILED] [2.112 seconds]
+[k8s.io] Security Context NamespaceOption [It] runtime should support PodPID
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:245
+
+  Timeline >>
+  STEP: create podSandbox for sharing process namespace @ 12/30/26 13:26:16.24
+  Dec 30 13:26:16.240: INFO: Pid namespace is "POD"
+  STEP: create NamespaceOption podSandbox @ 12/30/26 13:26:16.24
+  STEP: create nginx container @ 12/30/26 13:26:16.244
+  STEP: create NamespaceOption container @ 12/30/26 13:26:16.244
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/nginx:1.14-2 @ 12/30/26 13:26:16.244
+  STEP: Create container. @ 12/30/26 13:26:16.245
+  Dec 30 13:26:16.261: INFO: Created container "ctr-901dfaa5daf54d68bb9bcb3502097852"
+
+  STEP: start container @ 12/30/26 13:26:16.261
+  STEP: Start container for containerID: ctr-901dfaa5daf54d68bb9bcb3502097852 @ 12/30/26 13:26:16.261
+  Dec 30 13:26:17.293: INFO: Started container "ctr-901dfaa5daf54d68bb9bcb3502097852"
+
+  STEP: Get container status for containerID: ctr-901dfaa5daf54d68bb9bcb3502097852 @ 12/30/26 13:26:17.293
+  STEP: get nginx container pid @ 12/30/26 13:26:17.298
+  STEP: execSync for containerID: ctr-901dfaa5daf54d68bb9bcb3502097852 @ 12/30/26 13:26:18.298
+  Dec 30 13:26:18.299: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = container 'ctr-901dfaa5daf54d68bb9bcb3502097852' is not running
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:807 @ 12/30/26 13:26:18.299
+  STEP: stop PodSandbox @ 12/30/26 13:26:18.299
+  STEP: delete PodSandbox @ 12/30/26 13:26:18.315
+  << Timeline
+
+  [FAILED] failed to execSync in container "ctr-901dfaa5daf54d68bb9bcb3502097852"
+  Unexpected error:
+      <*status.Error | 0x103849944f60>: 
+      rpc error: code = FailedPrecondition desc = container 'ctr-901dfaa5daf54d68bb9bcb3502097852' is not running
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "container 'ctr-901dfaa5daf54d68bb9bcb3502097852' is not running",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:807 @ 12/30/26 13:26:18.299
+------------------------------
+•E1230 13:26:19.598132  123864 remote_runtime.go:326] "RunPodSandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = host network mode is out of scope for vessi"
+
+------------------------------
+• [FAILED] [0.006 seconds]
+[k8s.io] Security Context NamespaceOption [It] runtime should support HostNetwork is true
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:341
+
+  Timeline >>
+  STEP: creating a podSandbox with hostNetwork true @ 12/30/26 13:26:19.597
+  STEP: create NamespaceOption podSandbox @ 12/30/26 13:26:19.597
+  Dec 30 13:26:19.598: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = host network mode is out of scope for vessi
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:254 @ 12/30/26 13:26:19.598
+  STEP: stop PodSandbox @ 12/30/26 13:26:19.598
+  STEP: delete PodSandbox @ 12/30/26 13:26:19.598
+  << Timeline
+
+  [FAILED] failed to create PodSandbox
+  Unexpected error:
+      <*status.Error | 0x103849993388>: 
+      rpc error: code = InvalidArgument desc = host network mode is out of scope for vessi
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "host network mode is out of scope for vessi",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:254 @ 12/30/26 13:26:19.598
+------------------------------
+• [FAILED] [1.061 seconds]
+[k8s.io] Security Context NamespaceOption [It] runtime should support HostNetwork is false
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:374
+
+  Timeline >>
+  STEP: creating a podSandbox with hostNetwork false @ 12/30/26 13:26:19.601
+  STEP: create NamespaceOption podSandbox @ 12/30/26 13:26:19.601
+  STEP: create a container in the sandbox @ 12/30/26 13:26:19.606
+  STEP: create NamespaceOption container @ 12/30/26 13:26:19.606
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:19.606
+  STEP: Create container. @ 12/30/26 13:26:19.606
+  Dec 30 13:26:19.619: INFO: Created container "ctr-62705c163c8644919e947165503bcfa6"
+
+  STEP: start container @ 12/30/26 13:26:19.619
+  STEP: Start container for containerID: ctr-62705c163c8644919e947165503bcfa6 @ 12/30/26 13:26:19.619
+  Dec 30 13:26:20.656: INFO: Started container "ctr-62705c163c8644919e947165503bcfa6"
+
+  STEP: checking host http service port in the container @ 12/30/26 13:26:20.657
+  Dec 30 13:26:20.657: INFO: Unexpected error occurred: open /tmp/podLogTest2928795590/NamespaceOption-PodSandbox-0ca39a88-76ff-4b52-8321-c52e73e7d946/container-with-HostNetwork-test-2b74e452-7121-4720-a778-b2ee7a6b2fed.log: no such file or directory
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:996 @ 12/30/26 13:26:20.658
+  STEP: stop PodSandbox @ 12/30/26 13:26:20.658
+  STEP: delete PodSandbox @ 12/30/26 13:26:20.659
+  << Timeline
+
+  [FAILED] failed to open log file
+  Unexpected error:
+      <*fs.PathError | 0x103849aab620>: 
+      open /tmp/podLogTest2928795590/NamespaceOption-PodSandbox-0ca39a88-76ff-4b52-8321-c52e73e7d946/container-with-HostNetwork-test-2b74e452-7121-4720-a778-b2ee7a6b2fed.log: no such file or directory
+      {
+          Op: "open",
+          Path: "/tmp/podLogTest2928795590/NamespaceOption-PodSandbox-0ca39a88-76ff-4b52-8321-c52e73e7d946/container-with-HostNetwork-test-2b74e452-7121-4720-a778-b2ee7a6b2fed.log",
+          Err: <syscall.Errno>0x2,
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:996 @ 12/30/26 13:26:20.658
+------------------------------
+• [FAILED] [1.328 seconds]
+[k8s.io] Security Context bucket [It] runtime should support SupplementalGroups
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:409
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:20.669
+  STEP: create container for security context SupplementalGroups @ 12/30/26 13:26:20.68
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:20.68
+  STEP: Create container. @ 12/30/26 13:26:20.68
+  Dec 30 13:26:20.694: INFO: Created container "ctr-af3b23179e45439aa8e3cb9acf381b10"
+
+  STEP: start container @ 12/30/26 13:26:20.694
+  STEP: Start container for containerID: ctr-af3b23179e45439aa8e3cb9acf381b10 @ 12/30/26 13:26:20.694
+  Dec 30 13:26:21.796: INFO: Started container "ctr-af3b23179e45439aa8e3cb9acf381b10"
+
+  STEP: Get container status for containerID: ctr-af3b23179e45439aa8e3cb9acf381b10 @ 12/30/26 13:26:21.796
+  STEP: verify SupplementalGroups for container @ 12/30/26 13:26:21.798
+  STEP: execSync for containerID: ctr-af3b23179e45439aa8e3cb9acf381b10 @ 12/30/26 13:26:21.798
+  Dec 30 13:26:21.804: INFO: Execsync succeed
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:444 @ 12/30/26 13:26:21.805
+  STEP: stop PodSandbox @ 12/30/26 13:26:21.805
+  STEP: delete PodSandbox @ 12/30/26 13:26:21.955
+  << Timeline
+
+  [FAILED] Expected
+      <[]string | len:2, cap:2>: ["0", "10"]
+  to contain element matching
+      <string>: 1234
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:444 @ 12/30/26 13:26:21.805
+------------------------------
+• [FAILED] [1.243 seconds]
+[k8s.io] Security Context bucket [It] runtime should support RunAsUser
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:448
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:21.991
+  STEP: create container for security context RunAsUser @ 12/30/26 13:26:21.996
+  STEP: create RunAsUser container @ 12/30/26 13:26:21.996
+  STEP: create a container with RunAsUser @ 12/30/26 13:26:21.996
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:21.996
+  STEP: Create container. @ 12/30/26 13:26:21.996
+  Dec 30 13:26:22.009: INFO: Created container "ctr-369e02f9e1c4488fa17befca0d0370d4"
+
+  STEP: start container @ 12/30/26 13:26:22.009
+  STEP: Start container for containerID: ctr-369e02f9e1c4488fa17befca0d0370d4 @ 12/30/26 13:26:22.009
+  Dec 30 13:26:23.029: INFO: Started container "ctr-369e02f9e1c4488fa17befca0d0370d4"
+
+  STEP: Get container status for containerID: ctr-369e02f9e1c4488fa17befca0d0370d4 @ 12/30/26 13:26:23.029
+  STEP: verify RunAsUser for container @ 12/30/26 13:26:23.031
+  STEP: verify execSync output @ 12/30/26 13:26:23.031
+  STEP: execSync for containerID: ctr-369e02f9e1c4488fa17befca0d0370d4 @ 12/30/26 13:26:23.031
+  Dec 30 13:26:23.039: INFO: Execsync succeed
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:827 @ 12/30/26 13:26:23.039
+  STEP: stop PodSandbox @ 12/30/26 13:26:23.039
+  STEP: delete PodSandbox @ 12/30/26 13:26:23.197
+  << Timeline
+
+  [FAILED] The stdout output of execSync should be 1001
+
+  Expected
+      <string>: 0\n
+  to equal
+      <string>: 1001\n
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:827 @ 12/30/26 13:26:23.039
+------------------------------
+• [FAILED] [1.238 seconds]
+[k8s.io] Security Context bucket [It] runtime should support RunAsUserName
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:476
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:23.234
+  STEP: create container for security context RunAsUser @ 12/30/26 13:26:23.239
+  STEP: create RunAsUserName container @ 12/30/26 13:26:23.239
+  STEP: create a container with RunAsUserName @ 12/30/26 13:26:23.239
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:23.239
+  STEP: Create container. @ 12/30/26 13:26:23.239
+  Dec 30 13:26:23.253: INFO: Created container "ctr-4d7501ed280744eca38087b93d00013a"
+
+  STEP: start container @ 12/30/26 13:26:23.253
+  STEP: Start container for containerID: ctr-4d7501ed280744eca38087b93d00013a @ 12/30/26 13:26:23.253
+  Dec 30 13:26:24.289: INFO: Started container "ctr-4d7501ed280744eca38087b93d00013a"
+
+  STEP: Get container status for containerID: ctr-4d7501ed280744eca38087b93d00013a @ 12/30/26 13:26:24.289
+  STEP: verify RunAsUserName for container @ 12/30/26 13:26:24.29
+  STEP: verify execSync output @ 12/30/26 13:26:24.29
+  STEP: execSync for containerID: ctr-4d7501ed280744eca38087b93d00013a @ 12/30/26 13:26:24.29
+  Dec 30 13:26:24.297: INFO: Execsync succeed
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:827 @ 12/30/26 13:26:24.297
+  STEP: stop PodSandbox @ 12/30/26 13:26:24.297
+  STEP: delete PodSandbox @ 12/30/26 13:26:24.438
+  << Timeline
+
+  [FAILED] The stdout output of execSync should be nobody
+
+  Expected
+      <string>: root\n
+  to equal
+      <string>: nobody\n
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:827 @ 12/30/26 13:26:24.297
+------------------------------
+• [FAILED] [5.133 seconds]
+[k8s.io] Security Context bucket [It] runtime should support RunAsGroup
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:504
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:24.475
+  STEP: create a PodSandbox with log directory @ 12/30/26 13:26:24.475
+  STEP: create container for security context RunAsGroup @ 12/30/26 13:26:24.48
+  STEP: create RunAsGroup container @ 12/30/26 13:26:24.48
+  STEP: create a container with RunAsUser and RunAsGroup @ 12/30/26 13:26:24.48
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:24.48
+  STEP: Create container. @ 12/30/26 13:26:24.481
+  Dec 30 13:26:24.494: INFO: Created container "ctr-00d4209c98b941dab2e331a32746d680"
+
+  STEP: start container @ 12/30/26 13:26:24.494
+  STEP: Start container for containerID: ctr-00d4209c98b941dab2e331a32746d680 @ 12/30/26 13:26:24.494
+  Dec 30 13:26:25.549: INFO: Started container "ctr-00d4209c98b941dab2e331a32746d680"
+
+  STEP: Get container status for containerID: ctr-00d4209c98b941dab2e331a32746d680 @ 12/30/26 13:26:25.549
+  STEP: Get container status for containerID: ctr-00d4209c98b941dab2e331a32746d680 @ 12/30/26 13:26:29.555
+  STEP: verify RunAsGroup for container @ 12/30/26 13:26:29.557
+  STEP: check container output @ 12/30/26 13:26:29.557
+  STEP: verify log contents @ 12/30/26 13:26:29.557
+  Dec 30 13:26:29.557: INFO: Open log file /tmp/podLogTest3142427612/PodSandbox-with-log-directory-c442146c-128e-41a8-a74f-ef120ca9c968/container-with-RunAsGroup-test-733484fe-f296-41d7-904d-6b247e69922a.log
+  Dec 30 13:26:29.557: INFO: Parse container log succeed
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:1047 @ 12/30/26 13:26:29.557
+  STEP: stop PodSandbox @ 12/30/26 13:26:29.557
+  STEP: delete PodSandbox @ 12/30/26 13:26:29.571
+  << Timeline
+
+  [FAILED] expected log "1001:1002\n" (stream="stdout") not found in logs []
+  Expected
+      <bool>: false
+  to be true
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:1047 @ 12/30/26 13:26:29.557
+------------------------------
+• [FAILED] [0.040 seconds]
+[k8s.io] Security Context bucket [It] runtime should return error if RunAsGroup is set without RunAsUser
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:531
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:29.607
+  STEP: create container with invalid RunAsGroup @ 12/30/26 13:26:29.611
+  STEP: create invalid RunAsGroup container @ 12/30/26 13:26:29.611
+  STEP: create a container with RunAsGroup without RunAsUser @ 12/30/26 13:26:29.611
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:29.611
+  STEP: Create container. @ 12/30/26 13:26:29.612
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1968 @ 12/30/26 13:26:29.625
+  STEP: stop PodSandbox @ 12/30/26 13:26:29.625
+  STEP: delete PodSandbox @ 12/30/26 13:26:29.631
+  << Timeline
+
+  [FAILED] Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1968 @ 12/30/26 13:26:29.625
+------------------------------
+E1230 13:26:34.734072  123864 remote_runtime.go:666] "ContainerStatus from runtime service failed" err="rpc error: code = NotFound desc = container 'ctr-6a264191766442219174f794c173bed1' not found" containerID="ctr-6a264191766442219174f794c173bed1"
+• [FAILED] [5.098 seconds]
+[k8s.io] Security Context bucket [It] runtime should support that ReadOnlyRootfs is false
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:545
+
+  Timeline >>
+  STEP: create pod with log @ 12/30/26 13:26:29.649
+  STEP: create a PodSandbox with log directory @ 12/30/26 13:26:29.649
+  STEP: create container with ReadOnlyRootfs_false @ 12/30/26 13:26:29.654
+  STEP: create ReadOnlyRootfs container @ 12/30/26 13:26:29.654
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:29.654
+  STEP: Create container. @ 12/30/26 13:26:29.654
+  Dec 30 13:26:29.667: INFO: Created container "ctr-6a264191766442219174f794c173bed1"
+
+  STEP: start container @ 12/30/26 13:26:29.667
+  STEP: Start container for containerID: ctr-6a264191766442219174f794c173bed1 @ 12/30/26 13:26:29.667
+  Dec 30 13:26:30.727: INFO: Started container "ctr-6a264191766442219174f794c173bed1"
+
+  STEP: Get container status for containerID: ctr-6a264191766442219174f794c173bed1 @ 12/30/26 13:26:30.727
+  STEP: Get container status for containerID: ctr-6a264191766442219174f794c173bed1 @ 12/30/26 13:26:34.733
+  Dec 30 13:26:34.734: INFO: Unexpected error occurred: rpc error: code = NotFound desc = container 'ctr-6a264191766442219174f794c173bed1' not found
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:687 @ 12/30/26 13:26:34.734
+  STEP: stop PodSandbox @ 12/30/26 13:26:34.734
+  STEP: delete PodSandbox @ 12/30/26 13:26:34.739
+  << Timeline
+
+  [FAILED] failed to get container "ctr-6a264191766442219174f794c173bed1" status
+  Unexpected error:
+      <*status.Error | 0x103849993d18>: 
+      rpc error: code = NotFound desc = container 'ctr-6a264191766442219174f794c173bed1' not found
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 5,
+                  Message: "container 'ctr-6a264191766442219174f794c173bed1' not found",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:687 @ 12/30/26 13:26:34.734
+------------------------------
+• [FAILED] [5.174 seconds]
+[k8s.io] Security Context bucket [It] runtime should support that ReadOnlyRootfs is true
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:573
+
+  Timeline >>
+  STEP: create pod with log @ 12/30/26 13:26:34.745
+  STEP: create a PodSandbox with log directory @ 12/30/26 13:26:34.745
+  STEP: create container with ReadOnlyRootfs_true @ 12/30/26 13:26:34.75
+  STEP: create ReadOnlyRootfs container @ 12/30/26 13:26:34.75
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:34.75
+  STEP: Create container. @ 12/30/26 13:26:34.75
+  Dec 30 13:26:34.766: INFO: Created container "ctr-0a0df0a748514b51a440370888699872"
+
+  STEP: start container @ 12/30/26 13:26:34.766
+  STEP: Start container for containerID: ctr-0a0df0a748514b51a440370888699872 @ 12/30/26 13:26:34.766
+  Dec 30 13:26:35.863: INFO: Started container "ctr-0a0df0a748514b51a440370888699872"
+
+  STEP: Get container status for containerID: ctr-0a0df0a748514b51a440370888699872 @ 12/30/26 13:26:35.863
+  STEP: Get container status for containerID: ctr-0a0df0a748514b51a440370888699872 @ 12/30/26 13:26:39.868
+  STEP: Check whether rootfs is read-only @ 12/30/26 13:26:39.869
+  STEP: verify log contents @ 12/30/26 13:26:39.869
+  Dec 30 13:26:39.869: INFO: Open log file /tmp/podLogTest2613381944/PodSandbox-with-log-directory-c10b86d2-a887-42ed-b68e-230f4a311e1b/container-with-ReadOnlyRootfs-true-test-d8221cc2-dc6f-47fa-9df8-cad75f85084e.log
+  Dec 30 13:26:39.869: INFO: Parse container log succeed
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:1047 @ 12/30/26 13:26:39.869
+  STEP: stop PodSandbox @ 12/30/26 13:26:39.869
+  STEP: delete PodSandbox @ 12/30/26 13:26:39.884
+  << Timeline
+
+  [FAILED] expected log "touch: test.go: Read-only file system\n" (stream="stderr") not found in logs []
+  Expected
+      <bool>: false
+  to be true
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:1047 @ 12/30/26 13:26:39.869
+------------------------------
+•
+------------------------------
+• [FAILED] [1.260 seconds]
+[k8s.io] Security Context bucket [It] runtime should support Privileged is false
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:629
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:41.182
+  STEP: create Privileged podSandbox @ 12/30/26 13:26:41.182
+  STEP: create container for security context Privileged is true @ 12/30/26 13:26:41.186
+  STEP: create Privileged container @ 12/30/26 13:26:41.186
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:41.186
+  STEP: Create container. @ 12/30/26 13:26:41.187
+  Dec 30 13:26:41.200: INFO: Created container "ctr-ac4c05abc71c4ca8b2f688e70defa75e"
+
+  STEP: start container @ 12/30/26 13:26:41.2
+  STEP: Start container for containerID: ctr-ac4c05abc71c4ca8b2f688e70defa75e @ 12/30/26 13:26:41.2
+  Dec 30 13:26:42.260: INFO: Started container "ctr-ac4c05abc71c4ca8b2f688e70defa75e"
+
+  STEP: Get container status for containerID: ctr-ac4c05abc71c4ca8b2f688e70defa75e @ 12/30/26 13:26:42.26
+  STEP: check the Privileged container @ 12/30/26 13:26:42.262
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2174 @ 12/30/26 13:26:42.269
+  STEP: stop PodSandbox @ 12/30/26 13:26:42.269
+  STEP: delete PodSandbox @ 12/30/26 13:26:42.406
+  << Timeline
+
+  [FAILED] cmd [brctl addbr foobar], stdout "", stderr ""
+  Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2174 @ 12/30/26 13:26:42.269
+------------------------------
+E1230 13:26:43.539875  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-87e56531df4a4fc7a964d1a7192b326e' is not ready" podSandboxID="sbx-87e56531df4a4fc7a964d1a7192b326e"
+• [FAILED] [1.291 seconds]
+[k8s.io] Security Context bucket [It] runtime should support adding capability
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:657
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:42.443
+  STEP: create container with security context Capability and test @ 12/30/26 13:26:42.447
+  STEP: create Capability container @ 12/30/26 13:26:42.447
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:42.447
+  STEP: Create container. @ 12/30/26 13:26:42.448
+  Dec 30 13:26:42.463: INFO: Created container "ctr-9d754307b543440ea4ed39012d797964"
+
+  STEP: Start container for containerID: ctr-9d754307b543440ea4ed39012d797964 @ 12/30/26 13:26:42.463
+  Dec 30 13:26:43.530: INFO: Started container "ctr-9d754307b543440ea4ed39012d797964"
+
+  STEP: Get container status for containerID: ctr-9d754307b543440ea4ed39012d797964 @ 12/30/26 13:26:43.53
+  STEP: create container without security context Capability and test @ 12/30/26 13:26:43.538
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:43.538
+  STEP: Create container. @ 12/30/26 13:26:43.539
+  Dec 30 13:26:43.539: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-87e56531df4a4fc7a964d1a7192b326e' is not ready
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:43.54
+  STEP: stop PodSandbox @ 12/30/26 13:26:43.54
+  STEP: delete PodSandbox @ 12/30/26 13:26:43.697
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103848e2b0d0>: 
+      rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-87e56531df4a4fc7a964d1a7192b326e' is not ready
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "pod sandbox 'sbx-87e56531df4a4fc7a964d1a7192b326e' is not ready",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:26:43.54
+------------------------------
+E1230 13:26:45.422161  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = Internal desc = the machine's worker, or init in the machine, does not answer (machine mch_8e096631ca7a26b0a0fc)" containerID="ctr-7a7d5034948245ae898853a79bef6de8" cmd=["ping","127.0.0.1"]
+• [FAILED] [1.857 seconds]
+[k8s.io] Security Context bucket [It] runtime should support dropping capability
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:701
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:43.734
+  STEP: create container with security context Capability and test @ 12/30/26 13:26:43.738
+  STEP: create Capability container @ 12/30/26 13:26:43.738
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:43.738
+  STEP: Create container. @ 12/30/26 13:26:43.739
+  Dec 30 13:26:43.754: INFO: Created container "ctr-7a7d5034948245ae898853a79bef6de8"
+
+  STEP: Start container for containerID: ctr-7a7d5034948245ae898853a79bef6de8 @ 12/30/26 13:26:43.754
+  Dec 30 13:26:44.801: INFO: Started container "ctr-7a7d5034948245ae898853a79bef6de8"
+
+  STEP: Get container status for containerID: ctr-7a7d5034948245ae898853a79bef6de8 @ 12/30/26 13:26:44.801
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:729 @ 12/30/26 13:26:45.422
+  STEP: stop PodSandbox @ 12/30/26 13:26:45.422
+  STEP: delete PodSandbox @ 12/30/26 13:26:45.554
+  << Timeline
+
+  [FAILED] Expected
+      <string>: 
+  not to be empty
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:729 @ 12/30/26 13:26:45.422
+------------------------------
+•
+------------------------------
+• [FAILED] [1.303 seconds]
+[k8s.io] Security Context bucket [It] runtime should support dropping ALL capabilities
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:765
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:46.896
+  STEP: create container with security context Capability and test @ 12/30/26 13:26:46.901
+  STEP: create Capability container @ 12/30/26 13:26:46.901
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:46.901
+  STEP: Create container. @ 12/30/26 13:26:46.901
+  Dec 30 13:26:46.915: INFO: Created container "ctr-a16f7541d4ad48948c8bccdbbf718f41"
+
+  STEP: Start container for containerID: ctr-a16f7541d4ad48948c8bccdbbf718f41 @ 12/30/26 13:26:46.915
+  Dec 30 13:26:48.008: INFO: Started container "ctr-a16f7541d4ad48948c8bccdbbf718f41"
+
+  STEP: Get container status for containerID: ctr-a16f7541d4ad48948c8bccdbbf718f41 @ 12/30/26 13:26:48.008
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:794 @ 12/30/26 13:26:48.016
+  STEP: stop PodSandbox @ 12/30/26 13:26:48.016
+  STEP: delete PodSandbox @ 12/30/26 13:26:48.161
+  << Timeline
+
+  [FAILED] Expected
+      <string>: Name:	cat
+      Umask:	0022
+      State:	R (running)
+      Tgid:	2
+      Ngid:	0
+      Pid:	2
+      PPid:	0
+      TracerPid:	0
+      Uid:	0	0	0	0
+      Gid:	0	0	0	0
+      FDSize:	64
+      Groups:	0 10 
+      NStgid:	2
+      NSpid:	2
+      NSpgid:	2
+      NSsid:	2
+      Kthread:	0
+      VmPeak:	    1248 kB
+      VmSize:	    1248 kB
+      VmLck:	       0 kB
+      VmPin:	       0 kB
+      VmHWM:	     620 kB
+      VmRSS:	     620 kB
+      RssAnon:	      40 kB
+      RssFile:	     580 kB
+      RssShmem:	       0 kB
+      VmData:	      36 kB
+      VmStk:	     132 kB
+      VmExe:	    1048 kB
+      VmLib:	       8 kB
+      VmPTE:	      32 kB
+      VmSwap:	       0 kB
+      HugetlbPages:	       0 kB
+      CoreDumping:	0
+      THP_enabled:	0
+      untag_mask:	0xffffffffffffffff
+      Threads:	1
+      SigQ:	0/3839
+      SigPnd:	0000000000000000
+      ShdPnd:	0000000000000000
+      SigBlk:	0000000000000000
+      SigIgn:	0000000000000000
+      SigCgt:	0000000000000000
+      CapInh:	0000000000000000
+      CapPrm:	000001ffffffffff
+      CapEff:	000001ffffffffff
+      CapBnd:	000001ffffffffff
+      CapAmb:	0000000000000000
+      NoNewPrivs:	0
+      Seccomp:	0
+      Seccomp_filters:	0
+      Speculation_Store_Bypass:	thread vulnerable
+      SpeculationIndirectBranch:	conditional enabled
+      Cpus_allowed:	1
+      Cpus_allowed_list:	0
+      Mems_allowed:	00000000,00000001
+      Mems_allowed_list:	0
+      voluntary_ctxt_switches:	0
+      nonvoluntary_ctxt_switches:	2
+      
+  to match regular expression
+      <string>: CapBnd:\s0000000000000000
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:794 @ 12/30/26 13:26:48.016
+------------------------------
+• [FAILED] [1.302 seconds]
+[k8s.io] Security Context bucket [It] runtime should support MaskedPaths
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:797
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:48.2
+  STEP: create container with MaskedPaths @ 12/30/26 13:26:48.204
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:48.204
+  STEP: Create container. @ 12/30/26 13:26:48.205
+  Dec 30 13:26:48.220: INFO: Created container "ctr-84ab1036048942e6ad10d871c6db1e1f"
+
+  STEP: Start container for containerID: ctr-84ab1036048942e6ad10d871c6db1e1f @ 12/30/26 13:26:48.22
+  Dec 30 13:26:49.295: INFO: Started container "ctr-84ab1036048942e6ad10d871c6db1e1f"
+
+  STEP: Get container status for containerID: ctr-84ab1036048942e6ad10d871c6db1e1f @ 12/30/26 13:26:49.295
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:831 @ 12/30/26 13:26:49.305
+  STEP: stop PodSandbox @ 12/30/26 13:26:49.305
+  STEP: delete PodSandbox @ 12/30/26 13:26:49.462
+  << Timeline
+
+  [FAILED] Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:831 @ 12/30/26 13:26:49.305
+------------------------------
+• [FAILED] [1.307 seconds]
+[k8s.io] Security Context bucket [It] runtime should support ReadonlyPaths
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:835
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:49.505
+  STEP: create container with ReadonlyPaths @ 12/30/26 13:26:49.509
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:49.509
+  STEP: Create container. @ 12/30/26 13:26:49.51
+  Dec 30 13:26:49.525: INFO: Created container "ctr-e4bc39c8229a464aa253abebe6468230"
+
+  STEP: Start container for containerID: ctr-e4bc39c8229a464aa253abebe6468230 @ 12/30/26 13:26:49.525
+  Dec 30 13:26:50.605: INFO: Started container "ctr-e4bc39c8229a464aa253abebe6468230"
+
+  STEP: Get container status for containerID: ctr-e4bc39c8229a464aa253abebe6468230 @ 12/30/26 13:26:50.605
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:869 @ 12/30/26 13:26:50.612
+  STEP: stop PodSandbox @ 12/30/26 13:26:50.612
+  STEP: delete PodSandbox @ 12/30/26 13:26:50.772
+  << Timeline
+
+  [FAILED] Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:869 @ 12/30/26 13:26:50.612
+------------------------------
+SS•
+------------------------------
+• [FAILED] [1.280 seconds]
+[k8s.io] Security Context SeccompProfilePath [It] should support seccomp localhost profile on the container
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1195
+
+  Timeline >>
+  STEP: create seccomp sandbox and container @ 12/30/26 13:26:52.1
+  STEP: create seccomp sandbox @ 12/30/26 13:26:52.1
+  STEP: create container @ 12/30/26 13:26:52.105
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:52.105
+  STEP: Create container. @ 12/30/26 13:26:52.106
+  Dec 30 13:26:52.120: INFO: Created container "ctr-2b917a91292449808fc500fabcbb22bb"
+
+  STEP: start container @ 12/30/26 13:26:52.12
+  STEP: Start container for containerID: ctr-2b917a91292449808fc500fabcbb22bb @ 12/30/26 13:26:52.12
+  Dec 30 13:26:53.185: INFO: Started container "ctr-2b917a91292449808fc500fabcbb22bb"
+
+  STEP: Get container status for containerID: ctr-2b917a91292449808fc500fabcbb22bb @ 12/30/26 13:26:53.185
+  STEP: verify seccomp profile @ 12/30/26 13:26:53.187
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2378 @ 12/30/26 13:26:53.194
+  STEP: stop PodSandbox @ 12/30/26 13:26:53.194
+  STEP: delete PodSandbox @ 12/30/26 13:26:53.345
+  << Timeline
+
+  [FAILED] cmd [chmod 400 /], stdout "", stderr "", with err: <nil>
+  Expected an error to have occurred.  Got:
+      <nil>: nil
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2378 @ 12/30/26 13:26:53.194
+------------------------------
+• [FAILED] [1.274 seconds]
+[k8s.io] Security Context SeccompProfilePath [It] should support seccomp default on the container
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1217
+
+  Timeline >>
+  STEP: create seccomp sandbox and container @ 12/30/26 13:26:53.382
+  STEP: create seccomp sandbox @ 12/30/26 13:26:53.382
+  STEP: create container @ 12/30/26 13:26:53.386
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:53.386
+  STEP: Create container. @ 12/30/26 13:26:53.387
+  Dec 30 13:26:53.400: INFO: Created container "ctr-e151b30e6175435a85522a4cf810a564"
+
+  STEP: start container @ 12/30/26 13:26:53.4
+  STEP: Start container for containerID: ctr-e151b30e6175435a85522a4cf810a564 @ 12/30/26 13:26:53.4
+  Dec 30 13:26:54.457: INFO: Started container "ctr-e151b30e6175435a85522a4cf810a564"
+
+  STEP: Get container status for containerID: ctr-e151b30e6175435a85522a4cf810a564 @ 12/30/26 13:26:54.457
+  STEP: verify seccomp profile @ 12/30/26 13:26:54.458
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2382 @ 12/30/26 13:26:54.465
+  STEP: stop PodSandbox @ 12/30/26 13:26:54.465
+  STEP: delete PodSandbox @ 12/30/26 13:26:54.617
+  << Timeline
+
+  [FAILED] Expected
+      <string>: Seccomp:	0
+      
+  to contain substring
+      <string>: 2
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2382 @ 12/30/26 13:26:54.465
+------------------------------
+•E1230 13:26:56.994220  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-9a96bdb7a2f7405fbef831e5bdef9ac7" cmd=["hostname","ANewHostName"]
+
+------------------------------
+• [FAILED] [1.234 seconds]
+[k8s.io] Security Context SeccompProfilePath [It] runtime should not block setting host name with unconfined seccomp and SYS_ADMIN
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1256
+
+  Timeline >>
+  STEP: create pod @ 12/30/26 13:26:55.914
+  STEP: create container with seccompBlockHostNameProfile and test @ 12/30/26 13:26:55.919
+  STEP: create Unconfined Seccomp container @ 12/30/26 13:26:55.919
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:55.919
+  STEP: Create container. @ 12/30/26 13:26:55.919
+  Dec 30 13:26:55.934: INFO: Created container "ctr-9a96bdb7a2f7405fbef831e5bdef9ac7"
+
+  STEP: Start container for containerID: ctr-9a96bdb7a2f7405fbef831e5bdef9ac7 @ 12/30/26 13:26:55.934
+  Dec 30 13:26:56.967: INFO: Started container "ctr-9a96bdb7a2f7405fbef831e5bdef9ac7"
+
+  STEP: Get container status for containerID: ctr-9a96bdb7a2f7405fbef831e5bdef9ac7 @ 12/30/26 13:26:56.967
+  STEP: set hostname in container to determine whether sethostname is blocked @ 12/30/26 13:26:56.969
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2483 @ 12/30/26 13:26:56.994
+  STEP: stop PodSandbox @ 12/30/26 13:26:56.994
+  STEP: delete PodSandbox @ 12/30/26 13:26:57.113
+  << Timeline
+
+  [FAILED] cmd [hostname ANewHostName], stdout "", stderr ""
+  Unexpected error:
+      <*status.Error | 0x1038499921d0>: 
+      rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "the machine cannot do this in the phase it is in (phase stopped)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2483 @ 12/30/26 13:26:56.994
+------------------------------
+E1230 13:26:58.241291  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-bd9f61552a304ac0b075c45a7724114f" cmd=["hostname","ANewHostName"]
+•E1230 13:26:59.482051  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-4469d5f583654defb768e82ae76f6998" cmd=["hostname","ANewHostName"]
+
+------------------------------
+• [FAILED] [1.236 seconds]
+[k8s.io] Security Context SeccompProfilePath [It] runtime should ignore a seccomp profile that blocks setting hostname when privileged
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1310
+
+  Timeline >>
+  STEP: create privileged pod @ 12/30/26 13:26:58.392
+  STEP: create Privileged podSandbox @ 12/30/26 13:26:58.392
+  STEP: create privileged container with seccompBlockHostNameProfile and test @ 12/30/26 13:26:58.396
+  STEP: create Localhost Seccomp container @ 12/30/26 13:26:58.396
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:26:58.396
+  STEP: Create container. @ 12/30/26 13:26:58.397
+  Dec 30 13:26:58.411: INFO: Created container "ctr-4469d5f583654defb768e82ae76f6998"
+
+  STEP: Start container for containerID: ctr-4469d5f583654defb768e82ae76f6998 @ 12/30/26 13:26:58.411
+  Dec 30 13:26:59.458: INFO: Started container "ctr-4469d5f583654defb768e82ae76f6998"
+
+  STEP: Get container status for containerID: ctr-4469d5f583654defb768e82ae76f6998 @ 12/30/26 13:26:59.458
+  STEP: set hostname in container to determine whether sethostname is blocked @ 12/30/26 13:26:59.46
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2483 @ 12/30/26 13:26:59.482
+  STEP: stop PodSandbox @ 12/30/26 13:26:59.482
+  STEP: delete PodSandbox @ 12/30/26 13:26:59.591
+  << Timeline
+
+  [FAILED] cmd [hostname ANewHostName], stdout "", stderr ""
+  Unexpected error:
+      <*status.Error | 0x103849992798>: 
+      rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "the machine cannot do this in the phase it is in (phase stopped)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2483 @ 12/30/26 13:26:59.482
+------------------------------
+E1230 13:27:02.469860  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-e030d14788bf49b49117c85f6697b6c6' is not ready" podSandboxID="sbx-e030d14788bf49b49117c85f6697b6c6"
+• [FAILED] [2.855 seconds]
+[k8s.io] Security Context NoNewPrivs [It] should not allow privilege escalation when true
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1367
+
+  Timeline >>
+  STEP: create a PodSandbox with log directory @ 12/30/26 13:26:59.629
+  STEP: create container alpine-nnp-true-410e62aa-8d09-450b-a7fd-fd5f3cd52a7b @ 12/30/26 13:26:59.634
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/nonewprivs:1.3 @ 12/30/26 13:26:59.634
+  STEP: Pull image : registry.k8s.io/e2e-test-images/nonewprivs:1.3 @ 12/30/26 13:26:59.634
+  STEP: Create container. @ 12/30/26 13:27:02.468
+  Dec 30 13:27:02.470: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-e030d14788bf49b49117c85f6697b6c6' is not ready
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:27:02.47
+  STEP: stop PodSandbox @ 12/30/26 13:27:02.47
+  STEP: delete PodSandbox @ 12/30/26 13:27:02.475
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x103849992880>: 
+      rpc error: code = FailedPrecondition desc = pod sandbox 'sbx-e030d14788bf49b49117c85f6697b6c6' is not ready
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "pod sandbox 'sbx-e030d14788bf49b49117c85f6697b6c6' is not ready",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:27:02.47
+------------------------------
+E1230 13:27:07.557345  123864 remote_runtime.go:666] "ContainerStatus from runtime service failed" err="rpc error: code = NotFound desc = container 'ctr-1ff6b5aef44a4a4189c5b8b619bc0305' not found" containerID="ctr-1ff6b5aef44a4a4189c5b8b619bc0305"
+• [FAILED] [5.087 seconds]
+[k8s.io] Security Context NoNewPrivs [It] should allow privilege escalation when false
+sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1373
+
+  Timeline >>
+  STEP: create a PodSandbox with log directory @ 12/30/26 13:27:02.481
+  STEP: create container alpine-nnp-false-cd5fad21-dc6f-4110-8186-418d3de62597 @ 12/30/26 13:27:02.486
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/nonewprivs:1.3 @ 12/30/26 13:27:02.486
+  STEP: Create container. @ 12/30/26 13:27:02.486
+  Dec 30 13:27:02.502: INFO: Created container "ctr-1ff6b5aef44a4a4189c5b8b619bc0305"
+
+  STEP: Start container for containerID: ctr-1ff6b5aef44a4a4189c5b8b619bc0305 @ 12/30/26 13:27:02.502
+  Dec 30 13:27:03.550: INFO: Started container "ctr-1ff6b5aef44a4a4189c5b8b619bc0305"
+
+  STEP: Get container status for containerID: ctr-1ff6b5aef44a4a4189c5b8b619bc0305 @ 12/30/26 13:27:03.55
+  STEP: Get container status for containerID: ctr-1ff6b5aef44a4a4189c5b8b619bc0305 @ 12/30/26 13:27:07.556
+  Dec 30 13:27:07.557: INFO: Unexpected error occurred: rpc error: code = NotFound desc = container 'ctr-1ff6b5aef44a4a4189c5b8b619bc0305' not found
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/container.go:687 @ 12/30/26 13:27:07.557
+  STEP: stop PodSandbox @ 12/30/26 13:27:07.557
+  STEP: delete PodSandbox @ 12/30/26 13:27:07.562
+  << Timeline
+
+  [FAILED] failed to get container "ctr-1ff6b5aef44a4a4189c5b8b619bc0305" status
+  Unexpected error:
+      <*status.Error | 0x103849992a80>: 
+      rpc error: code = NotFound desc = container 'ctr-1ff6b5aef44a4a4189c5b8b619bc0305' not found
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 5,
+                  Message: "container 'ctr-1ff6b5aef44a4a4189c5b8b619bc0305' not found",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/container.go:687 @ 12/30/26 13:27:07.557
+------------------------------
+SSSSSSSSSSSSSSSSSSSI1230 13:27:07.638298  123864 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter="id:\"sbx-05cf764a59fe4b089fb0540d25adf9da\""
+••I1230 13:27:07.679017  123864 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter="id:\"sbx-2bf02208dac6478dbaa4dd8b50300c63\""
+•I1230 13:27:07.687079  123864 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter="id:\"sbx-7bd84c64e689427593856617931a90e4\""
+•I1230 13:27:07.707496  123864 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter="label_selector:{key:\"cri-tools-metadata-uniqueness-test\"  value:\"7708e200-1e65-48a3-87e3-213857377597\"}"
+
+------------------------------
+• [FAILED] [0.028 seconds]
+[k8s.io] PodSandbox runtime should enforce PodSandbox metadata uniqueness [It] runtime should not create a second PodSandbox with the same metadata
+sigs.k8s.io/cri-tools/pkg/validate/pod.go:325
+
+  Timeline >>
+  STEP: run the first PodSandbox with attempt 0 @ 12/30/26 13:27:07.697
+  STEP: run a PodSandbox with the same metadata while the first one is ready @ 12/30/26 13:27:07.702
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/pod.go:313 @ 12/30/26 13:27:07.707
+  STEP: stop PodSandbox @ 12/30/26 13:27:07.708
+  STEP: delete PodSandbox @ 12/30/26 13:27:07.711
+  STEP: stop PodSandbox @ 12/30/26 13:27:07.715
+  STEP: delete PodSandbox @ 12/30/26 13:27:07.719
+  << Timeline
+
+  [FAILED] metadata of a ready PodSandbox must not be reused
+  Expected
+      <string>: sbx-46e257a545fe41e8a01932ade16cf8d3
+  to equal
+      <string>: sbx-73781e4c1c1b4c64a083c297eb825596
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/pod.go:313 @ 12/30/26 13:27:07.707
+------------------------------
+I1230 13:27:07.735260  123864 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter="label_selector:{key:\"cri-tools-metadata-uniqueness-test\"  value:\"32a96f28-e855-4bfb-b8fb-17b9e26521ec\"}"
+•E1230 13:27:07.763394  123864 remote_runtime.go:326] "RunPodSandbox from runtime service failed" err="rpc error: code = Canceled desc = context canceled"
+E1230 13:27:07.763457  123864 remote_runtime.go:326] "RunPodSandbox from runtime service failed" err="rpc error: code = Canceled desc = context canceled"
+E1230 13:27:07.763482  123864 remote_runtime.go:326] "RunPodSandbox from runtime service failed" err="rpc error: code = Canceled desc = context canceled"
+E1230 13:27:07.763497  123864 remote_runtime.go:326] "RunPodSandbox from runtime service failed" err="rpc error: code = Canceled desc = context canceled"
+I1230 13:27:07.764281  123864 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter="label_selector:{key:\"cri-tools-metadata-uniqueness-test\"  value:\"0e558454-3bb8-4015-82c5-589ae01a34e1\"}"
+
+------------------------------
+• [FAILED] [0.032 seconds]
+[k8s.io] PodSandbox runtime should enforce PodSandbox metadata uniqueness [It] runtime should create at most one PodSandbox for concurrent requests with the same metadata
+sigs.k8s.io/cri-tools/pkg/validate/pod.go:376
+
+  Timeline >>
+  STEP: run PodSandboxes with the same metadata concurrently @ 12/30/26 13:27:07.756
+  STEP: verify that exactly one PodSandbox was created @ 12/30/26 13:27:07.763
+  Dec 30 13:27:07.763: INFO: Concurrent RunPodSandbox 0 failed: rpc error: code = Canceled desc = context canceled
+  Dec 30 13:27:07.763: INFO: Concurrent RunPodSandbox 1 failed: rpc error: code = Canceled desc = context canceled
+  Dec 30 13:27:07.763: INFO: Concurrent RunPodSandbox 2 failed: rpc error: code = Canceled desc = context canceled
+  Dec 30 13:27:07.763: INFO: Concurrent RunPodSandbox 3 failed: rpc error: code = Canceled desc = context canceled
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/pod.go:422 @ 12/30/26 13:27:07.767
+  STEP: stop PodSandbox @ 12/30/26 13:27:07.768
+  STEP: delete PodSandbox @ 12/30/26 13:27:07.771
+  STEP: stop PodSandbox @ 12/30/26 13:27:07.775
+  STEP: delete PodSandbox @ 12/30/26 13:27:07.779
+  << Timeline
+
+  [FAILED] Expected
+      <[]*v1.PodSandbox | len:2, cap:2>: [
+          {
+              state: {
+                  NoUnkeyedLiterals: {},
+                  DoNotCompare: [],
+                  DoNotCopy: [],
+                  atomicMessageInfo: nil,
+              },
+              Id: "sbx-1318a8509a2d42949a161427cfa6785c",
+              Metadata: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  Name: "PodSandbox-for-metadata-uniqueness-test-4666a09e-744b-4363-a40a-70d57a0d1c22",
+                  Uid: "cri-test-uid7e99dbba-6edd-4919-875d-ed76fd01d6c1",
+                  Namespace: "cri-test-namespace3f903b4a-c8e2-47c9-bd68-ef722aadb4a5",
+                  Attempt: 0,
+                  unknownFields: nil,
+                  sizeCache: 0,
+              },
+              State: 0,
+              CreatedAt: 1798637227760862811,
+              Labels: {
+                  "cri-tools-metadata-uniqueness-test": "0e558454-3bb8-4015-82c5-589ae01a34e1",
+              },
+              Annotations: nil,
+              RuntimeHandler: "vessi",
+              unknownFields: nil,
+              sizeCache: 0,
+          },
+          {
+              state: {
+                  NoUnkeyedLiterals: {},
+                  DoNotCompare: [],
+                  DoNotCopy: [],
+                  atomicMessageInfo: nil,
+              },
+              Id: "sbx-d483f7948b1d4cf9822d55b4f2beb6b3",
+              Metadata: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  Name: "PodSandbox-for-metadata-uniqueness-test-4666a09e-744b-4363-a40a-70d57a0d1c22",
+                  Uid: "cri-test-uid7e99dbba-6edd-4919-875d-ed76fd01d6c1",
+                  Namespace: "cri-test-namespace3f903b4a-c8e2-47c9-bd68-ef722aadb4a5",
+                  Attempt: 0,
+                  unknownFields: nil,
+                  sizeCache: 0,
+              },
+              State: 0,
+              CreatedAt: 1798637227759268468,
+              Labels: {
+                  "cri-tools-metadata-uniqueness-test": "0e558454-3bb8-4015-82c5-589ae01a34e1",
+              },
+              Annotations: nil,
+              RuntimeHandler: "vessi",
+              unknownFields: nil,
+              sizeCache: 0,
+          },
+      ]
+  to have length 1
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/pod.go:422 @ 12/30/26 13:27:07.767
+------------------------------
+I1230 13:27:07.790471  123864 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter="label_selector:{key:\"cri-tools-metadata-uniqueness-test\"  value:\"c9cd0aac-9b4e-4b2f-b709-96de0dd52a77\"}"
+•
+------------------------------
+• [FAILED] [0.003 seconds]
+[k8s.io] PodSandbox runtime should support metrics operations [It] runtime should support returning metrics descriptors [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/pod.go:523
+
+  Timeline >>
+  STEP: list metric descriptors @ 12/30/26 13:27:17.804
+  STEP: List MetricDescriptors. @ 12/30/26 13:27:17.804
+  Dec 30 13:27:17.804: INFO: List MetricDescriptors succeed
+  STEP: verify expected metric descriptors are present @ 12/30/26 13:27:17.804
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/pod.go:772 @ 12/30/26 13:27:17.804
+  << Timeline
+
+  [FAILED] Expected container_blkio_device_usage_total container_cpu_cfs_periods_total container_cpu_cfs_throttled_periods_total container_cpu_cfs_throttled_seconds_total container_cpu_system_seconds_total container_cpu_usage_seconds_total container_cpu_user_seconds_total container_file_descriptors container_fs_inodes_free container_fs_inodes_total container_fs_limit_bytes container_fs_reads_bytes_total container_fs_reads_total container_fs_usage_bytes container_fs_writes_bytes_total container_fs_writes_total container_last_seen container_memory_cache container_memory_failcnt container_memory_failures_total container_memory_kernel_usage container_memory_mapped_file container_memory_max_usage_bytes container_memory_rss container_memory_swap container_memory_usage_bytes container_memory_working_set_bytes container_network_receive_bytes_total container_network_receive_errors_total container_network_receive_packets_dropped_total container_network_receive_packets_total container_network_transmit_bytes_total container_network_transmit_errors_total container_network_transmit_packets_dropped_total container_network_transmit_packets_total container_oom_events_total container_processes container_sockets container_spec_cpu_period container_spec_cpu_shares container_spec_memory_limit_bytes container_spec_memory_swap_limit_bytes container_start_time_seconds container_threads container_threads_max metrics to be present and they were not
+  Expected
+      <[]string | len:45, cap:71>: [
+          "container_blkio_device_usage_total",
+          "container_cpu_cfs_periods_total",
+          "container_cpu_cfs_throttled_periods_total",
+          "container_cpu_cfs_throttled_seconds_total",
+          "container_cpu_system_seconds_total",
+          "container_cpu_usage_seconds_total",
+          "container_cpu_user_seconds_total",
+          "container_file_descriptors",
+          "container_fs_inodes_free",
+          "container_fs_inodes_total",
+          "container_fs_limit_bytes",
+          "container_fs_reads_bytes_total",
+          "container_fs_reads_total",
+          "container_fs_usage_bytes",
+          "container_fs_writes_bytes_total",
+          "container_fs_writes_total",
+          "container_last_seen",
+          "container_memory_cache",
+          "container_memory_failcnt",
+          "container_memory_failures_total",
+          "container_memory_kernel_usage",
+          "container_memory_mapped_file",
+          "container_memory_max_usage_bytes",
+          "container_memory_rss",
+          "container_memory_swap",
+          "container_memory_usage_bytes",
+          "container_memory_working_set_bytes",
+          "container_network_receive_bytes_total",
+          "container_network_receive_errors_total",
+          "container_network_receive_packets_dropped_total",
+          "container_network_receive_packets_total",
+          "container_network_transmit_bytes_total",
+          "container_network_transmit_errors_total",
+          "container_network_transmit_packets_dropped_total",
+          "container_network_transmit_packets_total",
+          "container_oom_events_total",
+          "container_processes",
+          "container_sockets",
+          "container_spec_cpu_period",
+          "container_spec_cpu_shares",
+          "container_spec_memory_limit_bytes",
+          "container_spec_memory_swap_limit_bytes",
+          "container_start_time_seconds",
+          "container_threads",
+          "container_threads_max",
+      ]
+  to be empty
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/pod.go:772 @ 12/30/26 13:27:17.804
+------------------------------
+E1230 13:27:18.844003  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = Internal desc = the machine's worker, or init in the machine, does not answer (machine mch_b2d19349e4d1eb7b8f9f)" containerID="ctr-df0e7598daf14d37836ad078d2b6670e" cmd=["/bin/sh","-c","mkdir -p /var/lib/mydisktest \u0026\u0026 for i in $(seq 1 10); do echo hi \u003e\u003e /var/lib/mydisktest/inode_test_file_$i; done; sync"]
+• [FAILED] [1.175 seconds]
+[k8s.io] PodSandbox runtime should support metrics operations [It] runtime should support listing pod sandbox metrics [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/pod.go:535
+
+  Timeline >>
+  STEP: create pod sandbox @ 12/30/26 13:27:17.807
+  STEP: create container in pod @ 12/30/26 13:27:17.811
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:27:17.811
+  STEP: Create container. @ 12/30/26 13:27:17.812
+  Dec 30 13:27:17.828: INFO: Created container "ctr-df0e7598daf14d37836ad078d2b6670e"
+
+  STEP: start container @ 12/30/26 13:27:17.828
+  STEP: Start container for containerID: ctr-df0e7598daf14d37836ad078d2b6670e @ 12/30/26 13:27:17.828
+  Dec 30 13:27:18.800: INFO: Started container "ctr-df0e7598daf14d37836ad078d2b6670e"
+
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/pod.go:560 @ 12/30/26 13:27:18.844
+  STEP: stop PodSandbox @ 12/30/26 13:27:18.844
+  STEP: delete PodSandbox @ 12/30/26 13:27:18.942
+  << Timeline
+
+  [FAILED] Unexpected error:
+      <*status.Error | 0x10384a23cb80>: 
+      rpc error: code = Internal desc = the machine's worker, or init in the machine, does not answer (machine mch_b2d19349e4d1eb7b8f9f)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 13,
+                  Message: "the machine's worker, or init in the machine, does not answer (machine mch_b2d19349e4d1eb7b8f9f)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/pod.go:560 @ 12/30/26 13:27:18.844
+------------------------------
+E1230 13:27:20.073095  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-279f1492fc23408f93280ed3099ec12d" cmd=["cat","/etc/resolv.conf"]
+• [FAILED] [1.241 seconds]
+[k8s.io] Networking runtime should support networking [It] runtime should support DNS config [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/networking.go:55
+
+  Timeline >>
+  STEP: create a PodSandbox with DNS config @ 12/30/26 13:27:18.983
+  STEP: create container @ 12/30/26 13:27:18.987
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:27:18.987
+  STEP: Create container. @ 12/30/26 13:27:18.988
+  Dec 30 13:27:19.004: INFO: Created container "ctr-279f1492fc23408f93280ed3099ec12d"
+
+  STEP: start container @ 12/30/26 13:27:19.004
+  STEP: Start container for containerID: ctr-279f1492fc23408f93280ed3099ec12d @ 12/30/26 13:27:19.004
+  Dec 30 13:27:20.047: INFO: Started container "ctr-279f1492fc23408f93280ed3099ec12d"
+
+  STEP: check DNS config @ 12/30/26 13:27:20.047
+  STEP: get the current dns config via execSync @ 12/30/26 13:27:20.047
+  Dec 30 13:27:20.073: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/networking.go:309 @ 12/30/26 13:27:20.073
+  STEP: stop PodSandbox @ 12/30/26 13:27:20.073
+  STEP: delete PodSandbox @ 12/30/26 13:27:20.186
+  << Timeline
+
+  [FAILED] failed to execSync in container "ctr-279f1492fc23408f93280ed3099ec12d"
+  Unexpected error:
+      <*status.Error | 0x10384a0f6888>: 
+      rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "the machine cannot do this in the phase it is in (phase stopped)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/networking.go:309 @ 12/30/26 13:27:20.073
+------------------------------
+E1230 13:27:21.328602  123864 remote_runtime.go:733] "ExecSync cmd from runtime service failed" err="rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)" containerID="ctr-3e89dde421444c4c963b207cc82a0dad" cmd=["hostname"]
+• [FAILED] [1.258 seconds]
+[k8s.io] Networking runtime should support networking [It] runtime should support set hostname [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/networking.go:82
+
+  Timeline >>
+  STEP: create a PodSandbox with hostname @ 12/30/26 13:27:20.224
+  STEP: create container @ 12/30/26 13:27:20.229
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:27:20.229
+  STEP: Create container. @ 12/30/26 13:27:20.229
+  Dec 30 13:27:20.244: INFO: Created container "ctr-3e89dde421444c4c963b207cc82a0dad"
+
+  STEP: start container @ 12/30/26 13:27:20.244
+  STEP: Start container for containerID: ctr-3e89dde421444c4c963b207cc82a0dad @ 12/30/26 13:27:20.244
+  Dec 30 13:27:21.287: INFO: Started container "ctr-3e89dde421444c4c963b207cc82a0dad"
+
+  STEP: check hostname @ 12/30/26 13:27:21.287
+  STEP: get the current hostname via execSync @ 12/30/26 13:27:21.287
+  Dec 30 13:27:21.328: INFO: Unexpected error occurred: rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/networking.go:288 @ 12/30/26 13:27:21.328
+  STEP: stop PodSandbox @ 12/30/26 13:27:21.328
+  STEP: delete PodSandbox @ 12/30/26 13:27:21.445
+  << Timeline
+
+  [FAILED] failed to execSync in container "ctr-3e89dde421444c4c963b207cc82a0dad"
+  Unexpected error:
+      <*status.Error | 0x10384a0f6a40>: 
+      rpc error: code = FailedPrecondition desc = the machine cannot do this in the phase it is in (phase stopped)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 9,
+                  Message: "the machine cannot do this in the phase it is in (phase stopped)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/networking.go:288 @ 12/30/26 13:27:21.328
+------------------------------
+• [FAILED] [63.148 seconds]
+[k8s.io] Networking runtime should support networking [It] runtime should support port mapping with only container port [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/networking.go:109
+
+  Timeline >>
+  STEP: create a PodSandbox with container port mapping @ 12/30/26 13:27:21.483
+  STEP: create a web server container @ 12/30/26 13:27:21.488
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/nginx:1.14-2 @ 12/30/26 13:27:21.488
+  STEP: Create container. @ 12/30/26 13:27:21.488
+  Dec 30 13:27:21.503: INFO: Created container "ctr-0334c5ef63334422954a538d58cd5f63"
+
+  STEP: start the web server container @ 12/30/26 13:27:21.503
+  STEP: Start container for containerID: ctr-0334c5ef63334422954a538d58cd5f63 @ 12/30/26 13:27:21.503
+  Dec 30 13:27:22.545: INFO: Started container "ctr-0334c5ef63334422954a538d58cd5f63"
+
+  STEP: check the port mapping with only container port @ 12/30/26 13:27:22.545
+  STEP: get the IP:port needed to be checked @ 12/30/26 13:27:22.545
+  STEP: Get PodSandbox status for podID: sbx-d2611e4590c74e2986f386dd6e6b968f @ 12/30/26 13:27:22.545
+  Dec 30 13:27:22.547: INFO: the IP:port is http://10.64.0.2:80
+  STEP: check the content of http://10.64.0.2:80 @ 12/30/26 13:27:22.547
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/networking.go:384 @ 12/30/26 13:28:24.58
+  STEP: stop PodSandbox @ 12/30/26 13:28:24.58
+  STEP: delete PodSandbox @ 12/30/26 13:28:24.596
+  << Timeline
+
+  [FAILED] Timed out after 62.032s.
+  Expected success, but got an error:
+      <*url.Error | 0x103849ac53b0>: 
+      Get "http://10.64.0.2:80": dial tcp 10.64.0.2:80: i/o timeout
+      {
+          Op: "Get",
+          URL: "http://10.64.0.2:80",
+          Err: <*net.OpError | 0x103849a72be0>{
+              Op: "dial",
+              Net: "tcp",
+              Source: nil,
+              Addr: <*net.TCPAddr | 0x103849ae0750>{
+                  IP: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 10, 64, 0, 2],
+                  Port: 80,
+                  Zone: "",
+              },
+              Err: <*net.timeoutError | 0x2160460>{},
+          },
+      }
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/networking.go:384 @ 12/30/26 13:28:24.58
+------------------------------
+E1230 13:28:24.632853  123864 remote_runtime.go:326] "RunPodSandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = host ports are out of scope for vessi (found host_port=12000)"
+• [FAILED] [0.007 seconds]
+[k8s.io] Networking runtime should support networking [It] runtime should support port mapping with host port and container port [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/networking.go:142
+
+  Timeline >>
+  STEP: create a PodSandbox with host port and container port mapping @ 12/30/26 13:28:24.631
+  Dec 30 13:28:24.632: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = host ports are out of scope for vessi (found host_port=12000)
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:254 @ 12/30/26 13:28:24.633
+  STEP: stop PodSandbox @ 12/30/26 13:28:24.633
+  STEP: delete PodSandbox @ 12/30/26 13:28:24.633
+  << Timeline
+
+  [FAILED] failed to create PodSandbox
+  Unexpected error:
+      <*status.Error | 0x10384a0f6ce0>: 
+      rpc error: code = InvalidArgument desc = host ports are out of scope for vessi (found host_port=12000)
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "host ports are out of scope for vessi (found host_port=12000)",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:254 @ 12/30/26 13:28:24.633
+------------------------------
+I1230 13:28:25.704513  123864 remote_runtime.go:630] "StreamContainers not implemented, falling back to ListContainers" filter="id:\"ctr-964079652c1a42b4a723b3d96d240115\""
+•
+------------------------------
+• [FAILED] [0.041 seconds]
+[k8s.io] Image Identifier Consistency [It] should return the same image identifier when pulled from different registries [Conformance] [Serial]
+sigs.k8s.io/cri-tools/pkg/validate/image_id_consistency.go:159
+
+  Timeline >>
+  STEP: Pulling image from registry 1: registry.k8s.io/pause:3.9 @ 12/30/26 13:28:25.913
+  STEP: Pull image : registry.k8s.io/pause:3.9 @ 12/30/26 13:28:25.913
+  Dec 30 13:28:25.918: INFO: PullImageResponse.image_ref (registry 1): "dsk_44da5e2df30c48b1bfa1"
+  STEP: Pulling image from registry 2: k8s.gcr.io/pause:3.9 @ 12/30/26 13:28:25.918
+  STEP: Pull image : k8s.gcr.io/pause:3.9 @ 12/30/26 13:28:25.918
+  Dec 30 13:28:25.923: INFO: PullImageResponse.image_ref (registry 2): "dsk_10ac4ff205dceb1d3996"
+  STEP: Verifying image IDs are consistent across registries @ 12/30/26 13:28:25.923
+  STEP: Remove image : k8s.gcr.io/pause:3.9 @ 12/30/26 13:28:25.923
+  STEP: Remove image by ID : dsk_10ac4ff205dceb1d3996 @ 12/30/26 13:28:25.923
+  STEP: Remove image : registry.k8s.io/pause:3.9 @ 12/30/26 13:28:25.935
+  STEP: Remove image by ID : dsk_44da5e2df30c48b1bfa1 @ 12/30/26 13:28:25.936
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/image_id_consistency.go:187 @ 12/30/26 13:28:25.95
+  << Timeline
+
+  [FAILED] Image IDs MUST be the same even if pulled from different registries if they refer to the same underlying image
+  Expected
+      <string>: dsk_44da5e2df30c48b1bfa1
+  to equal
+      <string>: dsk_10ac4ff205dceb1d3996
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/image_id_consistency.go:187 @ 12/30/26 13:28:25.95
+------------------------------
+SE1230 13:28:27.027492  123864 remote_runtime.go:769] "Exec cmd from runtime service failed" err="rpc error: code = Unimplemented desc = streaming Exec is a stretch goal" containerID="ctr-3d1e2d523214484c9534b5d25fa2dafc" cmd=["echo","-n","hello"]
+
+------------------------------
+• [FAILED] [1.251 seconds]
+[k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support exec with tty=false and stdin=false [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/streaming.go:66
+
+  Timeline >>
+  STEP: create a default container @ 12/30/26 13:28:25.958
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:28:25.958
+  STEP: Create container. @ 12/30/26 13:28:25.958
+  Dec 30 13:28:25.971: INFO: Created container "ctr-3d1e2d523214484c9534b5d25fa2dafc"
+
+  STEP: start container @ 12/30/26 13:28:25.971
+  STEP: Start container for containerID: ctr-3d1e2d523214484c9534b5d25fa2dafc @ 12/30/26 13:28:25.971
+  Dec 30 13:28:27.026: INFO: Started container "ctr-3d1e2d523214484c9534b5d25fa2dafc"
+
+  STEP: exec given command in container: ctr-3d1e2d523214484c9534b5d25fa2dafc @ 12/30/26 13:28:27.026
+  Dec 30 13:28:27.027: INFO: Unexpected error occurred: rpc error: code = Unimplemented desc = streaming Exec is a stretch goal
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/streaming.go:198 @ 12/30/26 13:28:27.027
+  STEP: stop PodSandbox @ 12/30/26 13:28:27.027
+  STEP: delete PodSandbox @ 12/30/26 13:28:27.169
+  << Timeline
+
+  [FAILED] failed to exec in container "ctr-3d1e2d523214484c9534b5d25fa2dafc"
+  Unexpected error:
+      <*status.Error | 0x10384a23d358>: 
+      rpc error: code = Unimplemented desc = streaming Exec is a stretch goal
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 12,
+                  Message: "streaming Exec is a stretch goal",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/streaming.go:198 @ 12/30/26 13:28:27.027
+------------------------------
+E1230 13:28:28.266502  123864 remote_runtime.go:769] "Exec cmd from runtime service failed" err="rpc error: code = Unimplemented desc = streaming Exec is a stretch goal" containerID="ctr-d6c0e8f443ff4f6f9ebbd4ec7db196b7" cmd=["echo","-n","hello"]
+• [FAILED] [1.219 seconds]
+[k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support exec with tty=true and stdin=true [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/streaming.go:98
+
+  Timeline >>
+  STEP: create a default container @ 12/30/26 13:28:27.21
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:28:27.21
+  STEP: Create container. @ 12/30/26 13:28:27.21
+  Dec 30 13:28:27.225: INFO: Created container "ctr-d6c0e8f443ff4f6f9ebbd4ec7db196b7"
+
+  STEP: start container @ 12/30/26 13:28:27.225
+  STEP: Start container for containerID: ctr-d6c0e8f443ff4f6f9ebbd4ec7db196b7 @ 12/30/26 13:28:27.225
+  Dec 30 13:28:28.264: INFO: Started container "ctr-d6c0e8f443ff4f6f9ebbd4ec7db196b7"
+
+  STEP: exec given command in container: ctr-d6c0e8f443ff4f6f9ebbd4ec7db196b7 @ 12/30/26 13:28:28.264
+  Dec 30 13:28:28.266: INFO: Unexpected error occurred: rpc error: code = Unimplemented desc = streaming Exec is a stretch goal
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/streaming.go:198 @ 12/30/26 13:28:28.266
+  STEP: stop PodSandbox @ 12/30/26 13:28:28.266
+  STEP: delete PodSandbox @ 12/30/26 13:28:28.392
+  << Timeline
+
+  [FAILED] failed to exec in container "ctr-d6c0e8f443ff4f6f9ebbd4ec7db196b7"
+  Unexpected error:
+      <*status.Error | 0x10384a0f72e8>: 
+      rpc error: code = Unimplemented desc = streaming Exec is a stretch goal
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 12,
+                  Message: "streaming Exec is a stretch goal",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/streaming.go:198 @ 12/30/26 13:28:28.266
+------------------------------
+E1230 13:28:29.485905  123864 remote_runtime.go:798] "Attach container from runtime service failed" err="rpc error: code = Unimplemented desc = Attach not implemented" containerID="ctr-89126b22df5c42cb84be97919aab94da"
+• [FAILED] [1.247 seconds]
+[k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support attach [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/streaming.go:131
+
+  Timeline >>
+  STEP: create a default container @ 12/30/26 13:28:28.43
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:28:28.43
+  STEP: Create container. @ 12/30/26 13:28:28.431
+  Dec 30 13:28:28.446: INFO: Created container "ctr-89126b22df5c42cb84be97919aab94da"
+
+  STEP: start container @ 12/30/26 13:28:28.446
+  STEP: Start container for containerID: ctr-89126b22df5c42cb84be97919aab94da @ 12/30/26 13:28:28.446
+  Dec 30 13:28:29.484: INFO: Started container "ctr-89126b22df5c42cb84be97919aab94da"
+
+  STEP: attach container: ctr-89126b22df5c42cb84be97919aab94da @ 12/30/26 13:28:29.484
+  Dec 30 13:28:29.486: INFO: Unexpected error occurred: rpc error: code = Unimplemented desc = Attach not implemented
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/streaming.go:310 @ 12/30/26 13:28:29.486
+  STEP: stop PodSandbox @ 12/30/26 13:28:29.486
+  STEP: delete PodSandbox @ 12/30/26 13:28:29.635
+  << Timeline
+
+  [FAILED] failed to attach in container "ctr-89126b22df5c42cb84be97919aab94da"
+  Unexpected error:
+      <*status.Error | 0x10384a23d478>: 
+      rpc error: code = Unimplemented desc = Attach not implemented
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 12,
+                  Message: "Attach not implemented",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/streaming.go:310 @ 12/30/26 13:28:29.486
+------------------------------
+E1230 13:28:30.760541  123864 remote_runtime.go:827] "PortForward from runtime service failed" err="rpc error: code = Unimplemented desc = PortForward not implemented" podSandboxID="sbx-1385e7454c484f6eb9e3f32622b03768"
+• [FAILED] [1.276 seconds]
+[k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support portforward [Conformance]
+sigs.k8s.io/cri-tools/pkg/validate/streaming.go:154
+
+  Timeline >>
+  STEP: create a PodSandbox with container port mapping @ 12/30/26 13:28:29.671
+  STEP: create a web server container @ 12/30/26 13:28:29.676
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/nginx:1.14-2 @ 12/30/26 13:28:29.676
+  STEP: Create container. @ 12/30/26 13:28:29.676
+  Dec 30 13:28:29.692: INFO: Created container "ctr-d6aa62cf20fc470d9a884e264de28c20"
+
+  STEP: start the web server container @ 12/30/26 13:28:29.692
+  STEP: Start container for containerID: ctr-d6aa62cf20fc470d9a884e264de28c20 @ 12/30/26 13:28:29.692
+  Dec 30 13:28:30.752: INFO: Started container "ctr-d6aa62cf20fc470d9a884e264de28c20"
+
+  STEP: ensure the web server container is serving @ 12/30/26 13:28:30.753
+  STEP: get the IP:port needed to be checked @ 12/30/26 13:28:30.753
+  STEP: Get PodSandbox status for podID: sbx-1385e7454c484f6eb9e3f32622b03768 @ 12/30/26 13:28:30.753
+  Dec 30 13:28:30.754: INFO: the IP:port is http://10.64.0.2:80
+  STEP: check the content of http://10.64.0.2:80 @ 12/30/26 13:28:30.754
+  Dec 30 13:28:30.759: INFO: check port mapping succeed
+  STEP: port forward PodSandbox: sbx-1385e7454c484f6eb9e3f32622b03768 @ 12/30/26 13:28:30.759
+  Dec 30 13:28:30.760: INFO: Unexpected error occurred: rpc error: code = Unimplemented desc = PortForward not implemented
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/validate/streaming.go:407 @ 12/30/26 13:28:30.76
+  STEP: stop PodSandbox @ 12/30/26 13:28:30.76
+  STEP: delete PodSandbox @ 12/30/26 13:28:30.912
+  << Timeline
+
+  [FAILED] failed to port forward PodSandbox "sbx-1385e7454c484f6eb9e3f32622b03768"
+  Unexpected error:
+      <*status.Error | 0x10384a0f7508>: 
+      rpc error: code = Unimplemented desc = PortForward not implemented
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 12,
+                  Message: "PortForward not implemented",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/validate/streaming.go:407 @ 12/30/26 13:28:30.76
+------------------------------
+SSSSSSSSSE1230 13:28:30.977014  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-7e44e414c5174f2c9953f5699679d37b78782564/mnt')" podSandboxID="sbx-7e44e414c5174f2c9953f5699679d37b"
+
+------------------------------
+• [FAILED] [0.020 seconds]
+[k8s.io] Container Mount Propagation runtime should support mount propagation [It] mount with 'rprivate' should not support propagation
+sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:129
+
+  Timeline >>
+  STEP: create Privileged podSandbox @ 12/30/26 13:28:30.967
+  STEP: create host path and flag file @ 12/30/26 13:28:30.972
+  STEP: create container with volume @ 12/30/26 13:28:30.973
+  STEP: create a container with volume and name @ 12/30/26 13:28:30.973
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:28:30.973
+  STEP: Create container. @ 12/30/26 13:28:30.976
+  Dec 30 13:28:30.977: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-7e44e414c5174f2c9953f5699679d37b78782564/mnt')
+  STEP: clean up the TempDir @ 12/30/26 13:28:30.977
+  Dec 30 13:28:30.977: INFO: Unexpected error occurred: invalid argument
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:28:30.977
+  STEP: stop PodSandbox @ 12/30/26 13:28:30.977
+  STEP: delete PodSandbox @ 12/30/26 13:28:30.981
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x10384a0f7b68>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-7e44e414c5174f2c9953f5699679d37b78782564/mnt')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-7e44e414c5174f2c9953f5699679d37b78782564/mnt')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:28:30.977
+------------------------------
+E1230 13:28:30.993357  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-2f22c52f0b1b4490bc0346e3916418f91059133543/mnt')" podSandboxID="sbx-2f22c52f0b1b4490bc0346e3916418f9"
+• [FAILED] [0.017 seconds]
+[k8s.io] Container Mount Propagation runtime should support mount propagation [It] mount with 'rshared' should support propagation from host to container and vice versa
+sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:133
+
+  Timeline >>
+  STEP: create Privileged podSandbox @ 12/30/26 13:28:30.987
+  STEP: create host path and flag file @ 12/30/26 13:28:30.991
+  STEP: create container with volume @ 12/30/26 13:28:30.992
+  STEP: create a container with volume and name @ 12/30/26 13:28:30.992
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:28:30.992
+  STEP: Create container. @ 12/30/26 13:28:30.992
+  Dec 30 13:28:30.993: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-2f22c52f0b1b4490bc0346e3916418f91059133543/mnt')
+  STEP: clean up the TempDir @ 12/30/26 13:28:30.993
+  Dec 30 13:28:30.993: INFO: Unexpected error occurred: invalid argument
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:28:30.993
+  STEP: stop PodSandbox @ 12/30/26 13:28:30.993
+  STEP: delete PodSandbox @ 12/30/26 13:28:30.999
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x10384a0f7d08>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-2f22c52f0b1b4490bc0346e3916418f91059133543/mnt')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-2f22c52f0b1b4490bc0346e3916418f91059133543/mnt')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:28:30.993
+------------------------------
+E1230 13:28:31.014276  123864 remote_runtime.go:503] "CreateContainer in sandbox from runtime service failed" err="rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-91d0461468624a25b17db05b815c23921722601629/mnt')" podSandboxID="sbx-91d0461468624a25b17db05b815c2392"
+• [FAILED] [0.020 seconds]
+[k8s.io] Container Mount Propagation runtime should support mount propagation [It] mount with 'rslave' should support propagation from host to container
+sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:140
+
+  Timeline >>
+  STEP: create Privileged podSandbox @ 12/30/26 13:28:31.005
+  STEP: create host path and flag file @ 12/30/26 13:28:31.009
+  STEP: create container with volume @ 12/30/26 13:28:31.009
+  STEP: create a container with volume and name @ 12/30/26 13:28:31.009
+  STEP: Get image status for image: registry.k8s.io/e2e-test-images/busybox:1.29-2 @ 12/30/26 13:28:31.009
+  STEP: Create container. @ 12/30/26 13:28:31.013
+  Dec 30 13:28:31.014: INFO: Unexpected error occurred: rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-91d0461468624a25b17db05b815c23921722601629/mnt')
+  STEP: clean up the TempDir @ 12/30/26 13:28:31.014
+  Dec 30 13:28:31.014: INFO: Unexpected error occurred: invalid argument
+  [FAILED] in [It] - sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:28:31.014
+  STEP: stop PodSandbox @ 12/30/26 13:28:31.014
+  STEP: delete PodSandbox @ 12/30/26 13:28:31.019
+  << Timeline
+
+  [FAILED] failed to create container
+  Unexpected error:
+      <*status.Error | 0x10384a0f7e10>: 
+      rpc error: code = InvalidArgument desc = volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-91d0461468624a25b17db05b815c23921722601629/mnt')
+      {
+          s: {
+              s: {
+                  state: {
+                      NoUnkeyedLiterals: {},
+                      DoNotCompare: [],
+                      DoNotCopy: [],
+                      atomicMessageInfo: nil,
+                  },
+                  sizeCache: 0,
+                  unknownFields: nil,
+                  Code: 3,
+                  Message: "volumes and mounts are out of scope for vessi (found mount '/tmp/testsbx-91d0461468624a25b17db05b815c23921722601629/mnt')",
+                  Details: nil,
+              },
+          },
+      }
+  occurred
+  In [It] at: sigs.k8s.io/cri-tools/pkg/framework/util.go:397 @ 12/30/26 13:28:31.014
+------------------------------
+I1230 13:28:39.272896  123864 remote_image.go:276] "StreamImages not implemented, falling back to ListImages" filter=""
+•I1230 13:28:45.982985  123864 remote_image.go:276] "StreamImages not implemented, falling back to ListImages" filter=""
+••
+
+Summarizing 75 Failures:
+  [FAIL] [k8s.io] Image Manager [It] public image without tag should be pulled and removed [Conformance] [Serial]
+  sigs.k8s.io/cri-tools/pkg/validate/image.go:395
+  [FAIL] [k8s.io] Image Manager [It] public image with digest should be pulled and removed [Conformance] [Serial]
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:414
+  [FAIL] [k8s.io] Image Manager [It] image status get image fields should not have Uid|Username empty [Conformance] [Serial]
+  sigs.k8s.io/cri-tools/pkg/validate/image.go:182
+  [FAIL] [k8s.io] Image Manager [It] listImage should get exactly 3 repoTags in the result image [Conformance] [Serial]
+  sigs.k8s.io/cri-tools/pkg/validate/image.go:228
+  [FAIL] [k8s.io] Image Manager [It] removing image by one tag should remove all tags [Conformance] [Serial]
+  sigs.k8s.io/cri-tools/pkg/validate/image.go:281
+  [FAIL] [k8s.io] Image Manager [It] removing image from one registry should remove all tags from other registries [Conformance] [Serial]
+  sigs.k8s.io/cri-tools/pkg/validate/image.go:338
+  [FAIL] [k8s.io] Multiple Containers [Conformance] when running multiple containers in a pod [BeforeEach] should support network
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Multiple Containers [Conformance] when running multiple containers in a pod [BeforeEach] should support container log
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Multiple Containers [Conformance] when running multiple containers in a pod [BeforeEach] should support container exec
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Container Mount Readonly runtime should support readonly mounts [It] should support non-recursive readonly mounts
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Container OOM runtime should output OOMKilled reason [It] should terminate with exitCode 137 and reason OOMKilled
+  sigs.k8s.io/cri-tools/pkg/validate/container_linux.go:191
+  [FAIL] [k8s.io] Image Volume [Feature:ImageVolume] [It] should return image digest in ContainerStatus mounts
+  sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56
+  [FAIL] [k8s.io] Image Volume [Feature:ImageVolume] [It] should correctly mount image and enforce read-only
+  sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56
+  [FAIL] [k8s.io] Image Volume [Feature:ImageVolume] subPath [It] should succeed when using a valid subPath
+  sigs.k8s.io/cri-tools/pkg/validate/image_volume.go:56
+  [FAIL] [k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support portforward in host network
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:254
+  [FAIL] [k8s.io] AppArmor runtime should support deprecated apparmor_profile field [It] should fail with an unloaded apparmor_profile
+  sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343
+  [FAIL] [k8s.io] AppArmor runtime should support deprecated apparmor_profile field [It] should enforce a apparmor_profile blocking writes
+  sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363
+  [FAIL] [k8s.io] AppArmor runtime should support apparmor field [It] should fail with an unloaded apparmor_profile
+  sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343
+  [FAIL] [k8s.io] AppArmor runtime should support apparmor field [It] should enforce a apparmor_profile blocking writes
+  sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363
+  [FAIL] [k8s.io] AppArmor runtime should prefer new apparmor field [It] should fail with an unloaded apparmor_profile
+  sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:343
+  [FAIL] [k8s.io] AppArmor runtime should prefer new apparmor field [It] should enforce a apparmor_profile blocking writes
+  sigs.k8s.io/cri-tools/pkg/validate/apparmor_linux.go:363
+  [FAIL] [k8s.io] PodSandbox runtime should support sysctls [It] should support safe sysctls
+  sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:144
+  [FAIL] [k8s.io] PodSandbox runtime should support sysctls [It] should support unsafe sysctls
+  sigs.k8s.io/cri-tools/pkg/validate/pod_linux.go:144
+  [FAIL] [k8s.io] Idempotence StopContainer [It] should not return an error if not found
+  sigs.k8s.io/cri-tools/pkg/validate/idempotence.go:77
+  [FAIL] [k8s.io] Container runtime should support basic operations on container [It] runtime should support execSync [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:807
+  [FAIL] [k8s.io] Container runtime should support basic operations on container [It] runtime should support execSync with timeout [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:315
+  [FAIL] [k8s.io] Container runtime should support basic operations on container [It] runtime should support listing container stats [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:1058
+  [FAIL] [k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for started containers [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:369
+  [FAIL] [k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for started containers when filter is nil [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:393
+  [FAIL] [k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for three created containers when filter is nil. [Conformance]
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Container runtime should support basic operations on container [It] runtime should support listing stats for containers filtered by labels [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:475
+  [FAIL] [k8s.io] Container runtime should support adding volume and device [It] runtime should support starting container with volume [Conformance]
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Container runtime should support adding volume and device [It] runtime should support starting container with volume when host path is a symlink [Conformance]
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Container runtime should support log [It] runtime should support starting container with log [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:687
+  [FAIL] [k8s.io] Container runtime should support log [It] runtime should support reopening container log [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:996
+  [FAIL] [k8s.io] Security Context NamespaceOption [It] runtime should support HostPID
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Security Context NamespaceOption [It] runtime should support HostIpc is true
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:229
+  [FAIL] [k8s.io] Security Context NamespaceOption [It] runtime should support PodPID
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:807
+  [FAIL] [k8s.io] Security Context NamespaceOption [It] runtime should support HostNetwork is true
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:254
+  [FAIL] [k8s.io] Security Context NamespaceOption [It] runtime should support HostNetwork is false
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:996
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support SupplementalGroups
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:444
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support RunAsUser
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:827
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support RunAsUserName
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:827
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support RunAsGroup
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:1047
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should return error if RunAsGroup is set without RunAsUser
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:1968
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support that ReadOnlyRootfs is false
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:687
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support that ReadOnlyRootfs is true
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:1047
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support Privileged is false
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2174
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support adding capability
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support dropping capability
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:729
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support dropping ALL capabilities
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:794
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support MaskedPaths
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:831
+  [FAIL] [k8s.io] Security Context bucket [It] runtime should support ReadonlyPaths
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:869
+  [FAIL] [k8s.io] Security Context SeccompProfilePath [It] should support seccomp localhost profile on the container
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2378
+  [FAIL] [k8s.io] Security Context SeccompProfilePath [It] should support seccomp default on the container
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2382
+  [FAIL] [k8s.io] Security Context SeccompProfilePath [It] runtime should not block setting host name with unconfined seccomp and SYS_ADMIN
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2483
+  [FAIL] [k8s.io] Security Context SeccompProfilePath [It] runtime should ignore a seccomp profile that blocks setting hostname when privileged
+  sigs.k8s.io/cri-tools/pkg/validate/security_context_linux.go:2483
+  [FAIL] [k8s.io] Security Context NoNewPrivs [It] should not allow privilege escalation when true
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Security Context NoNewPrivs [It] should allow privilege escalation when false
+  sigs.k8s.io/cri-tools/pkg/validate/container.go:687
+  [FAIL] [k8s.io] PodSandbox runtime should enforce PodSandbox metadata uniqueness [It] runtime should not create a second PodSandbox with the same metadata
+  sigs.k8s.io/cri-tools/pkg/validate/pod.go:313
+  [FAIL] [k8s.io] PodSandbox runtime should enforce PodSandbox metadata uniqueness [It] runtime should create at most one PodSandbox for concurrent requests with the same metadata
+  sigs.k8s.io/cri-tools/pkg/validate/pod.go:422
+  [FAIL] [k8s.io] PodSandbox runtime should support metrics operations [It] runtime should support returning metrics descriptors [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/pod.go:772
+  [FAIL] [k8s.io] PodSandbox runtime should support metrics operations [It] runtime should support listing pod sandbox metrics [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/pod.go:560
+  [FAIL] [k8s.io] Networking runtime should support networking [It] runtime should support DNS config [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/networking.go:309
+  [FAIL] [k8s.io] Networking runtime should support networking [It] runtime should support set hostname [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/networking.go:288
+  [FAIL] [k8s.io] Networking runtime should support networking [It] runtime should support port mapping with only container port [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/networking.go:384
+  [FAIL] [k8s.io] Networking runtime should support networking [It] runtime should support port mapping with host port and container port [Conformance]
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:254
+  [FAIL] [k8s.io] Image Identifier Consistency [It] should return the same image identifier when pulled from different registries [Conformance] [Serial]
+  sigs.k8s.io/cri-tools/pkg/validate/image_id_consistency.go:187
+  [FAIL] [k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support exec with tty=false and stdin=false [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/streaming.go:198
+  [FAIL] [k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support exec with tty=true and stdin=true [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/streaming.go:198
+  [FAIL] [k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support attach [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/streaming.go:310
+  [FAIL] [k8s.io] Streaming runtime should support streaming interfaces [It] runtime should support portforward [Conformance]
+  sigs.k8s.io/cri-tools/pkg/validate/streaming.go:407
+  [FAIL] [k8s.io] Container Mount Propagation runtime should support mount propagation [It] mount with 'rprivate' should not support propagation
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Container Mount Propagation runtime should support mount propagation [It] mount with 'rshared' should support propagation from host to container and vice versa
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+  [FAIL] [k8s.io] Container Mount Propagation runtime should support mount propagation [It] mount with 'rslave' should support propagation from host to container
+  sigs.k8s.io/cri-tools/pkg/framework/util.go:397
+
+Ran 116 of 169 Specs in 372.202 seconds
+FAIL! -- 41 Passed | 75 Failed | 0 Pending | 53 Skipped
+--- FAIL: TestCRISuite (372.21s)
+FAIL

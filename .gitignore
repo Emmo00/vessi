@@ -3,6 +3,7 @@
 .DS_Store
 docs/evidence/*.tmp
 *.log
+!docs/evidence/*.log
 .env
 __pycache__/
 *.pyc
