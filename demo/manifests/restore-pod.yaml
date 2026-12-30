@@ -22,11 +22,74 @@ spec:
       effect: NoSchedule
   containers:
     - name: app
-      image: docker.io/library/vessi-demo:1
+      image: docker.io/library/python:3.13-alpine
       imagePullPolicy: IfNotPresent
       command: ["python3"]
-      args: ["/srv/server.py"]
-      workingDir: /srv
+      args:
+        - "-c"
+        - |
+          import json, os, secrets, socket, threading, time
+          from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+          port = int(os.environ.get("PORT", "8080"))
+          warmup = float(os.environ.get("WARMUP_SECONDS", "5"))
+          state = {"ready": False, "token": None, "warm_seconds": 0.0, "requests": 0, "table": []}
+          lock = threading.Lock()
+          def do_warm():
+              print("demo app starting", flush=True)
+              t0 = time.monotonic()
+              dl = t0 + max(0.0, warmup)
+              for i in range(10):
+                  state["table"].extend(range(i * 100000, (i + 1) * 100000))
+                  rem = dl - time.monotonic()
+                  left = 9 - i
+                  if left > 0 and rem > 0:
+                      time.sleep(rem / left)
+              rem = dl - time.monotonic()
+              if rem > 0:
+                  time.sleep(rem)
+              tok = secrets.token_hex(16)
+              elapsed = round(time.monotonic() - t0, 3)
+              with lock:
+                  state["token"] = tok
+                  state["warm_seconds"] = elapsed
+                  state["ready"] = True
+              print(f"demo app warm in {elapsed:.3f}s", flush=True)
+          class H(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path == "/healthz":
+                      with lock:
+                          ok = state["ready"]
+                      self._send(200 if ok else 503, b"ok\n" if ok else b"warming\n", "text/plain")
+                  elif self.path == "/state":
+                      with lock:
+                          if not state["ready"]:
+                              self._send(503, b'{"ready":false}\n', "application/json")
+                              return
+                          state["requests"] += 1
+                          body = json.dumps({
+                              "ready": True,
+                              "token": state["token"],
+                              "hostname": socket.gethostname(),
+                              "pid": os.getpid(),
+                              "warm_seconds": state["warm_seconds"],
+                              "table_len": len(state["table"]),
+                              "requests": state["requests"],
+                          }) + "\n"
+                      self._send(200, body.encode(), "application/json")
+                  else:
+                      self._send(404, b"not found\n", "text/plain")
+              def _send(self, code, body, ctype):
+                  self.send_response(code)
+                  self.send_header("Content-Type", ctype)
+                  self.send_header("Content-Length", str(len(body)))
+                  self.end_headers()
+                  self.wfile.write(body)
+              def log_message(self, *a):
+                  pass
+          srv = ThreadingHTTPServer(("0.0.0.0", port), H)
+          threading.Thread(target=do_warm, daemon=True).start()
+          srv.serve_forever()
+      workingDir: /
       env:
         - name: PORT
           value: "8080"

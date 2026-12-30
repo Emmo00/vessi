@@ -1,0 +1,63 @@
+{
+  "timestamp_utc": "2026-12-30T13:21:36.767776+00:00",
+  "commit": "b25239a287d5bcd280cf0391bf93b69d8107f08a",
+  "runs_per_mode": 20,
+  "checkpoint": "warm-demo",
+  "image": "docker.io/library/python:3.13-alpine",
+  "warmup_seconds": 5,
+  "hardware": {
+    "uname": "Linux ip-172-31-13-148 7.0.0-1021-aws #22-Ubuntu SMP PREEMPT Wed Dec  2 13:39:49 UTC 2026 x86_64 GNU/Linux",
+    "lscpu": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           46 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  2\nOn-line CPU(s) list:                     0,1\nVendor ID:                               GenuineIntel\nModel name:                              Intel(R) Xeon(R) Platinum 8488C\nCPU family:                              6\nModel:                                   143\nThread(s) per core:                      2\nCore(s) per socket:                      1\nSocket(s):                               1\nStepping:                                8\nBogoMIPS:                                4800.00\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid tsc_known_freq pni pclmulqdq vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities\nVirtualization:                          VT-x\nHypervisor vendor:                       KVM\nVirtualization type:                     full\nL1d cache:                               48 KiB (1 instance)\nL1i cache:                               32 KiB (1 instance)\nL2 cache:                                2 MiB (1 instance)\nL3 cache:                                105 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0,1\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS SW sequence; BHI BHI_DIS_S\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+    "memory": "total        used        free      shared  buff/cache   available\nMem:           7.6Gi       2.0Gi       2.3Gi       3.1Mi       3.6Gi       5.6Gi\nSwap:             0B          0B          0B"
+  },
+  "cold_seconds": [
+    6.91,
+    6.8713,
+    6.9188,
+    6.8917,
+    6.9102,
+    6.9094,
+    6.9026,
+    6.8796,
+    6.8822,
+    6.9025,
+    7.1957,
+    6.8749,
+    6.908,
+    6.8815,
+    6.8729,
+    6.8827,
+    6.9005,
+    6.9344,
+    6.9715,
+    6.875
+  ],
+  "restore_seconds": [
+    0.6062,
+    0.4909,
+    0.4385,
+    0.5039,
+    0.4595,
+    0.4908,
+    0.4747,
+    0.4684,
+    0.4762,
+    0.4786,
+    0.4718,
+    0.4856,
+    0.4817,
+    0.4756,
+    0.4394,
+    0.4719,
+    0.4823,
+    0.479,
+    0.475,
+    0.4419
+  ],
+  "summary": {
+    "cold_median_s": 6.9015,
+    "cold_p95_s": 6.9827,
+    "restore_median_s": 0.4759,
+    "restore_p95_s": 0.509
+  }
+}

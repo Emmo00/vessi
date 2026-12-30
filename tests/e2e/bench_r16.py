@@ -1,12 +1,9 @@
 #!/usr/bin/env python3
 """R16 benchmark runner: 20 cold starts vs 20 annotation-based restores.
 
-Pre-condition: the demo image is already pulled on the Vessi node and the
-checkpoint named by --checkpoint already exists under /var/lib/vessi/checkpoints/.
-
-Measures wall-clock seconds from `kubectl apply` submission to the first valid
-HTTP 200 JSON response from GET /state. Reports median and p95 honestly,
-including if restore is not faster than cold start.
+Queries http://<podIP>:8080/state directly from the Vessi node (verified
+reachable in Spike S3) and measures wall-clock seconds from `kubectl apply`
+to the first HTTP 200 JSON /state response.
 """
 
 from __future__ import annotations
@@ -18,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -38,69 +36,85 @@ def percentile(values: list[float], p: float) -> float:
     return round(s[f] + (s[c] - s[f]) * (k - f), 4)
 
 
-def pod_manifest(name: str, image: str, warmup: str, checkpoint: str | None) -> str:
-    annotations = ""
-    if checkpoint:
-        annotations = (
-            "  annotations:\n"
-            f'    vessi.dev/restore-from: "{checkpoint}"\n'
-        )
-    return f"""apiVersion: v1
-kind: Pod
-metadata:
-  name: {name}
-  namespace: default
-{annotations}spec:
-  restartPolicy: Never
-  enableServiceLinks: false
-  automountServiceAccountToken: false
-  runtimeClassName: vessi
-  nodeSelector:
-    vessi.dev/runtime: "true"
-  tolerations:
-    - key: vessi.dev/runtime
-      operator: Equal
-      value: "true"
-      effect: NoSchedule
-  containers:
-    - name: app
-      image: {image}
-      imagePullPolicy: IfNotPresent
-      command: ["python3"]
-      args: ["/srv/server.py"]
-      workingDir: /srv
-      env:
-        - name: PORT
-          value: "8080"
-        - name: WARMUP_SECONDS
-          value: "{warmup}"
-      resources:
-        requests:
-          cpu: "1"
-          memory: "512Mi"
-        limits:
-          cpu: "1"
-          memory: "512Mi"
-"""
+def cleanup_stopped_sandboxes(socket_path: str) -> None:
+    res = run(
+        [
+            "sudo",
+            "crictl",
+            "--runtime-endpoint",
+            f"unix://{socket_path}",
+            "pods",
+            "--state",
+            "NotReady",
+            "-q",
+        ],
+        check=False,
+    )
+    if res.returncode == 0:
+        for sbx in res.stdout.split():
+            if sbx.strip():
+                run(
+                    [
+                        "sudo",
+                        "crictl",
+                        "--runtime-endpoint",
+                        f"unix://{socket_path}",
+                        "rmp",
+                        sbx.strip(),
+                    ],
+                    check=False,
+                )
+
+
+def load_template(path: Path, name: str, checkpoint: str | None) -> str:
+    text = path.read_text(encoding="utf-8")
+    # Replace metadata.name cleanly while preserving container spec verbatim.
+    out_lines: list[str] = []
+    in_meta = False
+    replaced_name = False
+    for line in text.splitlines():
+        if line == "metadata:":
+            in_meta = True
+            out_lines.append(line)
+            continue
+        if in_meta and line and not line.startswith(" "):
+            in_meta = False
+        if in_meta and not replaced_name and line.startswith("  name: "):
+            out_lines.append(f"  name: {name}")
+            replaced_name = True
+            continue
+        if checkpoint and line.startswith("    vessi.dev/restore-from: "):
+            out_lines.append(f"    vessi.dev/restore-from: {checkpoint}")
+            continue
+        out_lines.append(line)
+    return "\n".join(out_lines) + "\n"
 
 
 def wait_for_state(pod_name: str, timeout_s: float) -> tuple[float, dict]:
     deadline = time.monotonic() + timeout_s
-    probe = (
-        "import urllib.request; "
-        "print(urllib.request.urlopen('http://127.0.0.1:8080/state', timeout=2).read().decode())"
-    )
     while time.monotonic() < deadline:
-        res = run(
-            ["kubectl", "exec", pod_name, "--", "python3", "-c", probe],
+        ip_res = run(
+            [
+                "kubectl",
+                "get",
+                "pod",
+                pod_name,
+                "-o",
+                "jsonpath={.status.podIP}",
+            ],
             check=False,
         )
-        if res.returncode == 0:
+        pod_ip = ip_res.stdout.strip() if ip_res.returncode == 0 else ""
+        if pod_ip:
             try:
-                data = json.loads(res.stdout.strip())
-                if data.get("ready") is True and data.get("token"):
-                    return time.monotonic(), data
-            except json.JSONDecodeError:
+                with urllib.request.urlopen(
+                    f"http://{pod_ip}:8080/state", timeout=1.5
+                ) as resp:
+                    if resp.status == 200:
+                        data = json.loads(resp.read().decode("utf-8"))
+                        if data.get("ready") is True and data.get("token"):
+                            return time.monotonic(), data
+            except Exception:
                 pass
         time.sleep(0.1)
     raise TimeoutError(f"pod {pod_name} did not serve /state within {timeout_s}s")
@@ -109,7 +123,6 @@ def wait_for_state(pod_name: str, timeout_s: float) -> tuple[float, dict]:
 def collect_hardware() -> dict[str, str]:
     info: dict[str, str] = {}
     for key, cmd in [
-        ("git_commit", ["git", "rev-parse", "HEAD"]),
         ("uname", ["uname", "-a"]),
         ("lscpu", ["lscpu"]),
         ("memory", ["free", "-h"]),
@@ -122,22 +135,22 @@ def collect_hardware() -> dict[str, str]:
 def run_series(
     label: str,
     runs: int,
-    image: str,
-    warmup: str,
+    template: Path,
     checkpoint: str | None,
     expected_token: str | None,
+    socket_path: str,
     timeout_s: float,
-) -> tuple[list[float], list[str]]:
+) -> list[float]:
     durations: list[float] = []
-    tokens: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
         for i in range(runs):
             name = f"bench-{label}-{i}"
             manifest = Path(tmp) / f"{name}.yaml"
             manifest.write_text(
-                pod_manifest(name, image, warmup, checkpoint), encoding="utf-8"
+                load_template(template, name, checkpoint), encoding="utf-8"
             )
             run(["kubectl", "delete", "pod", name, "--ignore-not-found", "--wait=true"])
+            cleanup_stopped_sandboxes(socket_path)
             t0 = time.monotonic()
             run(["kubectl", "apply", "-f", str(manifest)])
             try:
@@ -149,46 +162,55 @@ def run_series(
                         f"R9 violation on {name}: token mismatch after restore"
                     )
                 durations.append(elapsed)
-                tokens.append(tok)
                 print(f"[{label}] {i + 1}/{runs}: {elapsed:.4f}s", flush=True)
             finally:
                 run(
                     ["kubectl", "delete", "pod", name, "--ignore-not-found", "--wait=true"],
                     check=False,
                 )
-    return durations, tokens
+                cleanup_stopped_sandboxes(socket_path)
+    return durations
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Vessi R16 cold vs restore benchmark")
     parser.add_argument("--runs", type=int, default=20)
-    parser.add_argument("--image", default="docker.io/library/vessi-demo:1")
-    parser.add_argument("--warmup", default="5")
+    parser.add_argument("--cold-manifest", default="demo/manifests/cold-pod.yaml")
+    parser.add_argument("--restore-manifest", default="demo/manifests/restore-pod.yaml")
     parser.add_argument("--checkpoint", default="warm-demo")
     parser.add_argument("--expected-token", default=None)
+    parser.add_argument("--socket", default="/run/vessi/vessid.sock")
+    parser.add_argument("--commit", default="unknown")
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--out", default="docs/evidence/r16_benchmark.json")
     args = parser.parse_args()
 
-    cold, _ = run_series(
-        "cold", args.runs, args.image, args.warmup, None, None, args.timeout
+    cold = run_series(
+        "cold",
+        args.runs,
+        Path(args.cold_manifest),
+        None,
+        None,
+        args.socket,
+        args.timeout,
     )
-    restore, _ = run_series(
+    restore = run_series(
         "restore",
         args.runs,
-        args.image,
-        args.warmup,
+        Path(args.restore_manifest),
         args.checkpoint,
         args.expected_token,
+        args.socket,
         args.timeout,
     )
 
     result = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "commit": args.commit,
         "runs_per_mode": args.runs,
-        "image": args.image,
-        "warmup_seconds": args.warmup,
         "checkpoint": args.checkpoint,
+        "image": "docker.io/library/python:3.13-alpine",
+        "warmup_seconds": 5,
         "hardware": collect_hardware(),
         "cold_seconds": cold,
         "restore_seconds": restore,

@@ -9,7 +9,7 @@ Measured **29 Dec 2026** on EC2 (`ubuntu@ec2-13-53-151-222.eu-north-1.compute.am
 | --- | --- | --- | --- |
 | S1 | Can the Rust SDK boot an image, capture it and start a second machine with memory intact? | **pass** | Identical random in-memory token `0xf9d0d1ea9c0f06a7` survived capture and fork |
 | S2 | Does the clone get a new, working network address? What happens to its hostname? | **pass** | Distinct IP (`10.64.0.3` vs `10.64.0.2`) and new hostname (`vessi-s1-fork` vs `vessi-s1-src`) |
-| S3 | Can the Vessi node and other pods reach a machine's address? | **partial pass** | Vessi node reaches `10.64.0.2:8080` directly via `virtax-net0` (`HTTP 200`). Other-pod reachability pending K8s setup |
+| S3 | Can the Vessi node and other pods reach a machine's address? | **pass** | Vessi node reaches `10.64.0.2:8080` directly via `virtax-net0` (`HTTP 200`); restored pod `10.64.0.3` reached source pod `10.64.0.2:8080/healthz` (`S3_POD_TO_POD=REACHABLE`) |
 | S4 | Can program output and exit code be read? | **pass** | `Ended::Code(0)`, `Ended::Code(7)`, and `vx machine logs` returned `VESSI_S4_STDOUT_OK` |
 | S5 | Does a stock v1.38.0 kubelet register a node with a minimal fake `vessid`? | **pass** | `vessi-node` registered `Ready` in 2s with `v1.38.0` and `vessi://0.1.0` |
 
@@ -46,9 +46,9 @@ fork check (exit 0): 0xf9d0d1ea9c0f06a7 vessi-s1-fork
 
 Conclusion: memory survived intact (`0xf9d0d1ea9c0f06a7`), the fork received a new IP (`10.64.0.3`), and virtax init updated the fork's hostname to its new machine name (`vessi-s1-fork`).
 
-### S3 — Reachability from node (other pods pending)
+### S3 — Reachability from node and other pods
 
-Command: start `python3 -m http.server 8080` machine on `vessi-spike`, then `ip route get 10.64.0.2` and `curl -sS --max-time 4 http://10.64.0.2:8080/` from EC2 host.
+Command (node -> machine): start `python3 -m http.server 8080` machine on `vessi-spike`, then `ip route get 10.64.0.2` and `curl -sS --max-time 4 http://10.64.0.2:8080/` from EC2 host.
 
 ```text
 S3_ID=mch_ebee0365dde6d3396db3 S3_IP=10.64.0.2
@@ -67,7 +67,15 @@ Removed the machine mch_ebee0365dde6d3396db3.
 Removed its disks dsk_9badeb27a68ddf4a65dd.
 ```
 
-Conclusion: the Vessi node directly routes to and reaches virtax machine IPs via `virtax-net0`. Pod-to-machine reachability from a separate Kubernetes pod will be tested after S5.
+Command (pod -> pod, run inside `tests/e2e/run_e2e.sh`, log `docs/evidence/e2e-20261230T130418Z.log`, commit `b25239a`): `crictl exec --sync` inside `vessi-demo-restore` (`10.64.0.3`) requesting `http://10.64.0.2:8080/healthz` on `vessi-demo-cold`.
+
+```text
+R7 source ip=10.64.0.2 token_len=32
+R9/R13 restore ip=10.64.0.3 token_match=yes
+S3_POD_TO_POD=REACHABLE
+```
+
+Conclusion: both the Vessi node (over `virtax-net0`) and separate Kubernetes pods on `vessi-pods` can directly reach virtax machine IPs.
 
 ### S4 — Program output and exit codes (0 and 7)
 

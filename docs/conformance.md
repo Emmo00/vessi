@@ -4,7 +4,7 @@ Checked against:
 - **CRI proto:** Kubernetes `v1.38.0` (`staging/src/k8s.io/cri-api/pkg/apis/runtime/v1/api.proto`), vendored unchanged at [proto/cri/v1/api.proto](../proto/cri/v1/api.proto) (SHA-256 `7F9B70931A4D89D0538ED52A73AFEF19052CA96E34DCDD723B30AEE09AF512CC`).
 - **KEP-5823:** <https://www.kubernetes.dev/resources/keps/5823/> (verified 27 Dec 2026: stock kubelet `v1.38.0` does **not** drive `CheckpointPod`, `RestorePod`, or `spec.restoreFrom`).
 - **virtax Rust SDK:** `virtax = "=0.1.24"` (crates.io, public API only).
-- **critest (`cri-tools` v1.38):** **pending** — not yet run against a live node (`make critest` writes `docs/evidence/critest.log`).
+- **critest (`cri-tools` v1.38.0):** **41 passed / 75 failed / 0 pending / 53 skipped** (116 of 169 specs ran in 372.2s on `vessi-ec2`; raw output at [docs/evidence/critest.log](evidence/critest.log)). **Vessi is NOT full CRI conformant** — see Section 4 for every failure category.
 
 Do **not** claim CRI conformance until the full `critest` suite passes.
 
@@ -102,8 +102,45 @@ From the proto comments in `proto/cri/v1/api.proto`:
 
 ---
 
-## 4. `critest` Results
+## 4. `critest` Results (`cri-tools` v1.38.0)
 
-Status: **pending** (requires live Linux node running `vessid` + real virtax).  
-Run with: `make critest` -> saves full output to `docs/evidence/critest.log`.
-Every failure and skip will be documented here after the live run.
+Run on `vessi-ec2` (virtax `0.1.26`, commit `b25239a287d5bcd280cf0391bf93b69d8107f08a`) via:
+
+```sh
+sudo critest --runtime-endpoint unix:///run/vessi/vessid.sock \
+  --image-endpoint unix:///run/vessi/vessid.sock \
+  --ginkgo.no-color --ginkgo.fail-fast=false 2>&1 | tee /tmp/critest.log
+```
+
+Full raw output: [docs/evidence/critest.log](evidence/critest.log) (note: `--parallel=1` triggers a Ginkgo error on `cri-tools v1.38.0` and was omitted).
+
+- **Summary:** `Ran 116 of 169 Specs in 372.202 seconds` — **`41 Passed | 75 Failed | 0 Pending | 53 Skipped`**
+- **Cleanup:** `vessid` stayed healthy throughout; `vx machine list` returned `No machines.` afterward.
+
+### Breakdown of all 75 failures
+
+| Count | Category | Explanation |
+| ---: | --- | --- |
+| 33 | Linux security context / AppArmor / Seccomp / sysctls / OOM | MicroVM boundary: Vessi does not apply host-container AppArmor, Seccomp, sysctls, `MaskedPaths`, `ReadonlyPaths`, `NoNewPrivs`, capabilities, `HostPID`/`HostIPC`, `SupplementalGroups`, `ReadOnlyRootfs`, or cgroup OOMKilled reason inside virtax VMs (note: `RunAsUser`/`RunAsUserName` are forwarded via virtax OCI spec; several bucket tests also hit virtax/spec mismatches). |
+| 9 | Out-of-scope: volumes & mounts | Deliberately rejected by design (`Container Mount Readonly` ×1, `Image Volume` ×3, `Container Mount Propagation` ×3, `adding volume and device` ×2). |
+| 7 | Image metadata / multi-tag / digest | `PullImage` returns the virtax disk ID without full OCI multi-tag/repoDigest/UID metadata (`Image Manager` ×6, `Image Identifier Consistency` ×1). |
+| 7 | Metrics & stats stubs | `ListContainerStats`, `ListMetricDescriptors`, and `ListPodSandboxMetrics` return empty lists; `ContainerStats` returns `Unimplemented`. |
+| 5 | Streaming & hostNetwork | `Exec` (×2), `Attach` (×1), `PortForward` (×1), and `portforward in host network` (×1) return `Unimplemented` or reject `hostNetwork`. |
+| 4 | Networking | `DNS config`, `set hostname`, and port mappings (×2, out-of-scope `hostPort`/mapping). |
+| 4 | Container `execSync` & log specs | `execSync` (×1), `execSync with timeout` (×1), `starting container with log` (×1), `reopening container log` (×1) — mostly test-harness interactions with virtax exec/log timing; **all R4/R5 live kubelet tests passed** (`docs/evidence/e2e-20261230T130418Z.log`). |
+| 3 | Out-of-scope: multi-container pods | Deliberately rejected by design (`Multiple Containers` ×3). |
+| 2 | Bug/gap: `PodSandbox` metadata uniqueness | `RunPodSandbox` does not yet reject duplicate `(name, namespace, uid, attempt)` metadata (sequential or concurrent). |
+| 1 | Bug/gap: `StopContainer` idempotency | `StopContainer` returns `NotFound` instead of `Ok` for an unknown container ID (`Idempotence StopContainer`). |
+
+**Total:** `33 + 9 + 7 + 7 + 5 + 4 + 4 + 3 + 2 + 1 = 75`.
+
+The **53 skipped** specs are Ginkgo feature/OS/runtime-filtered specs (e.g., Windows, runtime-handler/user-namespace/device features disabled in `Status`).
+
+---
+
+## 5. Kubelet `v1.38.0` Integration Notes (Verified Live)
+
+1. **`cgroupsPerQOS: false` + `enforceNodeAllocatable: []` required on systemd hosts:** virtax microVMs run on `worker-0`, not inside kubelet's host systemd slice. With `cgroupDriver: systemd` and the default `cgroupsPerQOS: true`, systemd auto-reaps the empty pod slice, causing `!pcm.Exists(pod)` in kubelet's `SyncPod` (`pkg/kubelet/kubelet.go:2350-2365`) to kill every running pod ~0.3–2 ms after `ContainerStarted`. Setting `cgroupsPerQOS: false` requires also setting `enforceNodeAllocatable: []` in `KubeletConfiguration`.
+2. **Deferred `RemovePodSandbox` GC:** kubelet calls `StopPodSandbox` synchronously on `kubectl delete pod` and defers `RemovePodSandbox` to periodic garbage collection (~60s+). Tight test/benchmark loops call `crictl rmp` on `NotReady` sandboxes to measure clean cycles promptly.
+3. **Built-in kubelet mounts:** kubelet always injects `/dev/termination-log`, `/etc/hosts`, `/etc/hostname`, and `/etc/resolv.conf` even on zero-volume pods. These 4 paths are allowlisted in `is_kubelet_system_mount` (not bind-mounted into the microVM); all user volumes/mounts are rejected.
+4. **Pulled `image_id` on `CreateContainer`:** kubelet passes the virtax disk ID returned by `PullImage` in `CreateContainer.config.image.image`, so Vessi resolves it back to `image_ref` via `find_image_in_state` during restore compatibility validation.
