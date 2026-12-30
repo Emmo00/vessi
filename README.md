@@ -2,7 +2,7 @@
 
 Kubernetes pods that resume warm, with their memory already loaded, built on [virtax](https://github.com/boxd-sh/virtax).
 
-> **Status:** Live end-to-end tests **R1–R14** and **S1–S5** (including pod-to-pod networking) passed on EC2 (`virtax 0.1.26`, stock Kubernetes `v1.38.0`, commit `b25239a`). **R16** benchmark measured (20 runs each, token verified on all 20 restores). `critest v1.38.0` run recorded honestly below (**not** full CRI conformant). Demo video pending.
+> **Status:** **3 consecutive clean live E2E runs (R1–R14 + S3 pod-to-pod)** passed on EC2 (`virtax 0.1.26`, stock Kubernetes `v1.38.0`, commit `1f1db11`). **R16** benchmark measured on `b25239a` (20 runs each, token verified on all 20 restores). `critest v1.38.0` run recorded on `b25239a` (**not** full CRI conformant; `StopContainer` idempotency and `PodSandbox` metadata uniqueness were subsequently fixed in `1f1db11`). Demo video script ready at [docs/demo-script.md](docs/demo-script.md); recording pending.
 
 ## Measured Results (R16)
 
@@ -58,7 +58,8 @@ Prerequisites: Linux host with `/dev/kvm`, `virtax 0.1.26` single-node cluster (
 
 - [Spikes S1–S5](docs/spikes.md) (all 5 **pass**, including `S3_POD_TO_POD=REACHABLE`)
 - [Conformance & `critest` breakdown](docs/conformance.md) (`41 Passed | 75 Failed | 0 Pending | 53 Skipped` on `critest v1.38.0`)
-- [Live E2E log (R1–R14 + S3)](docs/evidence/e2e-20261230T130418Z.log)
+- [Live E2E logs — 3 consecutive passes on `1f1db11`](docs/evidence/e2e-20261230T174415Z.log): [run 1](docs/evidence/e2e-20261230T174415Z.log), [run 2](docs/evidence/e2e-20261230T175027Z.log), [run 3](docs/evidence/e2e-20261230T175639Z.log) (plus earlier `b25239a` [log](docs/evidence/e2e-20261230T130418Z.log))
+- [Demo video script (2:30)](docs/demo-script.md)
 - [R16 benchmark JSON](docs/evidence/r16_benchmark.json)
 - [`critest v1.38.0` raw log](docs/evidence/critest.log)
 
@@ -66,5 +67,5 @@ Prerequisites: Linux host with `/dev/kvm`, `virtax 0.1.26` single-node cluster (
 
 - **Out of scope by design (explicitly rejected):** multi-container/init pods, user volumes (including service account tokens), `hostNetwork`, host ports, live pod migration, cross-node restore, `Pod.spec.restoreFrom`, streaming `Exec`/`Attach`/`PortForward`, and edits to virtax or Kubernetes source.
 - **Clone safety:** restored pods inherit the parent microVM's memory verbatim — including in-memory secrets/tokens, PRNG state, and any open network connections at capture time. Only snapshot workloads before they open client connections or generate per-instance cryptographic material (or re-seed/re-authenticate on resume).
-- **Not full CRI conformant:** `critest v1.38.0` passed 41/116 executed specs; known real gaps include `PodSandbox` metadata uniqueness (2 specs), `StopContainer` returning `NotFound` for unknown IDs (1 spec), incomplete OCI image metadata/multi-tag tracking (7 specs), and unimplemented Linux security context/AppArmor/Seccomp/sysctl/OOM semantics (33 specs). See [docs/conformance.md](docs/conformance.md).
+- **Not full CRI conformant:** `critest v1.38.0` (on `b25239a`) passed 41/116 executed specs; known gaps include incomplete OCI image metadata/multi-tag tracking (7 specs), unimplemented Linux security context/AppArmor/Seccomp/sysctl/OOM semantics (33 specs), and out-of-scope volumes/mounts/multi-container/streaming. (`PodSandbox` metadata uniqueness and `StopContainer` idempotency on unknown IDs were subsequently fixed in `1f1db11` with contract tests; `critest` has not yet been re-run on `1f1db11`.) See [docs/conformance.md](docs/conformance.md).
 - **Prior art:** Vessi is not the first microVM Kubernetes CRI runtime (see e.g. a3s-box, Pullrun). Its contribution is wiring Kubernetes CRI `CheckpointPod`/`RestorePod` and warm annotation-based memory restore directly onto virtax points.

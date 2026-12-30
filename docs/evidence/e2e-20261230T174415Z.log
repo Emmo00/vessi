@@ -1,0 +1,86 @@
+=== Vessi E2E run 20261230T174415Z ===
+commit: 1f1db11bbecf135f43b7c09229bb11c6586029c4
+node: vessi-node
+Linux ip-172-31-13-148 7.0.0-1021-aws #22-Ubuntu SMP PREEMPT Wed Dec  2 13:39:49 UTC 2026 x86_64 GNU/Linux
+--- R1: node joins and stays Ready ---
+NAME         STATUS   ROLES    AGE   VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME
+vessi-node   Ready    <none>   17h   v1.38.0   172.31.13.148   <none>        Ubuntu 26.04.1 LTS   7.0.0-1021-aws (amd64)   vessi://0.1.0
+Ready=True lastTransitionTime=2026-12-30T12:45:09Z
+--- R2/R3: 1 labelled machine while running; 20 delete cycles leave 0 machines & 0 container disks ---
+R2 running machines=1
+time="2026-12-30T17:44:27Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:44:40Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:44:53Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:45:06Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:45:20Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:45:33Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:45:46Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:45:59Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:46:12Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:46:25Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:46:38Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:46:52Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:47:05Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:47:18Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:47:31Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:47:45Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:47:58Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:48:24Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:48:37Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R3 after 20 cycles: machines=0 container_disks=0
+R2_R3=PASS
+--- R4: kubectl logs and exec probe (pass & fail) ---
+pod/e2e-r4-ok condition met
+R4 failing probe Ready=False
+time="2026-12-30T17:49:08Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:49:08Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R4=PASS
+--- R5: exit codes 0 and 7 reported in pod status ---
+R5 expected=0 actual=0
+time="2026-12-30T17:49:14Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R5 expected=7 actual=7
+time="2026-12-30T17:49:20Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R5=PASS
+--- R6: kill -9 vessid mid-run; no duplicate/orphan machines ---
+R6 killing vessid pid=133111 machines_before=1
+R6 new_pid=136452 phase=Running machines_after=1
+time="2026-12-30T17:49:37Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R6=PASS
+--- R7/R8/R9/R10/R11/R12/R13 & S3 pod-to-pod ---
+pod/vessi-demo-cold condition met
+R7 source ip=10.64.0.2 token_len=32
+time="2026-12-30T17:49:44Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+I1230 17:49:44.578772  136621 remote_runtime.go:468] "StreamPodSandboxes not implemented, falling back to ListPodSandbox" filter=""
+R8=PASS
+checkpointed sandbox sbx-e6c9c3ea9c0b4535a4abb3683b2832b1 to /var/lib/vessi/checkpoints/warm-demo
+R7=PASS
+pod/vessi-demo-restore condition met
+R9/R13 restore ip=10.64.0.3 token_match=yes
+time="2026-12-30T17:49:46Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+I1230 17:49:46.846903  136763 remote_runtime.go:630] "StreamContainers not implemented, falling back to ListContainers" filter="state:{state:CONTAINER_RUNNING}"
+time="2026-12-30T17:49:46Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+S3_POD_TO_POD=REACHABLE
+R9=PASS
+R13=PASS
+R12 phase=Pending machines_before=2 machines_after=2
+R12=PASS
+R11=PASS
+restored sandbox: sbx-6ab5237ab578431abd247bb786c888d4
+  container app -> ctr-d0134bdc18074aa781e3b86cbd32b653 (CREATED)
+time="2026-12-30T17:49:53Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R10 pre-start state=CONTAINER_CREATED machines=2
+time="2026-12-30T17:49:53Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:49:55Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R10=PASS
+time="2026-12-30T17:50:06Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:50:06Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+--- R14: multi-container, user volume, hostNetwork rejected clearly ---
+R14 e2e-r14-multi: phase=Pending event=Error: multi-container pods are out of scope for vessi (sandbox already has a container)
+R14 e2e-r14-vol: phase=Pending event=Error: volumes and mounts are out of scope for vessi (found mount '/data')
+R14 e2e-r14-hostnet: phase=Pending event=Failed to create pod sandbox: rpc error: code = InvalidArgument desc = host network mode is out of scope for vessi
+time="2026-12-30T17:50:27Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+time="2026-12-30T17:50:27Z" level=warning msg="Config \"/etc/crictl.yaml\" does not exist, trying next: \"/usr/local/bin/crictl.yaml\""
+R14=PASS
+=== Final cluster check ===
+machines=0 container_disks=0
+=== E2E ALL PASSED; log=docs/evidence/e2e-20261230T174415Z.log ===
