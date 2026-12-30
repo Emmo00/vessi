@@ -44,30 +44,131 @@ Raw data & hardware details: [docs/evidence/r16_benchmark.json](docs/evidence/r1
 
 **The goal:** make restoring a pre-initialized workload a practical alternative to repeatedly starting applications from scratch, using Kubernetes and microVM snapshots.
 
-## Reproducing
+## Quick start (copy-pasteable)
 
-Prerequisites: Linux host with `/dev/kvm`, `virtax 0.1.26` single-node cluster (`ctl-0`, `ingress-0`, `worker-0`, **no Docker**), Rust `1.101.0` (WSL/Linux), stock Kubernetes `v1.38.0` binaries (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`, `kubelet`, `kubectl`, `etcd`, `crictl`/`critest v1.38.0`).
+### Prerequisites
 
-1. Build and run unit/contract tests locally:
-   ```sh
-   make check   # rustfmt --check, clippy -D warnings, 20 unit/contract tests
-   make build   # build vessid and vessictl
-   ```
-2. Configure `vessi-kubelet` on the worker node with `KubeletConfiguration`:
-   ```yaml
-   cgroupDriver: systemd
-   containerRuntimeEndpoint: unix:///run/vessi/vessid.sock
-   cgroupsPerQOS: false          # required: virtax VMs run outside host systemd pod slices
-   enforceNodeAllocatable: []    # required when cgroupsPerQOS is false
-   ```
-   Taint the node `vessi.dev/runtime=true:NoSchedule`, label `vessi.dev/runtime=true`, and create `RuntimeClass` `vessi` (`handler: vessi`).
-3. Start `vessid` with `VIRTAX_API` and `VIRTAX_API_KEY` set (never commit keys).
-4. Run the live suite, benchmark, and `critest`:
-   ```sh
-   VIRTAX_API=<addr> VIRTAX_API_KEY=<key> KUBECONFIG=~/.kube/config bash tests/e2e/run_e2e.sh
-   python3 tests/e2e/bench_r16.py --runs 20 --checkpoint warm-demo --expected-token "$(cat /tmp/vessi-warm-token.txt)"
-   sudo critest --runtime-endpoint unix:///run/vessi/vessid.sock --image-endpoint unix:///run/vessi/vessid.sock
-   ```
+- **Build machine:** Linux or WSL with **Rust `1.101.0`** (`protoc` is vendored via `protoc-bin-vendored`).
+- **Worker / test node:** Linux x86-64 with `/dev/kvm`, running:
+  - A **[Virtax](https://docs.virtax.dev)** `0.1.26` cluster (e.g. single-node `ctl-0`, `ingress-0`, `worker-0`) and the `vx` CLI. Follow the official Virtax installation docs at <https://docs.virtax.dev> to install the cluster and get your `VIRTAX_API` address and `VIRTAX_API_KEY`.
+  - **Do not install Docker** on the Virtax host — Docker sets iptables `FORWARD` policy to `DROP`, which breaks Virtax microVM egress.
+  - Stock **Kubernetes `v1.38.0`** binaries (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`, `kubelet`, `kubectl`), `etcd`, and `cri-tools v1.38.0` (`crictl`, `critest`).
+
+### 1. Clone, test, build, and install
+
+```sh
+git clone https://github.com/Emmo00/vessi.git
+cd vessi
+
+make check   # rustfmt --check, clippy -D warnings, 20 unit/contract tests
+make build   # builds target/debug/vessid and target/debug/vessictl
+
+# Install both binaries onto the worker node's PATH:
+sudo install -m 755 target/debug/vessid /usr/local/bin/vessid
+sudo install -m 755 target/debug/vessictl /usr/local/bin/vessictl
+```
+
+### 2. Start `vessid`
+
+Run on the Kubernetes worker node (replace `<virtax-api-ip>` and `<api-key>` with your Virtax credentials; never commit API keys):
+
+```sh
+sudo env VIRTAX_API=<virtax-api-ip> VIRTAX_API_KEY=<api-key> \
+  vessid \
+  --socket /run/vessi/vessid.sock \
+  --state-dir /var/lib/vessi \
+  --node-name vessi-node \
+  --network vessi-pods
+```
+
+*(To try CRI and kubelet registration without a Virtax cluster, add `--fake` to use the in-memory fake backend instead of setting `VIRTAX_API` / `VIRTAX_API_KEY`.)*
+
+### 3. Configure stock `kubelet` v1.38.0 & create `RuntimeClass`
+
+Include these required fields in your `kubelet-config.yaml` (because Virtax microVMs run outside host systemd pod slices, `cgroupsPerQOS: false` and `enforceNodeAllocatable: []` are required on systemd hosts — otherwise kubelet kills running pods right after `ContainerStarted`):
+
+```yaml
+apiVersion: kubelet.config.k8s.io/v1beta1
+kind: KubeletConfiguration
+cgroupDriver: systemd
+containerRuntimeEndpoint: unix:///run/vessi/vessid.sock
+cgroupsPerQOS: false
+enforceNodeAllocatable: []
+```
+
+Start `kubelet` with the matching taint and label:
+
+```sh
+sudo kubelet \
+  --hostname-override=vessi-node \
+  --node-ip=<node-ip> \
+  --root-dir=/var/lib/vessi-kubelet \
+  --kubeconfig=/etc/vessi-k8s/kubelet.kubeconfig \
+  --config=/etc/vessi-k8s/kubelet-config.yaml \
+  --register-with-taints=vessi.dev/runtime=true:NoSchedule \
+  --node-labels=vessi.dev/runtime=true
+```
+
+Register the `vessi` `RuntimeClass` and verify the node is `Ready`:
+
+```sh
+kubectl apply -f - <<'EOF'
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: vessi
+handler: vessi
+EOF
+
+kubectl get node vessi-node -o wide
+# Expect: STATUS=Ready  VERSION=v1.38.0  CONTAINER-RUNTIME=vessi://0.1.0
+```
+
+### 4. Use Vessi: cold pod → checkpoint → warm restore
+
+```sh
+# 1. Start a cold pod (5 s synthetic warmup populates an in-memory table + random token)
+kubectl apply -f demo/manifests/cold-pod.yaml
+kubectl wait --for=condition=Ready pod/vessi-demo-cold --timeout=60s
+IP1=$(kubectl get pod vessi-demo-cold -o jsonpath='{.status.podIP}')
+curl -sS "http://${IP1}:8080/state"
+
+# 2. Checkpoint the running pod without stopping it (via CRI CheckpointPod)
+SBX=$(sudo crictl --runtime-endpoint unix:///run/vessi/vessid.sock pods --name vessi-demo-cold -q)
+sudo mkdir -p /var/lib/vessi/checkpoints/warm-demo
+sudo vessictl checkpoint "$SBX" --output /var/lib/vessi/checkpoints/warm-demo --timeout 60
+sudo vessictl inspect /var/lib/vessi/checkpoints/warm-demo | head -n 20
+curl -sS "http://${IP1}:8080/healthz"   # prints "ok"
+
+# 3. Restore a second pod warm using the pod annotation (same token, new IP & microVM)
+kubectl apply -f demo/manifests/restore-pod.yaml
+kubectl wait --for=condition=Ready pod/vessi-demo-restore --timeout=30s
+IP2=$(kubectl get pod vessi-demo-restore -o jsonpath='{.status.podIP}')
+curl -sS "http://${IP2}:8080/state"
+
+# 4. Clean up both pods
+kubectl delete pod vessi-demo-restore vessi-demo-cold --wait=true
+```
+
+### 5. Run the automated E2E suite, benchmark, and `critest`
+
+```sh
+# Full live E2E suite (R1–R14 + S3 pod-to-pod)
+VIRTAX_API=<virtax-api-ip> VIRTAX_API_KEY=<api-key> KUBECONFIG=~/.kube/config \
+  bash tests/e2e/run_e2e.sh
+
+# R16 cold vs restore benchmark (20 runs each; requires warm-demo from run_e2e.sh or step 4)
+python3 tests/e2e/bench_r16.py \
+  --runs 20 \
+  --checkpoint warm-demo \
+  --expected-token "$(cat /tmp/vessi-warm-token.txt)"
+
+# CRI validation suite (do not pass --parallel=1 on cri-tools v1.38.0)
+sudo critest \
+  --runtime-endpoint unix:///run/vessi/vessid.sock \
+  --image-endpoint unix:///run/vessi/vessid.sock \
+  --ginkgo.no-color --ginkgo.fail-fast=false | tee docs/evidence/critest.log
+```
 
 ## Evidence & Documentation
 
