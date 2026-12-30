@@ -176,7 +176,15 @@ impl VessiService {
                 match item {
                     Ok(info) if info.phase == MachinePhase::Stopped => {
                         let now_ns = Utc::now().timestamp_nanos_opt().unwrap_or_default();
-                        let exit_code = info.ended.as_ref().map(ended_to_exit_code).unwrap_or(0);
+                        let ended = match info.ended {
+                            Some(e) => Some(e),
+                            None => backend
+                                .get_machine(&mid_watch)
+                                .await
+                                .ok()
+                                .and_then(|m| m.ended),
+                        };
+                        let exit_code = ended.as_ref().map(ended_to_exit_code).unwrap_or(0);
                         let mut state = state_arc.lock().await;
                         if let Some(ctr) = state.containers.get_mut(&cid_watch) {
                             ctr.phase = ContainerPhase::Exited;
