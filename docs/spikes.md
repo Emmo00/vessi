@@ -11,7 +11,7 @@ Measured **29 Dec 2026** on EC2 (`ubuntu@ec2-13-53-151-222.eu-north-1.compute.am
 | S2 | Does the clone get a new, working network address? What happens to its hostname? | **pass** | Distinct IP (`10.64.0.3` vs `10.64.0.2`) and new hostname (`vessi-s1-fork` vs `vessi-s1-src`) |
 | S3 | Can the Vessi node and other pods reach a machine's address? | **partial pass** | Vessi node reaches `10.64.0.2:8080` directly via `virtax-net0` (`HTTP 200`). Other-pod reachability pending K8s setup |
 | S4 | Can program output and exit code be read? | **pass** | `Ended::Code(0)`, `Ended::Code(7)`, and `vx machine logs` returned `VESSI_S4_STDOUT_OK` |
-| S5 | Does a stock v1.38.0 kubelet register a node with a minimal fake `vessid`? | pending | awaiting Kubernetes `v1.38.0` control plane + worker setup |
+| S5 | Does a stock v1.38.0 kubelet register a node with a minimal fake `vessid`? | **pass** | `vessi-node` registered `Ready` in 2s with `v1.38.0` and `vessi://0.1.0` |
 
 ## Commands and raw output
 
@@ -90,6 +90,17 @@ No points.
 
 ### S5 — Stock v1.38.0 kubelet registers node with minimal `vessid`
 
+Control plane: stock Kubernetes `v1.38.0` binaries (`kube-apiserver`, `kube-controller-manager`, `kube-scheduler`, `kubectl`) + `etcd 3.5.16` + `cri-tools v1.38.0` (`crictl`, `critest`) running on `vessi-ec2` without Docker.
+Worker runtime: `vessid --fake --socket /run/vessi/vessid.sock --state-dir /var/lib/vessi-s5 --node-name vessi-node --network vessi-pods` with stock `v1.38.0` `kubelet`.
+
 ```text
-Pending: set up Kubernetes v1.38.0 control plane + separate tainted Vessi worker node.
+Client Version: v1.38.0
+Server Version: v1.38.0
+NODE_READY_OK after 2s
+NAME         STATUS   ROLES    AGE   VERSION   INTERNAL-IP     EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME
+vessi-node   Ready    <none>   1s    v1.38.0   172.31.13.148   <none>        Ubuntu 26.04.1 LTS   7.0.0-1021-aws (amd64)   vessi://0.1.0
+Taints:      vessi.dev/runtime=true:NoSchedule
+  Ready            True    Wed, 30 Dec 2026 00:02:01 +0000   KubeletReady   kubelet is posting ready status
+  Container Runtime Version:  vessi://0.1.0
+  Normal  NodeReady  1s    kubelet  Node vessi-node status is now: NodeReady
 ```
