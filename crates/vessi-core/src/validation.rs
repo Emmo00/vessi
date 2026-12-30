@@ -64,6 +64,16 @@ pub fn validate_sandbox_config(config: &PodSandboxConfig) -> Result<(), Validati
     Ok(())
 }
 
+/// Returns `true` only for kubelet's own built-in runtime mounts that stock
+/// kubelet v1.38.0 injects even on zero-volume pods. These are NOT bind-mounted
+/// into virtax microVMs (virtax manages its own `/etc/resolv.conf` and `/etc/hostname`).
+pub fn is_kubelet_system_mount(container_path: &str) -> bool {
+    matches!(
+        container_path,
+        "/dev/termination-log" | "/etc/hosts" | "/etc/hostname" | "/etc/resolv.conf"
+    )
+}
+
 pub fn validate_container_config(
     config: &ContainerConfig,
     existing_containers: usize,
@@ -81,7 +91,11 @@ pub fn validate_container_config(
     if config.image.as_ref().is_none_or(|i| i.image.is_empty()) {
         return Err(ValidationError::MissingField("container.image.image"));
     }
-    if let Some(m) = config.mounts.first() {
+    if let Some(m) = config
+        .mounts
+        .iter()
+        .find(|m| !is_kubelet_system_mount(&m.container_path))
+    {
         return Err(ValidationError::MountUnsupported(m.container_path.clone()));
     }
     Ok(())
@@ -189,6 +203,32 @@ mod tests {
             Err(ValidationError::MountUnsupported(
                 "/var/run/secrets".to_string()
             ))
+        );
+    }
+
+    #[test]
+    fn r14_allows_kubelet_system_mounts_but_rejects_user_mounts() {
+        let mut c = minimal_container();
+        for sys_path in [
+            "/dev/termination-log",
+            "/etc/hosts",
+            "/etc/hostname",
+            "/etc/resolv.conf",
+        ] {
+            c.mounts.push(Mount {
+                container_path: sys_path.to_string(),
+                ..Default::default()
+            });
+        }
+        assert!(validate_container_config(&c, 0).is_ok());
+
+        c.mounts.push(Mount {
+            container_path: "/data".to_string(),
+            ..Default::default()
+        });
+        assert_eq!(
+            validate_container_config(&c, 0),
+            Err(ValidationError::MountUnsupported("/data".to_string()))
         );
     }
 }

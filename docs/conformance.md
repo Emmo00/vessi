@@ -23,7 +23,7 @@ Do **not** claim CRI conformance until the full `critest` suite passes.
 | `PodSandboxStatus` | 48 | implemented | Reports `network.ip` once machine starts | `test_r2_r3_*`, `test_r12_r13_*` |
 | `ListPodSandbox` | 50 | implemented | Supports `id`, `state`, and `label_selector` filters | `test_r11_*`, `test_r12_*` |
 | `StreamPodSandboxes` | 63 | unimplemented | Returns `Unimplemented` | — |
-| `CreateContainer` | 66 | implemented | Single-container only; rejects mounts; handles annotation restore | `test_r2_r3_*`, `test_r12_r13_*`, `test_r14_*` |
+| `CreateContainer` | 66 | implemented | Single-container only; rejects user mounts (allows kubelet's 4 built-in paths `/dev/termination-log`, `/etc/hosts`, `/etc/hostname`, `/etc/resolv.conf`, which are not bind-mounted into the virtax microVM); handles annotation restore | `test_r2_r3_*`, `test_r12_r13_*`, `test_r14_*` |
 | `StartContainer` | 68 | implemented | Launches from OCI disk or point; spawns log pump + exit watcher | `test_r2_r3_*`, `test_r4_r5_*`, `test_r10_*` |
 | `StopContainer` | 74 | implemented | Idempotent; forces stop when `timeout <= 0` | `test_r2_r3_*`, `test_r15_*` |
 | `RemoveContainer` | 79 | implemented | Idempotent; removes machine + boot disk (`RemoveDisks::All`) | `test_r2_r3_*`, `test_r15_*` |
