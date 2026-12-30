@@ -1125,6 +1125,12 @@ impl RuntimeService for VessiService {
             .containers
             .get(&cid)
             .ok_or_else(|| Status::not_found(format!("container '{cid}' not found")))?;
+        let log_dir = state
+            .sandboxes
+            .get(&c.sandbox_id)
+            .map(|s| s.log_directory.as_str())
+            .unwrap_or_default();
+        let full_log_path = resolve_log_path(log_dir, &c.log_path);
 
         Ok(Response::new(ContainerStatusResponse {
             status: Some(ContainerStatus {
@@ -1148,7 +1154,7 @@ impl RuntimeService for VessiService {
                 labels: c.labels.clone().into_iter().collect(),
                 annotations: c.annotations.clone().into_iter().collect(),
                 mounts: vec![],
-                log_path: c.log_path.clone(),
+                log_path: full_log_path.display().to_string(),
                 resources: None,
                 image_id: c.base_disk_id.clone().unwrap_or_default(),
                 user: None,
