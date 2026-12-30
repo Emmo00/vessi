@@ -550,7 +550,7 @@ async fn test_r15_idempotency_repeated_calls() {
     .await
     .expect("start_container");
 
-    // Repeated StopContainer succeeds.
+    // Repeated StopContainer succeeds, including on an unknown container ID.
     for _ in 0..2 {
         svc.stop_container(Request::new(StopContainerRequest {
             container_id: ctr_id.clone(),
@@ -559,6 +559,24 @@ async fn test_r15_idempotency_repeated_calls() {
         .await
         .expect("stop_container");
     }
+    svc.stop_container(Request::new(StopContainerRequest {
+        container_id: "ctr-does-not-exist".to_string(),
+        timeout: 0,
+    }))
+    .await
+    .expect("stop unknown container must be idempotent");
+
+    // Duplicate PodSandbox metadata is rejected while sandbox exists.
+    assert_eq!(
+        svc.run_pod_sandbox(Request::new(RunPodSandboxRequest {
+            config: Some(sbx_config("idem", "")),
+            runtime_handler: "vessi".to_string(),
+        }))
+        .await
+        .expect_err("duplicate sandbox metadata must fail")
+        .code(),
+        tonic::Code::AlreadyExists
+    );
 
     // Repeated RemoveContainer succeeds.
     for _ in 0..2 {

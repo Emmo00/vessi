@@ -564,9 +564,16 @@ async fn test_r12_r13_annotation_restore_distinct_identity_and_no_cold_boot() {
         .next()
         .expect("pulled image id")
         .clone();
+    let mut disk_sbx = annotated_sbx.clone();
+    disk_sbx.metadata = Some(PodSandboxMetadata {
+        name: "warm-pod-disk".to_string(),
+        namespace: "default".to_string(),
+        uid: "uid-warm-pod-disk".to_string(),
+        attempt: 0,
+    });
     let sbx_disk = svc
         .run_pod_sandbox(Request::new(RunPodSandboxRequest {
-            config: Some(annotated_sbx.clone()),
+            config: Some(disk_sbx),
             runtime_handler: "vessi".to_string(),
         }))
         .await
@@ -590,9 +597,16 @@ async fn test_r12_r13_annotation_restore_distinct_identity_and_no_cold_boot() {
     .expect("cleanup disk_id ctr");
 
     // Mismatched container config on annotated pod fails cleanly — NO cold boot.
+    let mut bad_sbx = annotated_sbx;
+    bad_sbx.metadata = Some(PodSandboxMetadata {
+        name: "warm-pod-bad".to_string(),
+        namespace: "default".to_string(),
+        uid: "uid-warm-pod-bad".to_string(),
+        attempt: 0,
+    });
     let sbx3 = svc
         .run_pod_sandbox(Request::new(RunPodSandboxRequest {
-            config: Some(annotated_sbx),
+            config: Some(bad_sbx),
             runtime_handler: "vessi".to_string(),
         }))
         .await

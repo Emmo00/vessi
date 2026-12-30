@@ -574,6 +574,17 @@ impl RuntimeService for VessiService {
         };
 
         let mut state = self.state.lock().await;
+        if state.sandboxes.values().any(|s| {
+            s.name == record.name
+                && s.namespace == record.namespace
+                && s.uid == record.uid
+                && s.attempt == record.attempt
+        }) {
+            return Err(Status::already_exists(format!(
+                "pod sandbox '{}/{}' (uid={}, attempt={}) already exists",
+                record.namespace, record.name, record.uid, record.attempt
+            )));
+        }
         state.sandboxes.insert(id.clone(), record);
         self.persist_locked(&state)?;
 
@@ -1022,9 +1033,10 @@ impl RuntimeService for VessiService {
 
         let machine_id = {
             let state = self.state.lock().await;
-            let ctr = state.containers.get(&container_id).ok_or_else(|| {
-                Status::not_found(format!("container '{container_id}' not found"))
-            })?;
+            let Some(ctr) = state.containers.get(&container_id) else {
+                // Idempotent: stopping an unknown container succeeds.
+                return Ok(Response::new(StopContainerResponse {}));
+            };
             if ctr.phase == ContainerPhase::Exited {
                 return Ok(Response::new(StopContainerResponse {}));
             }
