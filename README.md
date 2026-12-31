@@ -4,7 +4,9 @@
 
 Instead of booting every pod from scratch, Vessi runs single-container Kubernetes pods inside [Virtax](https://github.com/boxd-sh/virtax) microVMs. It can checkpoint a running pod and use that snapshot to launch a new pod with its previous in-memory state intact.
 
-> **Status:** **3 consecutive clean live E2E runs (R1–R14 + S3 pod-to-pod)** passed on EC2 (`virtax 0.1.26`, stock Kubernetes `v1.38.0`, commit `1f1db11`). **R16** benchmark measured on `b25239a` (20 runs each, token verified on all 20 restores). `critest v1.38.0` run recorded on `b25239a` (**not** full CRI conformant; `StopContainer` idempotency and `PodSandbox` metadata uniqueness were subsequently fixed in `1f1db11`). Demo video script ready at [docs/demo-script.md](docs/demo-script.md); recording pending.
+**Demo video:** https://youtu.be/9qxbhKxVQBU
+
+> **Status:** **3 consecutive clean live E2E runs (R1–R14 + S3 pod-to-pod)** passed on EC2 (`virtax 0.1.26`, stock Kubernetes `v1.38.0`, commit `1f1db11`). **R16** benchmark measured on `b25239a` (20 runs each, token verified on all 20 restores). `critest v1.38.0` run recorded on `b25239a` (**not** full CRI conformant; `StopContainer` idempotency and `PodSandbox` metadata uniqueness were subsequently fixed in `1f1db11`). Demo video recorded at <https://youtu.be/9qxbhKxVQBU>.
 
 ## How it works
 
@@ -175,6 +177,6 @@ sudo critest \
 - [Spikes S1–S5](docs/spikes.md) (all 5 **pass**, including `S3_POD_TO_POD=REACHABLE`)
 - [Conformance & `critest` breakdown](docs/conformance.md) (`41 Passed | 75 Failed | 0 Pending | 53 Skipped` on `critest v1.38.0`)
 - [Live E2E logs — 3 consecutive passes on `1f1db11`](docs/evidence/e2e-20261230T174415Z.log): [run 1](docs/evidence/e2e-20261230T174415Z.log), [run 2](docs/evidence/e2e-20261230T175027Z.log), [run 3](docs/evidence/e2e-20261230T175639Z.log) (plus earlier `b25239a` [log](docs/evidence/e2e-20261230T130418Z.log))
-- [Demo video script (2:30)](docs/demo-script.md)
+- [Demo video](https://youtu.be/9qxbhKxVQBU) & [recording script (2:30)](docs/demo-script.md)
 - [R16 benchmark JSON](docs/evidence/r16_benchmark.json)
 - [`critest v1.38.0` raw log](docs/evidence/critest.log)

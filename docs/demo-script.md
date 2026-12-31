@@ -1,181 +1,233 @@
-# Vessi Demo Video Script (Target: 2:30, Hard Limit: 3:00)
-
-Record at **1080p** with a large monospace font (**16–18 pt**) using a **top/bottom split screen** — both panes are SSH sessions into the **EC2 node** (`vessi-ec2`).
+# Vessi Demo Video Script
+**Target duration:** 2:30  
+**Hard limit:** 3:00  
+**Recording:** 1080p, top/bottom split screen, large monospace font (16–18 pt). Both panes should show SSH sessions into the EC2 node (`vessi-ec2`).
 
 ---
 
-## Terminal & System Setup (Before Recording)
+## 1. Terminal Setup (Before Recording)
 
-All demo commands run **on the EC2 server (`vessi-ec2`)**, not directly on Windows. Open two SSH sessions from your local machine (WSL Ubuntu is easiest because `~/.ssh/vessi-tests.pem` and the `vessi-ec2` alias are already configured there).
+All demo commands run on the EC2 server, not directly on Windows. Open two SSH sessions from WSL Ubuntu.
 
-### Terminal 1 — Top pane (EC2: Kubernetes & Vessi CLI)
-*Use this pane for `kubectl`, `curl`, `crictl`, and `vessictl`.*
+### Terminal 1 — Top pane (Kubernetes & Vessi CLI)
 
 ```sh
-# From your local WSL terminal:
+# From local WSL terminal
 ssh vessi-ec2
 
-# Once logged into EC2 (ip-172-31-13-148):
+# Once logged into EC2
 cd ~/vessi-run
 export PATH="/home/ubuntu/.local/bin:/usr/local/bin:$PATH"
 export KUBECONFIG="$HOME/.kube/config"
 ```
-What this does: connects to EC2, moves into the folder containing `demo/manifests/`, and puts `kubectl`, `crictl`, and `vessictl` on `PATH` with the right kubeconfig.
 
-### Terminal 2 — Bottom pane (EC2: Virtax watcher)
-*Use this pane for `vx` commands so judges see Virtax microVMs and points appear in real time.*
+### Terminal 2 — Bottom pane (Virtax watcher)
 
 ```sh
-# From a second local WSL terminal:
+# From a second local WSL terminal
 ssh vessi-ec2
 
-# Once logged into EC2 (ip-172-31-13-148):
+# Once logged into EC2
 export PATH="/home/ubuntu/.local/bin:/usr/local/bin:$PATH"
 export VIRTAX_API=172.31.13.148
 export VIRTAX_API_KEY="$(cat ~/.virtax-api-key)"
 ```
-What this does: connects to EC2 and loads the Virtax API endpoint and key into memory for `vx` without ever printing the key on screen.
 
-> If you are connecting from PowerShell instead of WSL, use `ssh -i "vessi\vessi-tests.pem" ubuntu@ec2-13-53-151-222.eu-north-1.compute.amazonaws.com` (make sure the `.pem` file permissions are accepted by OpenSSH, or just use WSL).
+The API key is loaded into memory and never printed on screen.
 
 ---
 
-## Pre-Record Reset (Off-Camera)
+## 2. Pre-Record Reset (Off-Camera)
 
-**Where to run:** **Terminal 1 (EC2)**  
-**What this block does:** deletes any leftover demo pods, clears stopped pod sandboxes, removes the old `/var/lib/vessi/checkpoints/warm-demo` directory so checkpoint capture runs fresh on camera, and verifies there are no lingering Virtax machines.
+**Terminal 1 — Remove old demo pods and checkpoints**
 
 ```sh
-kubectl delete pod vessi-demo-cold vessi-demo-restore e2e-r12-bad --ignore-not-found --wait=true
-for sbx in $(sudo crictl --runtime-endpoint unix:///run/vessi/vessid.sock pods --state NotReady -q 2>/dev/null || true); do
-  sudo crictl --runtime-endpoint unix:///run/vessi/vessid.sock rmp "$sbx" >/dev/null || true
+kubectl delete pod vessi-demo-cold vessi-demo-restore e2e-r12-bad \
+  --ignore-not-found --wait=true
+
+for sbx in $(sudo crictl \
+  --runtime-endpoint unix:///run/vessi/vessid.sock \
+  pods --state NotReady -q 2>/dev/null || true); do
+  sudo crictl --runtime-endpoint \
+    unix:///run/vessi/vessid.sock rmp "$sbx" >/dev/null || true
 done
+
 sudo rm -rf /var/lib/vessi/checkpoints/warm-demo
 ```
 
-**Where to run:** **Terminal 2 (EC2)**  
-**What this block does:** removes any old Virtax points so `vx point list` starts empty before recording, then confirms zero running machines.
+**Terminal 2 — Remove old Virtax points**
 
 ```sh
-for p in $(vx point list --json | python3 -c 'import json,sys; d=json.load(sys.stdin); items=d if isinstance(d,list) else d.get("points",d.get("items",[])); print("\n".join(x["id"] for x in items))'); do
+for p in $(vx point list --json | python3 -c \
+  'import json,sys; d=json.load(sys.stdin); items=d if isinstance(d,list) else d.get("points",d.get("items",[])); print("\n".join(x["id"] for x in items))'); do
   vx point remove "$p" >/dev/null || true
 done
+
 vx machine list
 vx point list
 ```
-Expected: `No machines.` and `No points.`.
+
+**Expected:** `No machines.` and `No points.`
+
+Confirm the demo image is available and both SSH sessions work before recording.
 
 ---
 
-## `0:00–0:20` — Scene 1: What Vessi Is & Cluster Setup
+## 3. Demo
 
-**Where to run:** **Terminal 1 (EC2)**  
-**What this block does:** shows the stock Kubernetes `v1.38.0` node registered with Vessi (`vessi://0.1.0`).
+### 0:00–0:15 — The Hook
+
+**On-screen:** Show the restored pod's state beside the original pod's state. Highlight the identical token and different IP addresses. This can be a short pre-recorded result card.
+
+**Voiceover:**
+
+"What if a Kubernetes pod could start with its application already initialized? Instead of repeating the entire startup process, Vessi can restore an application's memory from a snapshot and launch a new pod from it."
+
+**Title overlay:** Vessi — Warm-starting Kubernetes workloads with microVM snapshots.
+
+### 0:15–0:30 — What Vessi Does
+
+**Terminal 1:**
 
 ```sh
 kubectl get node vessi-node -o wide
 ```
 
-**Where to run:** **Terminal 2 (EC2)**  
-**What this block does:** shows the live single-node Virtax `0.1.26` cluster (`ctl-0`, `ingress-0`, `worker-0`) that backs Vessi.
+**Terminal 2:**
 
 ```sh
 vx node list
 ```
 
-**Point out on screen:** `VERSION: v1.38.0`, `CONTAINER-RUNTIME: vessi://0.1.0`, `Ready`, and `worker-0` healthy.
+**Highlight:** Kubernetes v1.38.0, `vessi://0.1.0`, Ready node, healthy Virtax worker.
 
 **Voiceover:**
-> "This is Vessi — a Rust-based Kubernetes CRI runtime that runs single-container pods inside Virtax microVMs and starts new pods faster by restoring them from snapshots with their memory already loaded. Here is a stock Kubernetes v1.38.0 node talking to `vessid` over CRI, backed by Virtax."
 
----
+"Vessi is a Rust-based Kubernetes container runtime. It connects to a stock Kubernetes kubelet through the Container Runtime Interface and uses Virtax microVMs to run workloads. Its key feature is checkpointing and restoring those workloads with their memory intact."
 
-## `0:20–0:55` — Scene 2: Cold Boot & In-Memory State
+### 0:30–0:55 — Start a Pod From Scratch
 
-**Where to run:** **Terminal 1 (EC2)**  
-**What this block does:** applies the cold-start Python HTTP server pod (which takes ~5 s to populate a 1,000,000-entry table and generate a random 32-hex-char token), waits until it is `Ready`, records its pod IP (`IP1`), and fetches `/state`.
+**Terminal 1:**
 
 ```sh
 time (kubectl apply -f demo/manifests/cold-pod.yaml && \
   kubectl wait --for=condition=Ready pod/vessi-demo-cold --timeout=60s)
-IP1=$(kubectl get pod vessi-demo-cold -o jsonpath='{.status.podIP}')
+
+IP1=$(kubectl get pod vessi-demo-cold \
+  -o jsonpath='{.status.podIP}')
+
+STATE1=$(curl -fsS "http://${IP1}:8080/state")
+
+TOKEN1=$(printf '%s' "$STATE1" | python3 -c \
+  'import json,sys; print(json.load(sys.stdin)["token"])')
+
 echo "Cold pod IP: $IP1"
-curl -sS "http://${IP1}:8080/state"
+echo "$STATE1"
 ```
 
-**Where to run:** **Terminal 2 (EC2)**  
-**What this block does:** confirms Kubernetes scheduled the pod as exactly **one** running Virtax microVM.
+**Terminal 2:**
 
 ```sh
 vx machine list
 ```
 
-**Point out on screen:** ~6–7 s cold startup (with 5 s warmup), the random `token`, `table_len: 1000000`, `Cold pod IP: 10.64.0.2`, and 1 running machine in `vx machine list`.
+**Highlight:**
+- Approximately 6.9 seconds until Ready.
+- Five-second application warmup.
+- One-million-entry table.
+- Random in-memory token.
+- One running Virtax microVM.
 
 **Voiceover:**
-> "I apply a cold pod running a Python HTTP server with a five-second warmup that fills a one-million-entry table and generates a random in-memory token. Wait for Ready — about 6.9 seconds — and curl `/state`. Keep an eye on that token and pod IP. Underneath, Virtax is running one microVM."
 
----
+"First, I deploy a normal pod. Its Python application takes five seconds to initialize a million-entry table and generate a random token. Once Kubernetes reports it Ready, I check its state and record its IP. Virtax confirms that it's running inside a microVM."
 
-## `0:55–1:15` — Scene 3: Checkpoint Without Stopping
+### 0:55–1:15 — Checkpoint Without Stopping
 
-**Where to run:** **Terminal 1 (EC2)**  
-**What this block does:** looks up the running pod's sandbox ID via `crictl`, creates an empty checkpoint directory, calls CRI `CheckpointPod` via `vessictl` to capture the VM's memory and disk to a Virtax point, prints the top of `manifest.json` (showing `point_id` and SHA-256 `env_hashes` — no plaintext secrets), and checks `/healthz` to prove the source pod never stopped.
+**Terminal 1:**
 
 ```sh
-SBX=$(sudo crictl --runtime-endpoint unix:///run/vessi/vessid.sock pods --name vessi-demo-cold -q)
+SBX=$(sudo crictl \
+  --runtime-endpoint unix:///run/vessi/vessid.sock \
+  pods --name vessi-demo-cold -q)
+
 sudo mkdir -p /var/lib/vessi/checkpoints/warm-demo
-sudo vessictl checkpoint "$SBX" --output /var/lib/vessi/checkpoints/warm-demo --timeout 60
-sudo vessictl inspect /var/lib/vessi/checkpoints/warm-demo | head -n 20
-curl -sS "http://${IP1}:8080/healthz"
+
+sudo vessictl checkpoint "$SBX" \
+  --output /var/lib/vessi/checkpoints/warm-demo \
+  --timeout 60
+
+sudo vessictl inspect \
+  /var/lib/vessi/checkpoints/warm-demo | head -n 20
+
+curl -fsS "http://${IP1}:8080/healthz"
 ```
 
-**Where to run:** **Terminal 2 (EC2)**  
-**What this block does:** shows the newly captured Virtax point (`pnt_...`, `READY: yes`).
+**Terminal 2:**
 
 ```sh
 vx point list
 ```
 
-**Point out on screen:** `point_id: "pnt_..."`, `env_hashes` (SHA-256 only), `ok` from `/healthz`, and the ready point in `vx point list`.
+**Highlight:** Ready Virtax point, checkpoint manifest, SHA-256 environment hashes, successful health check.
 
 **Voiceover:**
-> "Because stock kubelet v1.38.0 doesn't drive `CheckpointPod` yet, `vessictl` calls it directly over CRI. Vessi captures a Virtax point and writes a manifest containing SHA-256 env hashes — never plaintext secrets. The source pod stays alive and still answers `/healthz`."
 
----
+"Now I checkpoint the running pod through Vessi. This captures its state as a Virtax point and stores the metadata needed to restore it. Notice that the original pod is still running and responding to health checks. Checkpointing doesn't require stopping it."
 
-## `1:15–1:50` — Scene 4: Warm Restore via Pod Annotation
+### 1:15–1:48 — Restore a New Pod From Memory
 
-**Where to run:** **Terminal 1 (EC2)**  
-**What this block does:** applies a second pod carrying the annotation `vessi.dev/restore-from: warm-demo`, waits for it to become `Ready`, fetches `/state` from the new pod IP (`IP2`), and curls the original pod's `/healthz` to prove both pods stay healthy side by side.
+**Terminal 1:**
 
 ```sh
 time (kubectl apply -f demo/manifests/restore-pod.yaml && \
-  kubectl wait --for=condition=Ready pod/vessi-demo-restore --timeout=30s)
-IP2=$(kubectl get pod vessi-demo-restore -o jsonpath='{.status.podIP}')
-echo "Restore pod IP: $IP2"
-curl -sS "http://${IP2}:8080/state"
-curl -sS "http://${IP1}:8080/healthz"
+  kubectl wait --for=condition=Ready pod/vessi-demo-restore \
+  --timeout=30s)
+
+IP2=$(kubectl get pod vessi-demo-restore \
+  -o jsonpath='{.status.podIP}')
+
+STATE2=$(curl -fsS "http://${IP2}:8080/state")
+
+TOKEN2=$(printf '%s' "$STATE2" | python3 -c \
+  'import json,sys; print(json.load(sys.stdin)["token"])')
+
+echo "Restored pod IP: $IP2"
+echo "$STATE2"
+
+if [ "$TOKEN1" = "$TOKEN2" ]; then
+  echo "MEMORY TOKEN MATCH: YES"
+else
+  echo "MEMORY TOKEN MATCH: NO"
+  exit 1
+fi
+
+[ "$IP1" != "$IP2" ] && echo "NEW POD IP: YES"
+
+curl -fsS "http://${IP1}:8080/healthz"
 ```
 
-**Where to run:** **Terminal 2 (EC2)**  
-**What this block does:** proves the restored pod is a **second, distinct** Virtax microVM running alongside the original.
+**Terminal 2:**
 
 ```sh
 vx machine list
 ```
 
-**Point out on screen:** identical `token` on both pods, distinct pod IP (`10.64.0.3` vs `10.64.0.2`), 2 running machines in `vx machine list`, and `ok` from the original pod. *(Note: `kubectl wait` polls every second, so mention the R16 direct-HTTP measurement below for the sub-second `0.48s` restore time.)*
+**Highlight:**
+- Same random token in both pods.
+- Different pod IP addresses.
+- Two distinct running Virtax microVMs.
+- Original pod still healthy.
 
 **Voiceover:**
-> "Now I apply a second pod with the annotation `vessi.dev/restore-from: warm-demo`. It skips the five-second warmup and cold boot, serves the exact same in-memory token on a brand-new pod IP and microVM, and the original pod keeps running."
 
----
+"Now I create another pod using the `vessi.dev/restore-from` annotation. Instead of initializing the application again, Vessi restores it from the saved point. Look at the result: the new pod has a different IP and runs in a different microVM, but its in-memory token is exactly the same. The original pod is still alive too. That's the core of Vessi."
 
-## `1:50–2:15` — Scene 5: Failure Honesty & R16 Numbers
+### 1:48–2:02 — Fail Safely
 
-**Where to run:** **Terminal 1 (EC2)**  
-**What this block does:** applies a pod referencing a non-existent checkpoint (`does-not-exist`) to prove Vessi refuses to silently fall back to cold boot, then deletes it immediately. *(Optional: if tight on time, show a slide card with the output from `docs/evidence/e2e-20261230T175639Z.log` instead.)*
+**Terminal 1:**
+
+Apply a pod referencing a checkpoint that doesn't exist.
 
 ```sh
 kubectl apply -f - <<'EOF'
@@ -190,53 +242,109 @@ spec:
   enableServiceLinks: false
   automountServiceAccountToken: false
   runtimeClassName: vessi
-  nodeSelector: { vessi.dev/runtime: "true" }
-  tolerations: [{ key: vessi.dev/runtime, operator: Equal, value: "true", effect: NoSchedule }]
-  containers: [{ name: app, image: docker.io/library/busybox:1.37, command: ["sh", "-c", "sleep 30"] }]
+  nodeSelector:
+    vessi.dev/runtime: "true"
+  tolerations:
+  - key: vessi.dev/runtime
+    operator: Equal
+    value: "true"
+    effect: NoSchedule
+  containers:
+  - name: app
+    image: docker.io/library/busybox:1.37
+    command: ["sh", "-c", "sleep 30"]
 EOF
+
 sleep 4
-kubectl get pod e2e-r12-bad
-kubectl delete pod e2e-r12-bad --wait=true
+kubectl describe pod e2e-r12-bad | sed -n '/Events:/,$p'
 ```
 
-**On-screen card / summary (measured on `vessi-ec2`, 20 runs each, `docs/evidence/r16_benchmark.json`):**
-- Cold start (+ 5 s app warmup): median **`6.9015 s`** | p95 **`6.9827 s`**
-- Warm restore: median **`0.4759 s`** | p95 **`0.5090 s`** (~4× faster even excluding the 5 s warmup)
-- In-memory token matched **20/20** restores; **3 consecutive** clean live E2E runs (`R1`–`R14` + `S3_POD_TO_POD=REACHABLE`).
-
-**Voiceover:**
-> "Bad restore annotations fail loudly in Pending instead of silently booting cold, and out-of-scope features like multi-container pods, user volumes, and hostNetwork are rejected clearly. Across 20 runs each on EC2, cold start median was 6.90 seconds versus 0.48 seconds for warm restore — roughly 4× faster even excluding the five-second app warmup, with the token matched 20 out of 20 times."
-
----
-
-## `2:15–2:30` — Scene 6: Honest Limits & Close
-
-**On-screen card:**
-- **Repo:** `https://github.com/Emmo00/vessi`
-- Single-container pods only; no user volumes, `hostNetwork`, host ports, live migration, or `spec.restoreFrom`.
-- **Clone safety:** restored pods inherit memory (tokens, RNG state, open connections).
-- **`critest v1.38.0`:** `41 passed / 75 failed / 53 skipped` — **not** full CRI conformant (details in `docs/conformance.md`).
-
-**Voiceover:**
-> "Vessi is intentionally focused and honest about its limits: restored pods inherit snapshot memory, so snapshot before client connections or per-instance secrets, and `critest` passes 41 of 116 executed specs today — it's not full CRI conformant. Code, raw logs, and reproduction steps are all in the repo. Thanks for watching."
-
----
-
-## Post-Record Cleanup (Off-Camera)
-
-**Where to run:** **Terminal 1 (EC2)**  
-**What this block does:** deletes both demo pods and cleans up stopped sandboxes so the EC2 node goes back to idle with 0 running machines.
-
-```sh
-kubectl delete pod vessi-demo-restore vessi-demo-cold --ignore-not-found --wait=true
-for sbx in $(sudo crictl --runtime-endpoint unix:///run/vessi/vessid.sock pods --state NotReady -q 2>/dev/null || true); do
-  sudo crictl --runtime-endpoint unix:///run/vessi/vessid.sock rmp "$sbx" >/dev/null || true
-done
-```
-
-**Where to run:** **Terminal 2 (EC2)**  
-**What this block does:** confirms 0 running Virtax machines remain.
+**Terminal 2:**
 
 ```sh
 vx machine list
 ```
+
+**Highlight:** Checkpoint-not-found error and no additional microVM.
+
+**Voiceover:**
+
+"Vessi also fails safely. When a pod requests a checkpoint that doesn't exist, it reports the error instead of silently falling back to a cold start."
+
+### 2:02–2:20 — Performance Results
+
+**On-screen results card:**
+
+| Metric | Cold start | Warm restore |
+|---|---:|---:|
+| Median | 6.90 s | 0.48 s |
+| p95 | 6.98 s | 0.51 s |
+
+Additional results:
+- 20 cold runs and 20 restore runs.
+- Same in-memory token preserved in 20/20 restores.
+- 3 consecutive clean live E2E runs.
+- Pod-to-pod networking verified.
+
+**Voiceover:**
+
+"Across 20 runs each, cold readiness took a median of 6.90 seconds, including the five-second application warmup. Warm restoration took just 0.48 seconds. Even after excluding the application warmup, restoration was about four times faster than the remaining cold-start overhead. The in-memory token matched in all 20 restores."
+
+### 2:20–2:30 — Limits and Close
+
+**On-screen card:**
+
+**Vessi**
+- Single-container workloads only.
+- No user volumes, host networking, host ports or live migration yet.
+- Not fully CRI conformant: 41 passed, 75 failed, 53 skipped.
+- Source code, benchmarks and test evidence:  
+  `github.com/Emmo00/vessi`
+
+**Voiceover:**
+
+"Vessi is still a focused implementation, not a fully CRI-conformant runtime. The code, benchmarks, test evidence and known limitations are all public. That's Vessi: Kubernetes workloads that can resume with their memory already loaded."
+
+---
+
+## 4. Post-Record Cleanup (Off-Camera)
+
+**Terminal 1 — Delete demo pods and clean stopped sandboxes**
+
+```sh
+kubectl delete pod vessi-demo-restore vessi-demo-cold \
+  --ignore-not-found --wait=true
+
+for sbx in $(sudo crictl \
+  --runtime-endpoint unix:///run/vessi/vessid.sock \
+  pods --state NotReady -q 2>/dev/null || true); do
+  sudo crictl --runtime-endpoint \
+    unix:///run/vessi/vessid.sock rmp "$sbx" >/dev/null || true
+done
+```
+
+**Terminal 2 — Verify no running Virtax machines remain**
+
+```sh
+vx machine list
+```
+
+**Expected:** No running machines.
+
+---
+
+## Recording Checklist
+
+**Before recording**
+- Reset the dedicated demo environment.
+- Confirm there are no old Virtax points or machines.
+- Confirm both terminals connect to the same EC2 machine.
+- Confirm the demo image and manifests are ready.
+- Confirm R16 benchmark results match the displayed numbers.
+- Ensure the Virtax API key is never printed.
+
+**After recording**
+- Delete both demo pods.
+- Remove leftover stopped sandboxes.
+- Verify no running Virtax machines remain.
+- Preserve benchmark and E2E evidence in the repository.
