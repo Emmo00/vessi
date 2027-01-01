@@ -651,6 +651,23 @@ fn test_planner_rejects_owner_references_and_uses_node_affinity() {
         "spec": {
             "runtimeClassName": "vessi",
             "nodeName": "node-a",
+            "affinity": {
+                "nodeAffinity": {
+                    "requiredDuringSchedulingIgnoredDuringExecution": {
+                        "nodeSelectorTerms": [{
+                            "matchExpressions": [{
+                                "key": "kubernetes.io/hostname",
+                                "operator": "In",
+                                "values": ["node-a"]
+                            }, {
+                                "key": "vessi.dev/runtime",
+                                "operator": "In",
+                                "values": ["true"]
+                            }]
+                        }]
+                    }
+                }
+            },
             "containers": [{ "name": "app", "image": TEST_IMAGE }]
         },
         "status": {
@@ -667,9 +684,20 @@ fn test_planner_rejects_owner_references_and_uses_node_affinity() {
         dst.pointer("/metadata/annotations/vessi.dev~1restore-from")
             .is_none()
     );
-    assert_eq!(
-        dst.pointer("/spec/affinity/nodeAffinity/requiredDuringSchedulingIgnoredDuringExecution/nodeSelectorTerms/0/matchExpressions/0/values/0")
-            .and_then(Value::as_str),
-        Some("node-b")
+    let exprs = dst
+        .pointer("/spec/affinity/nodeAffinity/requiredDuringSchedulingIgnoredDuringExecution/nodeSelectorTerms/0/matchExpressions")
+        .and_then(Value::as_array)
+        .expect("matchExpressions");
+    assert_eq!(exprs.len(), 2);
+    assert!(
+        exprs
+            .iter()
+            .any(|e| e["key"] == "vessi.dev/runtime" && e["values"] == json!(["true"]))
     );
+    let hostname_exprs: Vec<_> = exprs
+        .iter()
+        .filter(|e| e["key"] == "kubernetes.io/hostname")
+        .collect();
+    assert_eq!(hostname_exprs.len(), 1);
+    assert_eq!(hostname_exprs[0]["values"], json!(["node-b"]));
 }

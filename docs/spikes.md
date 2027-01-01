@@ -179,3 +179,39 @@ Observations & limits:
 - Virtax's `held_still` (`26–32 ms`) is strictly smaller than the client-observed TCP reply gap (`~61 ms`), confirming we must report **both** metrics separately.
 - In Run C, Virtax rejected the `1 ms` budget *before* pausing the VM because the worker's estimated minimum switch time was `33 ms` (`10 ms` final copy + `23 ms` switch overhead); the VM stayed `Running` on `worker-0` with zero TCP error.
 - **Scope caveat:** S6 validates **Virtax-layer** live move and direct TCP continuity from the control host to the VM overlay IP. Kubernetes-layer networking (`ClusterIP` Services, `EndpointSlice` updates, `NetworkPolicy`, and transient duplicate `Pod.status.podIP`) is **not** yet tested and belongs to Phase 3+.
+
+---
+
+### Phase 3 — Live 2-Node Kubernetes Standalone Pod Migration (`feat/live-migration`)
+
+Measured **1 Jan 2027** across two stock **Kubernetes `v1.38.0`** nodes (`node-a` / `worker-0` at `172.31.28.86`, `node-b` / `worker-1` at `172.31.19.22`) running `vessid` (`vessi://0.1.0`, mTLS ownership RPCs on `:9443`) over the same **Virtax `0.1.30`** 2-worker cluster (`virtax = "=0.1.24"` SDK).
+
+#### Verified Strategy & Compatibility Contract
+
+- **`StartContainer` ordering (§2.5):** Locked on **Move-Before-Create-Pod-B**. `vessi-migrator` freezes source Pod A (`FreezeForMove`), completes the Virtax live move to `worker-1`, and only then creates destination Pod B using `nodeAffinity` (never `spec.nodeName`). Stock `kube-scheduler` bound Pod B to `node-b` and destination `kubelet` adopted the running microVM on its first `StartContainer` (`RESTART_COUNT=0`).
+- **Scheduler affinity replacement fix:** Found live during Run 1 when a source Pod already carried `kubernetes.io/hostname In ["node-a"]`. `build_destination_pod` now strips existing `kubernetes.io/hostname` terms before inserting `dest_node`. In Run 1, `vessi-migrator` cleanly rolled back the Virtax move to `worker-0`, deleted Pod B, and unfroze Pod A (`1/1 Running`, `0` restarts).
+- **Pod identity contract (§2.6):** Destination Pod B receives a new Kubernetes name (`mig-demo-mig-99df7c`), UID, and container ID (`ctr-923ec9f6384e4d77ac74c255413693c7`), while the migrated guest process retains its startup hostname (`vessi-ctr-44b6b1f9a43c479ca3de47ffdc2bec96`), PID (`1`), and startup environment/Pod-derived values.
+
+#### Live Run 2 Results (`vessi-migrator migrate mig-demo --to-node node-b --max-downtime-ms 100 --delete-source --json`)
+
+| Metric | Measured Value |
+| --- | --- |
+| Source Pod / Node / Worker | `mig-demo` / `node-a` / `worker-0` (`ctr-44b6b1f9a43c479ca3de47ffdc2bec96`) |
+| Destination Pod / Node / Worker | `mig-demo-mig-99df7c` / `node-b` / `worker-1` (`ctr-923ec9f6384e4d77ac74c255413693c7`) |
+| Same Virtax Machine ID | `mch_cfeebfc87b8d33c92d66` |
+| Ownership Epoch | `1 → 2` (mTLS on `:9443`) |
+| Pod IP (before → after) | `10.64.0.2 → 10.64.0.2` |
+| Destination `restartCount` | `0` |
+| `freeze_ms` / `move_ms` / `adopt_ready_ms` / `total_ms` | `19.18 ms` / `314.77 ms` / `1385.40 ms` / `2310.96 ms` |
+| In-memory token (`TOKEN_MATCH`) | `76adc37eb5748eab11d6adc55b29a1af` (`true`, counter `1 → 2`) |
+| 100 Hz persistent TCP stream | `survived=true`, `299` replies, `max_gap_ms=57.68 ms`, `token_mismatch=false`, `error=null` |
+| Source Pod A deleted | `true` (migrated microVM stayed `Running` and served HTTP `/state`) |
+
+#### Empirical Networking Status (§2.7)
+
+| Path | Result |
+| --- | --- |
+| Pre-existing direct TCP connection (`10.64.0.2:9000`) | **Survived** (`299` replies, `max_gap_ms=57.68 ms`, `err=None`) |
+| New direct Pod IP HTTP request (`10.64.0.2:8080/state`) | **Passed** after Pod A deletion |
+| `EndpointSlice` (`mig-demo-svc-8gz26`) | Remained `10.64.0.2` before and after migration |
+| `ClusterIP` (`10.100.90.204`) / `NetworkPolicy` / duplicate-`PodIP` race | **Not yet tested** (`kube-proxy` and NetworkPolicy controller not installed on this test cluster; belongs to Phase 6) |

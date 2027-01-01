@@ -437,6 +437,9 @@ pub fn build_destination_pod(
                     .entry("matchExpressions")
                     .or_insert_with(|| Value::Array(Vec::new()));
                 if let Some(arr) = exprs.as_array_mut() {
+                    arr.retain(|e| {
+                        e.get("key").and_then(Value::as_str) != Some("kubernetes.io/hostname")
+                    });
                     arr.push(pin_expr.clone());
                 }
             }
