@@ -12,6 +12,7 @@ Measured **29 Dec 2026** on EC2 (`ubuntu@ec2-13-53-151-222.eu-north-1.compute.am
 | S3 | Can the Vessi node and other pods reach a machine's address? | **pass** | Vessi node reaches `10.64.0.2:8080` directly via `virtax-net0` (`HTTP 200`); restored pod `10.64.0.3` reached source pod `10.64.0.2:8080/healthz` (`S3_POD_TO_POD=REACHABLE`) |
 | S4 | Can program output and exit code be read? | **pass** | `Ended::Code(0)`, `Ended::Code(7)`, and `vx machine logs` returned `VESSI_S4_STDOUT_OK` |
 | S5 | Does a stock v1.38.0 kubelet register a node with a minimal fake `vessid`? | **pass** | `vessi-node` registered `Ready` in 2s with `v1.38.0` and `vessi://0.1.0` |
+| S6 | Can `virtax-backend` live-move a running microVM across two workers with memory & direct TCP stream intact, and handle tight-budget call-off cleanly? | **pass** | `worker-0 → worker-1`: `held_still=32ms`, wall `298.9ms`, TCP `survived=true`, `max_gap=60.79ms`. `worker-1 → worker-0`: `held_still=26ms`, wall `297.3ms`, TCP `survived=true`, `max_gap=61.30ms`. Call-off (`--max-downtime-ms 1`): aborted cleanly in `78.8ms` on `worker-0` with zero TCP drop |
 
 ## Commands and raw output
 
@@ -112,3 +113,69 @@ Taints:      vessi.dev/runtime=true:NoSchedule
   Container Runtime Version:  vessi://0.1.0
   Normal  NodeReady  1s    kubelet  Node vessi-node status is now: NodeReady
 ```
+
+---
+
+### S6 — Cross-worker live move, persistent TCP continuity & call-off (`feat/live-migration`)
+
+Measured **1 Jan 2027** on a dedicated 2-host AWS EC2 cluster (same VPC subnet `172.31.16.0/20`, `0.20–0.35 ms` private RTT):
+
+- **Host A (`vessi-host-a`, `172.31.28.86`):** Ubuntu 26.04.1 LTS, kernel `7.0.0-1021-aws`, `Intel(R) Xeon(R) Platinum 8488C` (2 vCPU), 7.6 GiB RAM, `/dev/kvm`. Runs `ctl-0` (`192.168.254.1` over point-to-point VXLAN `vxctl0`), `worker-0` (`172.31.28.86`), and shared kernel NVMe-oF TCP target `virtax-nvmet.service` (`172.31.28.86:4420`, 200 GiB sparse file).
+- **Host B (`vessi-host-b`, `172.31.19.22`):** identical hardware/OS/CPU. Runs `worker-1` (`172.31.19.22`).
+- **Virtax cluster release:** `0.1.30` (DKMS host module ABI 2 loaded on both workers; Intel APICv active).
+- **Virtax Rust SDK in `Cargo.toml`:** `virtax = "=0.1.24"` (verified wire-compatible with `0.1.30` for `list_workers`, `.on(worker)`, `move_()`, `moving()`, and `Arrival::{Arrived, CalledOff}`).
+
+| Run | Direction | Outcome | `held_still` | Move wall time | TCP `survived` | Client `max_gap_ms` | `token_match` / `monotonic` |
+| --- | --- | --- | ---: | ---: | :---: | ---: | :---: |
+| A | `worker-0 → worker-1` | **SUCCEEDED** | `32 ms` | `298.9 ms` | `true` (63 replies, `err=None`) | `60.79 ms` | `true` / `true` (`1 → 65`) |
+| B | `worker-1 → worker-0` | **SUCCEEDED** | `26 ms` | `297.3 ms` | `true` (64 replies, `err=None`) | `61.30 ms` | `true` / `true` (`1 → 66`) |
+| C | `worker-0 → worker-1` (`--dirty-mb 96 --max-downtime-ms 1`) | **CALLED OFF** | — | `78.8 ms` | `true` (131 replies, `err=None`) | `25.54 ms` | `true` / `true` (`1 → 133`, stayed on `worker-0`) |
+
+#### Raw output (secrets redacted)
+
+```text
+================ S6 RUN A: worker-0 -> worker-1 (persistent TCP) ================
+discovered 2 worker(s):
+  worker-0 addr=172.31.28.86 arch=Some("x86-64") membership=Serving placement=Included health=Alive
+  worker-1 addr=172.31.19.22 arch=Some("x86-64") membership=Serving placement=Included health=Alive
+architectures: from=worker-0 (Some("x86-64")) -> to=worker-1 (Some("x86-64"))
+created machine id=mch_7df93deed0af253302cb name=vessi-s6-live addr=Some("10.64.0.2") on_worker=Some("worker-0")
+pre-move state: token=d5195960230f7f0df25a43c2734910c5 counter=1 host=vessi-s6-live
+starting persistent TCP probe to 10.64.0.2:9090
+move progress: step=Preparing round=None remaining_bytes=None held_still=None why=None
+move progress: step=CopyingMemory round=Some(0) remaining_bytes=Some(819200) held_still=None why=None
+move progress: step=SwitchingOver round=None remaining_bytes=None held_still=None why=None
+move progress: step=Done round=None remaining_bytes=None held_still=Some(32ms) why=None
+move SUCCEEDED in 298.9ms: id=mch_7df93deed0af253302cb on_worker=Some("worker-1") addr=Some("10.64.0.2") moving_to=None arriving_from=None
+post-move state: token=d5195960230f7f0df25a43c2734910c5 counter=65 host=vessi-s6-live
+checks: same_id=true same_addr=true token_match=true counter_monotonic=true on_dest=true
+tcp probe: survived=true replies=63 max_gap_ms=60.79 monotonic=true token_match=true first_ctr=Some(2) last_ctr=Some(64) err=None
+
+================ S6 RUN B: worker-1 -> worker-0 (persistent TCP) ================
+created machine id=mch_822e3b6b52a049d103fe name=vessi-s6-live addr=Some("10.64.0.2") on_worker=Some("worker-1")
+pre-move state: token=35254de220d58c73d8c1d2cea1c68834 counter=1 host=vessi-s6-live
+starting persistent TCP probe to 10.64.0.2:9090
+move progress: step=Preparing round=None remaining_bytes=None held_still=None why=None
+move progress: step=CopyingMemory round=Some(0) remaining_bytes=Some(1003520) held_still=None why=None
+move progress: step=SwitchingOver round=None remaining_bytes=None held_still=None why=None
+move progress: step=Done round=None remaining_bytes=None held_still=Some(26ms) why=None
+move SUCCEEDED in 297.3ms: id=mch_822e3b6b52a049d103fe on_worker=Some("worker-0") addr=Some("10.64.0.2") moving_to=None arriving_from=None
+post-move state: token=35254de220d58c73d8c1d2cea1c68834 counter=66 host=vessi-s6-live
+checks: same_id=true same_addr=true token_match=true counter_monotonic=true on_dest=true
+tcp probe: survived=true replies=64 max_gap_ms=61.30 monotonic=true token_match=true first_ctr=Some(2) last_ctr=Some(65) err=None
+
+================ S6 RUN C: dirty-mb=96, max-downtime-ms=1 ================
+created machine id=mch_d297f97e96823056821f name=vessi-s6-live addr=Some("10.64.0.2") on_worker=Some("worker-0")
+pre-move state: token=e6600cddcde408978012cff3d86a8aa3 counter=1 host=vessi-s6-live
+starting persistent TCP probe to 10.64.0.2:9090
+move CALLED OFF after 78.8ms: why='it may be held still 1 ms, less than the least a switch takes on this worker (33 ms: 10 ms for the last at the least and 23 ms for the rest of a switch here): it is not held still only to be called off' on_worker=Some("worker-0") phase=Running token_match=true counter=133 host=vessi-s6-live
+tcp probe: survived=true replies=131 max_gap_ms=25.54 monotonic=true token_match=true first_ctr=Some(2) last_ctr=Some(132) err=None
+
+================ S6 CLEANUP CHECK ================
+No machines.
+```
+
+Observations & limits:
+- Virtax's `held_still` (`26–32 ms`) is strictly smaller than the client-observed TCP reply gap (`~61 ms`), confirming we must report **both** metrics separately.
+- In Run C, Virtax rejected the `1 ms` budget *before* pausing the VM because the worker's estimated minimum switch time was `33 ms` (`10 ms` final copy + `23 ms` switch overhead); the VM stayed `Running` on `worker-0` with zero TCP error.
+- **Scope caveat:** S6 validates **Virtax-layer** live move and direct TCP continuity from the control host to the VM overlay IP. Kubernetes-layer networking (`ClusterIP` Services, `EndpointSlice` updates, `NetworkPolicy`, and transient duplicate `Pod.status.podIP`) is **not** yet tested and belongs to Phase 3+.
