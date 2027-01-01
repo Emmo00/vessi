@@ -4,15 +4,17 @@ use std::time::Duration;
 use async_trait::async_trait;
 use tokio_stream::StreamExt;
 use virtax::{
-    Arrival, Bytes, Client, Disk, DiskId, DiskState, Egress, Ended, Exec, LineStream, Machine,
-    MachineId, Net, NetworkId, Phase, Point, PointId, PointState as VirtaxPointState, RemoveDisks,
-    Size, Typed, WhenItEnds, Written,
+    Architecture, Arrival, Bytes, Client, Disk, DiskId, DiskState, Egress, Ended, Exec, Health,
+    LineStream, Machine, MachineId, Member, Membership, MoveStep as VirtaxMoveStep, Net, NetworkId,
+    NodeName, Phase, Placement, Point, PointId, PointState as VirtaxPointState, RemoveDisks, Size,
+    Typed, WhenItEnds, Written,
 };
 
 use crate::{
     BackendError, BackendResult, CreateFromPointSpec, CreateOciSpec, DiskInfo, ExecResult,
     ImageSays, LogLine, LogLineStream, LogStreamKind, MachineEnded, MachineInfo, MachinePhase,
-    MachineWatchStream, PointInfo, PointState, VirtaxBackend,
+    MachineWatchStream, MoveMachineSpec, MoveProgress, MoveProgressStream, MoveStep, PointInfo,
+    PointState, VirtaxBackend, WorkerHealth, WorkerInfo, WorkerMembership, WorkerPlacement,
 };
 
 /// Real virtax backend wrapping `virtax::Client` (public SDK API only).
@@ -41,6 +43,7 @@ fn map_err(err: virtax::Error) -> BackendError {
         virtax::Error::Missing(_) => BackendError::NotFound(err.to_string()),
         virtax::Error::Invalid(_) => BackendError::Invalid(err.to_string()),
         virtax::Error::Conflict(_) => BackendError::Conflict(err.to_string()),
+        virtax::Error::Unavailable(_) => BackendError::Unavailable(err.to_string()),
         other => BackendError::Other(other.to_string()),
     }
 }
@@ -86,6 +89,8 @@ fn map_machine(m: Machine) -> MachineInfo {
         phase,
         address,
         on_worker: m.on.map(|w| w.to_string()),
+        moving_to: m.moving.map(|w| w.to_string()),
+        arriving_from: m.arriving.map(|w| w.to_string()),
         from_point: m.from.map(|p| p.to_string()),
         ended,
         cpus: m.shape.cpus,
@@ -213,6 +218,9 @@ impl VirtaxBackend for RealVirtaxBackend {
             .net(Net::new("eth0", &net_id))
             .when_it_ends(WhenItEnds::Stop);
 
+        if let Some(w) = spec.worker {
+            builder = builder.on(NodeName::from(w));
+        }
         for (k, v) in spec.labels {
             builder = builder.label(k, v);
         }
@@ -266,6 +274,9 @@ impl VirtaxBackend for RealVirtaxBackend {
             .name(&spec.name)
             .net(net);
 
+        if let Some(w) = spec.worker {
+            builder = builder.on(NodeName::from(w));
+        }
         for (k, v) in spec.labels {
             builder = builder.label(k, v);
         }
@@ -441,5 +452,130 @@ impl VirtaxBackend for RealVirtaxBackend {
         let stream = self.client.machine(&id).watch();
         let mapped = stream.map(|item| item.map(map_machine).map_err(map_err));
         Ok(Box::pin(mapped))
+    }
+
+    async fn list_workers(&self) -> BackendResult<Vec<WorkerInfo>> {
+        let nodes = self.client.nodes().await.map_err(map_err)?;
+        let workers = nodes
+            .members
+            .into_iter()
+            .filter_map(|member| match member {
+                Member::Worker(w) => {
+                    let membership = match w.membership {
+                        Membership::Serving => WorkerMembership::Serving,
+                        Membership::Draining => WorkerMembership::Draining,
+                        Membership::Drained => WorkerMembership::Drained,
+                        _ => WorkerMembership::Drained,
+                    };
+                    let placement = match w.placement {
+                        Placement::Included => WorkerPlacement::Included,
+                        Placement::Excluded => WorkerPlacement::Excluded,
+                        _ => WorkerPlacement::Excluded,
+                    };
+                    let health = match w.health {
+                        Health::Alive => WorkerHealth::Alive,
+                        Health::Dead => WorkerHealth::Dead,
+                        _ => WorkerHealth::Dead,
+                    };
+                    let architecture = w.has.as_ref().map(|h| match h.architecture {
+                        Architecture::X86_64 => "x86-64".to_string(),
+                        Architecture::Arm64 => "arm64".to_string(),
+                        _ => "unknown".to_string(),
+                    });
+                    Some(WorkerInfo {
+                        name: w.name.to_string(),
+                        address: w.at,
+                        architecture,
+                        membership,
+                        placement,
+                        health,
+                        cpus: w.cpus,
+                        memory_total_bytes: w.memory_total.map(|b| b.get()),
+                    })
+                }
+                _ => None,
+            })
+            .collect();
+        Ok(workers)
+    }
+
+    async fn move_machine(&self, spec: MoveMachineSpec) -> BackendResult<MachineInfo> {
+        let id = parse_machine_id(&spec.machine_id)?;
+        let mut req = self.client.machine(&id).move_();
+        if let Some(w) = spec.to_worker {
+            req = req.to(NodeName::from(w));
+        }
+        if let Some(d) = spec.max_downtime {
+            req = req.held_still_at_most(d);
+        }
+        match req.wait().await.map_err(map_err)? {
+            Arrival::Arrived(m) => Ok(map_machine(m)),
+            Arrival::CalledOff { why, .. } => Err(BackendError::MoveCalledOff(why)),
+            Arrival::Overtaken(m) => Err(BackendError::Conflict(format!(
+                "machine move overtaken (wanted {:?})",
+                m.wanted
+            ))),
+        }
+    }
+
+    async fn watch_move(&self, machine_id: &str) -> BackendResult<MoveProgressStream> {
+        let id = parse_machine_id(machine_id)?;
+        let stream = self.client.machine(&id).moving().await.map_err(map_err)?;
+        let mapped = stream.map(|item| {
+            item.map(|p| MoveProgress {
+                machine_id: p.machine.to_string(),
+                from_worker: p.from.to_string(),
+                to_worker: p.to.to_string(),
+                step: match p.step {
+                    VirtaxMoveStep::Preparing => MoveStep::Preparing,
+                    VirtaxMoveStep::CopyingMemory => MoveStep::CopyingMemory,
+                    VirtaxMoveStep::SwitchingOver => MoveStep::SwitchingOver,
+                    VirtaxMoveStep::Done => MoveStep::Done,
+                    VirtaxMoveStep::Failed => MoveStep::Failed,
+                    _ => MoveStep::Failed,
+                },
+                round: p.round,
+                remaining_bytes: p.remaining.map(|b| b.get()),
+                held_still: p.held_still,
+                why: p.why,
+            })
+            .map_err(map_err)
+        });
+        Ok(Box::pin(mapped))
+    }
+
+    async fn bring_machine_back(
+        &self,
+        machine_id: &str,
+        silent: bool,
+    ) -> BackendResult<MachineInfo> {
+        let id = parse_machine_id(machine_id)?;
+        let mut req = self.client.machine(&id).back();
+        if silent {
+            req = req.silent();
+        }
+        let m = req.await.map_err(map_err)?;
+        Ok(map_machine(m))
+    }
+
+    async fn update_machine_labels(
+        &self,
+        machine_id: &str,
+        labels: BTreeMap<String, String>,
+    ) -> BackendResult<MachineInfo> {
+        let id = parse_machine_id(machine_id)?;
+        // UpdateMachine replaces name, labels, and tags whole — preserve name and tags.
+        let current = self.client.machine(&id).get().await.map_err(map_err)?;
+        let mut req = self
+            .client
+            .machine(&id)
+            .update()
+            .labels(labels)
+            .tags(current.tags);
+        if !current.name.is_empty() {
+            req = req.name(current.name);
+        }
+        let updated = req.await.map_err(map_err)?;
+        Ok(map_machine(updated))
     }
 }

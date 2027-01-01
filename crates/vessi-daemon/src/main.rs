@@ -28,6 +28,10 @@ struct Args {
     #[arg(long, default_value = "vessi-pods")]
     network: String,
 
+    /// Optional Virtax worker name to pin newly created microVMs to (1:1 node mapping).
+    #[arg(long)]
+    virtax_worker: Option<String>,
+
     /// Use an in-memory fake virtax backend (for Spike S5 and local testing).
     #[arg(long)]
     fake: bool,
@@ -78,7 +82,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         initial,
         args.node_name.clone(),
         args.network.clone(),
-    );
+    )
+    .with_virtax_worker(args.virtax_worker.clone());
     svc.resume_running_tasks().await;
 
     info!(

@@ -71,6 +71,7 @@ pub struct VessiService {
     tasks: Arc<Mutex<HashMap<String, ContainerTasks>>>,
     node_name: String,
     network_name: String,
+    virtax_worker: Option<String>,
 }
 
 impl VessiService {
@@ -88,7 +89,14 @@ impl VessiService {
             tasks: Arc::new(Mutex::new(HashMap::new())),
             node_name: node_name.into(),
             network_name: network_name.into(),
+            virtax_worker: None,
         }
+    }
+
+    /// Pins newly created microVMs to a specific Virtax worker (1:1 node mapping).
+    pub fn with_virtax_worker(mut self, worker: Option<String>) -> Self {
+        self.virtax_worker = worker;
+        self
     }
 
     /// Resumes log pumps and exit watchers for containers already `Running` after restart (R6).
@@ -251,6 +259,8 @@ fn backend_to_status(err: BackendError) -> Status {
         BackendError::Invalid(m) => Status::invalid_argument(m),
         BackendError::Conflict(m) => Status::failed_precondition(m),
         BackendError::DeadlineExceeded(m) => Status::deadline_exceeded(m),
+        BackendError::MoveCalledOff(m) => Status::aborted(m),
+        BackendError::Unavailable(m) => Status::unavailable(m),
         BackendError::Other(m) => Status::internal(m),
     }
 }
@@ -978,6 +988,7 @@ impl RuntimeService for VessiService {
                     name: format!("vessi-{container_id}"),
                     labels,
                     network_id,
+                    worker: self.virtax_worker.clone(),
                     deny_egress: ctr.deny_egress,
                 })
                 .await
@@ -991,6 +1002,7 @@ impl RuntimeService for VessiService {
                     network_id,
                     cpus: ctr.cpus,
                     memory_bytes: ctr.memory_bytes,
+                    worker: self.virtax_worker.clone(),
                     command: ctr.command,
                     args: ctr.args,
                     workdir: ctr.workdir,

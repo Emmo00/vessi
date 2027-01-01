@@ -11,26 +11,31 @@ use uuid::Uuid;
 use crate::{
     BackendError, BackendResult, CreateFromPointSpec, CreateOciSpec, DiskInfo, ExecResult,
     ImageSays, LogLine, LogLineStream, LogStreamKind, MachineEnded, MachineInfo, MachinePhase,
-    MachineWatchStream, PointInfo, PointState, VirtaxBackend,
+    MachineWatchStream, MoveMachineSpec, MoveProgress, MoveProgressStream, MoveStep, PointInfo,
+    PointState, VirtaxBackend, WorkerHealth, WorkerInfo, WorkerMembership, WorkerPlacement,
 };
 
-/// Fault injection switches for contract tests (R8, R11, etc.).
+/// Fault injection switches for contract tests (R8, R11, live migration, etc.).
 #[derive(Clone, Debug, Default)]
 pub struct FaultConfig {
     pub fail_capture: Option<String>,
     pub capture_delay: Option<Duration>,
     pub fail_copy_disk: Option<String>,
     pub fail_create_from_point: Option<String>,
+    pub fail_move_called_off: Option<String>,
+    pub fail_move_unavailable: Option<String>,
+    pub move_held_still: Option<Duration>,
 }
 
 struct FakeMachine {
     info: MachineInfo,
     boot_disk_id: Option<String>,
     watch_tx: broadcast::Sender<MachineInfo>,
+    move_events: Vec<MoveProgress>,
 }
 
-#[derive(Default)]
 struct FakeInner {
+    workers: Vec<WorkerInfo>,
     networks: BTreeMap<String, String>,
     disks: BTreeMap<String, DiskInfo>,
     machines: BTreeMap<String, FakeMachine>,
@@ -39,6 +44,70 @@ struct FakeInner {
     custom_exec: BTreeMap<String, ExecResult>,
     next_ip_octet: u8,
     faults: FaultConfig,
+}
+
+fn default_workers() -> Vec<WorkerInfo> {
+    vec![
+        WorkerInfo {
+            name: "fake-worker-1".to_string(),
+            address: "10.255.255.249".to_string(),
+            architecture: Some("x86-64".to_string()),
+            membership: WorkerMembership::Serving,
+            placement: WorkerPlacement::Included,
+            health: WorkerHealth::Alive,
+            cpus: Some(2),
+            memory_total_bytes: Some(8 * 1024 * 1024 * 1024),
+        },
+        WorkerInfo {
+            name: "fake-worker-2".to_string(),
+            address: "10.255.255.248".to_string(),
+            architecture: Some("x86-64".to_string()),
+            membership: WorkerMembership::Serving,
+            placement: WorkerPlacement::Included,
+            health: WorkerHealth::Alive,
+            cpus: Some(2),
+            memory_total_bytes: Some(8 * 1024 * 1024 * 1024),
+        },
+    ]
+}
+
+impl Default for FakeInner {
+    fn default() -> Self {
+        Self {
+            workers: default_workers(),
+            networks: BTreeMap::new(),
+            disks: BTreeMap::new(),
+            machines: BTreeMap::new(),
+            points: BTreeMap::new(),
+            custom_logs: BTreeMap::new(),
+            custom_exec: BTreeMap::new(),
+            next_ip_octet: 0,
+            faults: FaultConfig::default(),
+        }
+    }
+}
+
+fn pick_worker(workers: &[WorkerInfo], requested: Option<&str>) -> BackendResult<WorkerInfo> {
+    if let Some(name) = requested {
+        let w = workers
+            .iter()
+            .find(|w| w.name == name)
+            .ok_or_else(|| BackendError::NotFound(format!("worker {name}")))?;
+        if w.membership != WorkerMembership::Serving || w.placement != WorkerPlacement::Included {
+            return Err(BackendError::Conflict(format!(
+                "worker {name} is not eligible for placement ({:?}/{:?})",
+                w.membership, w.placement
+            )));
+        }
+        return Ok(w.clone());
+    }
+    workers
+        .iter()
+        .find(|w| {
+            w.membership == WorkerMembership::Serving && w.placement == WorkerPlacement::Included
+        })
+        .cloned()
+        .ok_or_else(|| BackendError::Unavailable("no eligible fake worker available".to_string()))
 }
 
 /// In-memory fake backend for unit/contract tests and Spike S5 (`vessid --fake`).
@@ -54,6 +123,28 @@ impl FakeVirtaxBackend {
 
     pub async fn set_faults(&self, faults: FaultConfig) {
         self.inner.lock().await.faults = faults;
+    }
+
+    pub async fn set_workers(&self, workers: Vec<WorkerInfo>) {
+        self.inner.lock().await.workers = workers;
+    }
+
+    /// Simulates a machine stuck in the arriving phase between two workers (for `bring_machine_back` tests).
+    pub async fn leave_machine_arriving(
+        &self,
+        machine_id: &str,
+        from_worker: &str,
+        to_worker: &str,
+    ) -> BackendResult<()> {
+        let mut inner = self.inner.lock().await;
+        let fm = inner
+            .machines
+            .get_mut(machine_id)
+            .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))?;
+        fm.info.on_worker = Some(to_worker.to_string());
+        fm.info.arriving_from = Some(from_worker.to_string());
+        fm.info.moving_to = None;
+        Ok(())
     }
 
     pub async fn machine_count(&self) -> usize {
@@ -111,6 +202,8 @@ impl FakeVirtaxBackend {
             phase: MachinePhase::Running,
             address: Some("10.64.0.250".to_string()),
             on_worker: Some("fake-worker-1".to_string()),
+            moving_to: None,
+            arriving_from: None,
             from_point: None,
             ended: None,
             cpus: 1,
@@ -122,6 +215,7 @@ impl FakeVirtaxBackend {
                 info,
                 boot_disk_id,
                 watch_tx,
+                move_events: Vec::new(),
             },
         );
     }
@@ -226,6 +320,7 @@ impl VirtaxBackend for FakeVirtaxBackend {
 
     async fn create_oci_machine(&self, spec: CreateOciSpec) -> BackendResult<MachineInfo> {
         let mut inner = self.inner.lock().await;
+        let worker = pick_worker(&inner.workers, spec.worker.as_deref())?;
         inner.next_ip_octet = inner.next_ip_octet.wrapping_add(1).max(2);
         let id = format!("mch_{}", Uuid::new_v4().simple());
         let info = MachineInfo {
@@ -234,7 +329,9 @@ impl VirtaxBackend for FakeVirtaxBackend {
             labels: spec.labels,
             phase: MachinePhase::Running,
             address: Some(format!("10.64.0.{}", inner.next_ip_octet)),
-            on_worker: Some("fake-worker-1".to_string()),
+            on_worker: Some(worker.name),
+            moving_to: None,
+            arriving_from: None,
             from_point: None,
             ended: None,
             cpus: spec.cpus,
@@ -247,6 +344,7 @@ impl VirtaxBackend for FakeVirtaxBackend {
                 info: info.clone(),
                 boot_disk_id: Some(spec.boot_disk_id),
                 watch_tx,
+                move_events: Vec::new(),
             },
         );
         Ok(info)
@@ -260,6 +358,7 @@ impl VirtaxBackend for FakeVirtaxBackend {
         if let Some(msg) = inner.faults.fail_create_from_point.clone() {
             return Err(BackendError::Other(msg));
         }
+        let worker = pick_worker(&inner.workers, spec.worker.as_deref())?;
         let point = inner
             .points
             .get(&spec.point_id)
@@ -273,7 +372,9 @@ impl VirtaxBackend for FakeVirtaxBackend {
             labels: spec.labels,
             phase: MachinePhase::Running,
             address: Some(format!("10.64.0.{}", inner.next_ip_octet)),
-            on_worker: Some("fake-worker-1".to_string()),
+            on_worker: Some(worker.name),
+            moving_to: None,
+            arriving_from: None,
             from_point: Some(point.id),
             ended: None,
             cpus: point.cpus,
@@ -286,6 +387,7 @@ impl VirtaxBackend for FakeVirtaxBackend {
                 info: info.clone(),
                 boot_disk_id: Some(spec.boot_disk_id),
                 watch_tx,
+                move_events: Vec::new(),
             },
         );
         Ok(info)
@@ -483,5 +585,368 @@ impl VirtaxBackend for FakeVirtaxBackend {
         let updates = BroadcastStream::new(rx).filter_map(|res| res.ok().map(Ok));
         let stream = tokio_stream::iter(vec![Ok(current)]).chain(updates);
         Ok(Box::pin(stream))
+    }
+
+    async fn list_workers(&self) -> BackendResult<Vec<WorkerInfo>> {
+        Ok(self.inner.lock().await.workers.clone())
+    }
+
+    async fn move_machine(&self, spec: MoveMachineSpec) -> BackendResult<MachineInfo> {
+        let mut inner = self.inner.lock().await;
+        let held_still = inner
+            .faults
+            .move_held_still
+            .unwrap_or_else(|| Duration::from_millis(25));
+        let fail_called_off = inner.faults.fail_move_called_off.clone();
+        let fail_unavailable = inner.faults.fail_move_unavailable.clone();
+
+        let (from_worker, machine_phase, machine_mem) = {
+            let fm = inner
+                .machines
+                .get(&spec.machine_id)
+                .ok_or_else(|| BackendError::NotFound(format!("machine {}", spec.machine_id)))?;
+            (
+                fm.info.on_worker.clone().unwrap_or_default(),
+                fm.info.phase,
+                fm.info.memory_bytes,
+            )
+        };
+        if !matches!(machine_phase, MachinePhase::Running | MachinePhase::Paused) {
+            return Err(BackendError::Conflict(format!(
+                "machine {} cannot move in phase {:?}",
+                spec.machine_id, machine_phase
+            )));
+        }
+
+        let target = if let Some(ref req_worker) = spec.to_worker {
+            pick_worker(&inner.workers, Some(req_worker.as_str()))?
+        } else {
+            inner
+                .workers
+                .iter()
+                .find(|w| {
+                    w.name != from_worker
+                        && w.membership == WorkerMembership::Serving
+                        && w.placement == WorkerPlacement::Included
+                        && w.health == WorkerHealth::Alive
+                })
+                .cloned()
+                .ok_or_else(|| {
+                    BackendError::Unavailable("no destination worker available".to_string())
+                })?
+        };
+        if let Some(src_w) = inner.workers.iter().find(|w| w.name == from_worker)
+            && src_w.architecture != target.architecture
+        {
+            return Err(BackendError::Conflict(format!(
+                "worker {} architecture {:?} does not match {:?}",
+                target.name, target.architecture, src_w.architecture
+            )));
+        }
+
+        if let Some(msg) = fail_unavailable {
+            return Err(BackendError::Unavailable(msg));
+        }
+
+        if let Some(why) = fail_called_off {
+            if let Some(fm) = inner.machines.get_mut(&spec.machine_id) {
+                fm.move_events = vec![
+                    MoveProgress {
+                        machine_id: spec.machine_id.clone(),
+                        from_worker: from_worker.clone(),
+                        to_worker: target.name.clone(),
+                        step: MoveStep::Preparing,
+                        round: None,
+                        remaining_bytes: Some(machine_mem),
+                        held_still: None,
+                        why: None,
+                    },
+                    MoveProgress {
+                        machine_id: spec.machine_id.clone(),
+                        from_worker,
+                        to_worker: target.name,
+                        step: MoveStep::Failed,
+                        round: Some(0),
+                        remaining_bytes: Some(machine_mem),
+                        held_still: None,
+                        why: Some(why.clone()),
+                    },
+                ];
+            }
+            return Err(BackendError::MoveCalledOff(why));
+        }
+
+        let fm = inner
+            .machines
+            .get_mut(&spec.machine_id)
+            .ok_or_else(|| BackendError::NotFound(format!("machine {}", spec.machine_id)))?;
+        fm.info.on_worker = Some(target.name.clone());
+        fm.info.moving_to = None;
+        fm.info.arriving_from = None;
+        fm.move_events = vec![
+            MoveProgress {
+                machine_id: spec.machine_id.clone(),
+                from_worker: from_worker.clone(),
+                to_worker: target.name.clone(),
+                step: MoveStep::Preparing,
+                round: None,
+                remaining_bytes: Some(machine_mem),
+                held_still: None,
+                why: None,
+            },
+            MoveProgress {
+                machine_id: spec.machine_id.clone(),
+                from_worker: from_worker.clone(),
+                to_worker: target.name.clone(),
+                step: MoveStep::CopyingMemory,
+                round: Some(0),
+                remaining_bytes: Some(machine_mem / 8),
+                held_still: None,
+                why: None,
+            },
+            MoveProgress {
+                machine_id: spec.machine_id.clone(),
+                from_worker: from_worker.clone(),
+                to_worker: target.name.clone(),
+                step: MoveStep::SwitchingOver,
+                round: Some(1),
+                remaining_bytes: Some(0),
+                held_still: Some(held_still),
+                why: None,
+            },
+            MoveProgress {
+                machine_id: spec.machine_id.clone(),
+                from_worker,
+                to_worker: target.name,
+                step: MoveStep::Done,
+                round: Some(1),
+                remaining_bytes: Some(0),
+                held_still: Some(held_still),
+                why: None,
+            },
+        ];
+        let _ = fm.watch_tx.send(fm.info.clone());
+        Ok(fm.info.clone())
+    }
+
+    async fn watch_move(&self, machine_id: &str) -> BackendResult<MoveProgressStream> {
+        let inner = self.inner.lock().await;
+        let fm = inner
+            .machines
+            .get(machine_id)
+            .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))?;
+        if fm.move_events.is_empty() {
+            return Err(BackendError::Conflict(format!(
+                "machine {machine_id} is not moving"
+            )));
+        }
+        let events = fm.move_events.clone();
+        Ok(Box::pin(tokio_stream::iter(events.into_iter().map(Ok))))
+    }
+
+    async fn bring_machine_back(
+        &self,
+        machine_id: &str,
+        silent: bool,
+    ) -> BackendResult<MachineInfo> {
+        let mut inner = self.inner.lock().await;
+        let target_silent = inner.faults.fail_move_unavailable.clone();
+        let fm = inner
+            .machines
+            .get_mut(machine_id)
+            .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))?;
+        let Some(from_worker) = fm.info.arriving_from.clone() else {
+            return Err(BackendError::Conflict(format!(
+                "machine {machine_id} is not arriving from a move"
+            )));
+        };
+        if target_silent.is_some() && !silent {
+            return Err(BackendError::Conflict(format!(
+                "target worker for machine {machine_id} is silent"
+            )));
+        }
+        fm.info.on_worker = Some(from_worker);
+        fm.info.arriving_from = None;
+        fm.info.moving_to = None;
+        let _ = fm.watch_tx.send(fm.info.clone());
+        Ok(fm.info.clone())
+    }
+
+    async fn update_machine_labels(
+        &self,
+        machine_id: &str,
+        labels: BTreeMap<String, String>,
+    ) -> BackendResult<MachineInfo> {
+        let mut inner = self.inner.lock().await;
+        let fm = inner
+            .machines
+            .get_mut(machine_id)
+            .ok_or_else(|| BackendError::NotFound(format!("machine {machine_id}")))?;
+        fm.info.labels = labels;
+        let _ = fm.watch_tx.send(fm.info.clone());
+        Ok(fm.info.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn spawn_on_worker(
+        fake: &FakeVirtaxBackend,
+        worker: Option<&str>,
+    ) -> (String, MachineInfo) {
+        let net_id = fake.ensure_network("vessi-test").await.expect("net");
+        let base = fake
+            .pull_image("docker.io/library/busybox:1.37", BTreeMap::new())
+            .await
+            .expect("pull");
+        let boot = fake
+            .copy_disk(&base.id, "boot-1", BTreeMap::new())
+            .await
+            .expect("copy");
+        let m = fake
+            .create_oci_machine(CreateOciSpec {
+                boot_disk_id: boot.id,
+                name: "vm-test".to_string(),
+                labels: BTreeMap::from([("vessi.dev/node".to_string(), "node-a".to_string())]),
+                network_id: net_id,
+                cpus: 1,
+                memory_bytes: 512 * 1024 * 1024,
+                worker: worker.map(str::to_string),
+                command: vec!["sleep".to_string()],
+                args: vec!["60".to_string()],
+                workdir: None,
+                user: None,
+                env: BTreeMap::new(),
+            })
+            .await
+            .expect("create_oci_machine");
+        (m.id.clone(), m)
+    }
+
+    #[tokio::test]
+    async fn multi_worker_placement_and_live_move_preserve_identity() {
+        let fake = FakeVirtaxBackend::new();
+        let workers = fake.list_workers().await.expect("workers");
+        assert_eq!(workers.len(), 2);
+
+        let (mid, src) = spawn_on_worker(&fake, Some("fake-worker-1")).await;
+        assert_eq!(src.on_worker.as_deref(), Some("fake-worker-1"));
+
+        let moved = fake
+            .move_machine(MoveMachineSpec {
+                machine_id: mid.clone(),
+                to_worker: Some("fake-worker-2".to_string()),
+                max_downtime: Some(Duration::from_millis(50)),
+            })
+            .await
+            .expect("move_machine");
+        assert_eq!(moved.id, src.id);
+        assert_eq!(moved.name, src.name);
+        assert_eq!(moved.address, src.address);
+        assert_eq!(moved.on_worker.as_deref(), Some("fake-worker-2"));
+        assert!(moved.moving_to.is_none());
+        assert!(moved.arriving_from.is_none());
+
+        let mut progress = fake.watch_move(&mid).await.expect("watch_move");
+        let mut steps = Vec::new();
+        while let Some(ev) = progress.next().await {
+            steps.push(ev.expect("event").step);
+        }
+        assert_eq!(
+            steps,
+            vec![
+                MoveStep::Preparing,
+                MoveStep::CopyingMemory,
+                MoveStep::SwitchingOver,
+                MoveStep::Done,
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn move_called_off_leaves_machine_on_source_worker() {
+        let fake = FakeVirtaxBackend::new();
+        let (mid, src) = spawn_on_worker(&fake, Some("fake-worker-1")).await;
+        fake.set_faults(FaultConfig {
+            fail_move_called_off: Some("dirty rate exceeded 50ms budget".to_string()),
+            ..Default::default()
+        })
+        .await;
+
+        let err = fake
+            .move_machine(MoveMachineSpec {
+                machine_id: mid.clone(),
+                to_worker: Some("fake-worker-2".to_string()),
+                max_downtime: Some(Duration::from_millis(50)),
+            })
+            .await
+            .expect_err("expected call-off");
+        assert!(matches!(err, BackendError::MoveCalledOff(_)));
+
+        let after = fake.get_machine(&mid).await.expect("get_machine");
+        assert_eq!(after.on_worker, src.on_worker);
+        assert_eq!(after.phase, MachinePhase::Running);
+    }
+
+    #[tokio::test]
+    async fn bring_machine_back_guards_non_arriving_and_silent_target() {
+        let fake = FakeVirtaxBackend::new();
+        let (mid, _) = spawn_on_worker(&fake, Some("fake-worker-1")).await;
+
+        // Reject when not arriving.
+        assert!(matches!(
+            fake.bring_machine_back(&mid, false).await,
+            Err(BackendError::Conflict(_))
+        ));
+
+        fake.leave_machine_arriving(&mid, "fake-worker-1", "fake-worker-2")
+            .await
+            .expect("leave arriving");
+        fake.set_faults(FaultConfig {
+            fail_move_unavailable: Some("worker-2 silent".to_string()),
+            ..Default::default()
+        })
+        .await;
+
+        // Silent target refused without silent=true.
+        assert!(matches!(
+            fake.bring_machine_back(&mid, false).await,
+            Err(BackendError::Conflict(_))
+        ));
+
+        // Explicit silent=true rolls back to source worker.
+        let rolled_back = fake.bring_machine_back(&mid, true).await.expect("rollback");
+        assert_eq!(rolled_back.on_worker.as_deref(), Some("fake-worker-1"));
+        assert!(rolled_back.arriving_from.is_none());
+    }
+
+    #[tokio::test]
+    async fn update_machine_labels_preserves_machine_name() {
+        let fake = FakeVirtaxBackend::new();
+        let (mid, src) = spawn_on_worker(&fake, Some("fake-worker-1")).await;
+        let updated = fake
+            .update_machine_labels(
+                &mid,
+                BTreeMap::from([
+                    ("vessi.dev/node".to_string(), "node-b".to_string()),
+                    ("vessi.dev/owner-epoch".to_string(), "2".to_string()),
+                ]),
+            )
+            .await
+            .expect("update labels");
+        assert_eq!(updated.name, src.name);
+        assert_eq!(
+            updated.labels.get("vessi.dev/node").map(String::as_str),
+            Some("node-b")
+        );
+        assert_eq!(
+            updated
+                .labels
+                .get("vessi.dev/owner-epoch")
+                .map(String::as_str),
+            Some("2")
+        );
     }
 }
