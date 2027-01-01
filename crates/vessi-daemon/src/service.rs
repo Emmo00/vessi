@@ -19,23 +19,25 @@ use vessi_core::checkpoint::{
     read_manifest, validate_restore_compat, write_manifest,
 };
 use vessi_core::state::{
-    ContainerPhase, ContainerRecord, ImageRecord, SandboxPhase, SandboxRecord, StateStore,
-    VessiState,
+    AdoptionSpec, ContainerPhase, ContainerRecord, ImageRecord, OwnershipState, SandboxPhase,
+    SandboxRecord, StateStore, VessiState,
 };
 use vessi_core::validation::{
     validate_container_config, validate_options_empty, validate_runtime_handler,
     validate_sandbox_config,
 };
 use vessi_core::{
-    CRI_API_VERSION, LABEL_CONTAINER_ID, LABEL_IMAGE_REF, LABEL_MANAGED, LABEL_NODE,
-    LABEL_SANDBOX_ID, RESTORE_ANNOTATION, RUNTIME_NAME, RUNTIME_VERSION,
+    ADOPT_MACHINE_ANNOTATION, CRI_API_VERSION, EXPECTED_EPOCH_ANNOTATION, LABEL_BOOT_DISK_ID,
+    LABEL_CONTAINER_ID, LABEL_IMAGE_DIGEST, LABEL_IMAGE_REF, LABEL_MANAGED, LABEL_MIGRATION_TOKEN,
+    LABEL_NODE, LABEL_OWNER_EPOCH, LABEL_SANDBOX_ID, MIGRATION_TOKEN_ANNOTATION,
+    RESTORE_ANNOTATION, RUNTIME_NAME, RUNTIME_VERSION,
 };
 use vessi_cri::runtime::v1::image_service_server::ImageService;
 use vessi_cri::runtime::v1::runtime_service_server::RuntimeService;
 use vessi_cri::runtime::v1::*;
 
 use crate::logs::spawn_log_pump;
-use crate::reconcile::ended_to_exit_code;
+use crate::reconcile::{ended_to_exit_code, reconcile_on_startup_with_worker};
 
 type BoxStream<T> = Pin<Box<dyn Stream<Item = Result<T, Status>> + Send + 'static>>;
 
@@ -65,13 +67,14 @@ impl ContainerTasks {
 /// restart reconciliation. `CheckpointPod` and `RestorePod` land in Phase 3.
 #[derive(Clone)]
 pub struct VessiService {
-    backend: Arc<dyn VirtaxBackend>,
-    store: Arc<StateStore>,
-    state: Arc<Mutex<VessiState>>,
+    pub(crate) backend: Arc<dyn VirtaxBackend>,
+    pub(crate) store: Arc<StateStore>,
+    pub(crate) state: Arc<Mutex<VessiState>>,
     tasks: Arc<Mutex<HashMap<String, ContainerTasks>>>,
-    node_name: String,
+    container_locks: Arc<Mutex<HashMap<String, Arc<Mutex<()>>>>>,
+    pub(crate) node_name: String,
     network_name: String,
-    virtax_worker: Option<String>,
+    pub(crate) virtax_worker: Option<String>,
 }
 
 impl VessiService {
@@ -87,6 +90,7 @@ impl VessiService {
             store,
             state: Arc::new(Mutex::new(initial)),
             tasks: Arc::new(Mutex::new(HashMap::new())),
+            container_locks: Arc::new(Mutex::new(HashMap::new())),
             node_name: node_name.into(),
             network_name: network_name.into(),
             virtax_worker: None,
@@ -99,14 +103,57 @@ impl VessiService {
         self
     }
 
-    /// Resumes log pumps and exit watchers for containers already `Running` after restart (R6).
+    pub(crate) async fn lock_container(&self, container_id: &str) -> Arc<Mutex<()>> {
+        let mut locks = self.container_locks.lock().await;
+        locks
+            .entry(container_id.to_string())
+            .or_insert_with(|| Arc::new(Mutex::new(())))
+            .clone()
+    }
+
+    async fn drop_container_lock_entry(&self, container_id: &str) {
+        self.container_locks.lock().await.remove(container_id);
+    }
+
+    /// Reconciles local persisted state against Virtax across all per-container locks.
+    pub async fn reconcile(&self) -> Result<(), BackendError> {
+        let mut cids: Vec<String> = {
+            let state = self.state.lock().await;
+            state.containers.keys().cloned().collect()
+        };
+        cids.sort();
+        let mut lock_arcs = Vec::with_capacity(cids.len());
+        for cid in &cids {
+            lock_arcs.push(self.lock_container(cid).await);
+        }
+        let mut _guards = Vec::with_capacity(lock_arcs.len());
+        for arc in &lock_arcs {
+            _guards.push(arc.lock().await);
+        }
+        let mut state = self.state.lock().await;
+        reconcile_on_startup_with_worker(
+            &self.backend,
+            &self.store,
+            &mut state,
+            &self.node_name,
+            &self.network_name,
+            self.virtax_worker.as_deref(),
+        )
+        .await
+    }
+
+    /// Resumes log pumps and exit watchers for owned containers already `Running` after restart (R6).
     pub async fn resume_running_tasks(&self) {
         let to_resume: Vec<(String, String, PathBuf)> = {
             let state = self.state.lock().await;
             state
                 .containers
                 .values()
-                .filter(|c| c.phase == ContainerPhase::Running && c.machine_id.is_some())
+                .filter(|c| {
+                    c.phase == ContainerPhase::Running
+                        && c.machine_id.is_some()
+                        && matches!(c.ownership, OwnershipState::Owned { .. })
+                })
                 .filter_map(|c| {
                     let sbx = state.sandboxes.get(&c.sandbox_id)?;
                     let mid = c.machine_id.clone()?;
@@ -117,6 +164,19 @@ impl VessiService {
         };
         for (cid, mid, full_log) in to_resume {
             self.start_container_tasks(cid, mid, full_log).await;
+        }
+    }
+
+    pub(crate) async fn ensure_container_tasks_running(
+        &self,
+        container_id: String,
+        machine_id: String,
+        full_log_path: PathBuf,
+    ) {
+        let already_running = self.tasks.lock().await.contains_key(&container_id);
+        if !already_running {
+            self.start_container_tasks(container_id, machine_id, full_log_path)
+                .await;
         }
     }
 
@@ -145,7 +205,7 @@ impl VessiService {
         Ok(id)
     }
 
-    fn persist_locked(&self, state: &VessiState) -> Result<(), Status> {
+    pub(crate) fn persist_locked(&self, state: &VessiState) -> Result<(), Status> {
         self.store
             .save(state)
             .map_err(|e| Status::internal(format!("failed to persist state: {e}")))
@@ -194,7 +254,9 @@ impl VessiService {
                         };
                         let exit_code = ended.as_ref().map(ended_to_exit_code).unwrap_or(0);
                         let mut state = state_arc.lock().await;
-                        if let Some(ctr) = state.containers.get_mut(&cid_watch) {
+                        if let Some(ctr) = state.containers.get_mut(&cid_watch)
+                            && !matches!(ctr.ownership, OwnershipState::Relinquished { .. })
+                        {
                             ctr.phase = ContainerPhase::Exited;
                             ctr.finished_at_ns.get_or_insert(now_ns);
                             ctr.exit_code = Some(exit_code);
@@ -226,13 +288,23 @@ impl VessiService {
         }
     }
 
-    async fn abort_container_tasks(&self, container_id: &str) {
+    pub(crate) async fn abort_container_tasks(&self, container_id: &str) {
         if let Some(t) = self.tasks.lock().await.remove(container_id) {
             t.abort();
         }
     }
 
-    async fn cleanup_container_resources(&self, ctr: &ContainerRecord) -> Result<(), Status> {
+    async fn cleanup_owned_container_resources(
+        &self,
+        ctr: &ContainerRecord,
+        _guard: &tokio::sync::MutexGuard<'_, ()>,
+    ) -> Result<(), Status> {
+        if !matches!(ctr.ownership, OwnershipState::Owned { .. }) {
+            return Err(Status::failed_precondition(format!(
+                "container '{}' cannot be cleaned up while ownership is {:?}",
+                ctr.id, ctr.ownership
+            )));
+        }
         self.abort_container_tasks(&ctr.id).await;
         if let Some(ref mid) = ctr.machine_id {
             self.backend
@@ -253,7 +325,7 @@ impl VessiService {
     }
 }
 
-fn backend_to_status(err: BackendError) -> Status {
+pub(crate) fn backend_to_status(err: BackendError) -> Status {
     match err {
         BackendError::NotFound(m) => Status::not_found(m),
         BackendError::Invalid(m) => Status::invalid_argument(m),
@@ -265,7 +337,7 @@ fn backend_to_status(err: BackendError) -> Status {
     }
 }
 
-fn resolve_log_path(log_directory: &str, log_path: &str) -> PathBuf {
+pub(crate) fn resolve_log_path(log_directory: &str, log_path: &str) -> PathBuf {
     if log_path.is_empty() {
         return PathBuf::new();
     }
@@ -553,6 +625,18 @@ impl RuntimeService for VessiService {
 
         // R12: validate restore annotation upfront so a bad annotation never falls back to cold boot.
         let restore_from = config.annotations.get(RESTORE_ANNOTATION).cloned();
+        let adopt_machine = config.annotations.get(ADOPT_MACHINE_ANNOTATION).cloned();
+        let mig_token = config.annotations.get(MIGRATION_TOKEN_ANNOTATION).cloned();
+        let expected_epoch_raw = config.annotations.get(EXPECTED_EPOCH_ANNOTATION).cloned();
+
+        if restore_from.is_some()
+            && (adopt_machine.is_some() || mig_token.is_some() || expected_epoch_raw.is_some())
+        {
+            return Err(Status::invalid_argument(format!(
+                "'{RESTORE_ANNOTATION}' cannot be combined with live-migration adoption annotations"
+            )));
+        }
+
         if let Some(ref name) = restore_from {
             let ckpt_dir = self.store.checkpoints_dir().join(name);
             read_manifest(&ckpt_dir).map_err(|e| {
@@ -561,6 +645,45 @@ impl RuntimeService for VessiService {
                 ))
             })?;
         }
+
+        let adoption =
+            if adopt_machine.is_some() || mig_token.is_some() || expected_epoch_raw.is_some() {
+                let machine_id = adopt_machine.filter(|s| !s.is_empty()).ok_or_else(|| {
+                    Status::invalid_argument(format!(
+                        "missing or empty annotation '{ADOPT_MACHINE_ANNOTATION}'"
+                    ))
+                })?;
+                let token = mig_token.filter(|s| !s.is_empty()).ok_or_else(|| {
+                    Status::invalid_argument(format!(
+                        "missing or empty annotation '{MIGRATION_TOKEN_ANNOTATION}'"
+                    ))
+                })?;
+                let epoch_str = expected_epoch_raw.ok_or_else(|| {
+                    Status::invalid_argument(format!(
+                        "missing annotation '{EXPECTED_EPOCH_ANNOTATION}'"
+                    ))
+                })?;
+                let expected_epoch: u64 = epoch_str.parse().map_err(|_| {
+                    Status::invalid_argument(format!(
+                        "invalid '{EXPECTED_EPOCH_ANNOTATION}' value '{epoch_str}'"
+                    ))
+                })?;
+                if expected_epoch < 2 {
+                    return Err(Status::invalid_argument(format!(
+                        "'{EXPECTED_EPOCH_ANNOTATION}' must be >= 2 (got {expected_epoch})"
+                    )));
+                }
+                self.backend.get_machine(&machine_id).await.map_err(|e| {
+                    Status::failed_precondition(format!("cannot adopt machine '{machine_id}': {e}"))
+                })?;
+                Some(AdoptionSpec {
+                    machine_id,
+                    token,
+                    expected_epoch,
+                })
+            } else {
+                None
+            };
 
         let meta = config
             .metadata
@@ -580,10 +703,27 @@ impl RuntimeService for VessiService {
             annotations: config.annotations.into_iter().collect(),
             labels: config.labels.into_iter().collect(),
             restore_from,
+            adoption: adoption.clone(),
             ip: None,
         };
 
         let mut state = self.state.lock().await;
+        if let Some(ref adopt) = adoption
+            && (state
+                .containers
+                .values()
+                .any(|c| c.machine_id.as_deref() == Some(adopt.machine_id.as_str()))
+                || state.sandboxes.values().any(|s| {
+                    s.adoption
+                        .as_ref()
+                        .is_some_and(|a| a.machine_id == adopt.machine_id)
+                }))
+        {
+            return Err(Status::already_exists(format!(
+                "machine '{}' is already referenced by a local sandbox or container",
+                adopt.machine_id
+            )));
+        }
         if state.sandboxes.values().any(|s| {
             s.name == record.name
                 && s.namespace == record.namespace
@@ -609,7 +749,7 @@ impl RuntimeService for VessiService {
         let sbx_id = request.into_inner().pod_sandbox_id;
 
         // Idempotent: stopping an unknown or already-stopped sandbox succeeds.
-        let containers_to_stop: Vec<(String, Option<String>)> = {
+        let mut cids: Vec<String> = {
             let state = self.state.lock().await;
             if !state.sandboxes.contains_key(&sbx_id) {
                 return Ok(Response::new(StopPodSandboxResponse {}));
@@ -618,13 +758,50 @@ impl RuntimeService for VessiService {
                 .containers
                 .values()
                 .filter(|c| c.sandbox_id == sbx_id)
-                .map(|c| (c.id.clone(), c.machine_id.clone()))
+                .map(|c| c.id.clone())
                 .collect()
         };
+        cids.sort();
 
-        for (cid, mid) in &containers_to_stop {
-            self.abort_container_tasks(cid).await;
-            if let Some(m) = mid {
+        // Acquire per-container locks in sorted order before inspecting or mutating state.
+        let mut lock_arcs = Vec::with_capacity(cids.len());
+        for cid in &cids {
+            lock_arcs.push(self.lock_container(cid).await);
+        }
+        let mut _guards = Vec::with_capacity(lock_arcs.len());
+        for arc in &lock_arcs {
+            _guards.push(arc.lock().await);
+        }
+
+        let containers_to_stop: Vec<ContainerRecord> = {
+            let state = self.state.lock().await;
+            if !state.sandboxes.contains_key(&sbx_id) {
+                return Ok(Response::new(StopPodSandboxResponse {}));
+            }
+            let ctrs: Vec<ContainerRecord> = cids
+                .iter()
+                .filter_map(|cid| state.containers.get(cid).cloned())
+                .collect();
+            for ctr in &ctrs {
+                if matches!(
+                    ctr.ownership,
+                    OwnershipState::FrozenForMove { .. } | OwnershipState::Adopting { .. }
+                ) {
+                    return Err(Status::failed_precondition(format!(
+                        "sandbox '{sbx_id}' cannot be stopped while container '{}' is in ownership state {:?}",
+                        ctr.id, ctr.ownership
+                    )));
+                }
+            }
+            ctrs
+        };
+
+        for ctr in &containers_to_stop {
+            self.abort_container_tasks(&ctr.id).await;
+            if matches!(ctr.ownership, OwnershipState::Owned { .. })
+                && ctr.phase != ContainerPhase::Exited
+                && let Some(ref m) = ctr.machine_id
+            {
                 self.backend
                     .stop_machine(m, true)
                     .await
@@ -634,13 +811,13 @@ impl RuntimeService for VessiService {
 
         let now_ns = Utc::now().timestamp_nanos_opt().unwrap_or_default();
         let mut state = self.state.lock().await;
-        for (cid, _) in containers_to_stop {
-            if let Some(ctr) = state.containers.get_mut(&cid)
-                && ctr.phase != ContainerPhase::Exited
+        for ctr in containers_to_stop {
+            if let Some(c) = state.containers.get_mut(&ctr.id)
+                && c.phase != ContainerPhase::Exited
             {
-                ctr.phase = ContainerPhase::Exited;
-                ctr.finished_at_ns.get_or_insert(now_ns);
-                ctr.exit_code.get_or_insert(0);
+                c.phase = ContainerPhase::Exited;
+                c.finished_at_ns.get_or_insert(now_ns);
+                c.exit_code.get_or_insert(0);
             }
         }
         if let Some(sbx) = state.sandboxes.get_mut(&sbx_id) {
@@ -657,7 +834,7 @@ impl RuntimeService for VessiService {
     ) -> Result<Response<RemovePodSandboxResponse>, Status> {
         let sbx_id = request.into_inner().pod_sandbox_id;
 
-        let containers: Vec<ContainerRecord> = {
+        let mut cids: Vec<String> = {
             let state = self.state.lock().await;
             if !state.sandboxes.contains_key(&sbx_id) {
                 return Ok(Response::new(RemovePodSandboxResponse {}));
@@ -666,20 +843,78 @@ impl RuntimeService for VessiService {
                 .containers
                 .values()
                 .filter(|c| c.sandbox_id == sbx_id)
-                .cloned()
+                .map(|c| c.id.clone())
                 .collect()
+        };
+        cids.sort();
+
+        // Acquire per-container locks in sorted order before inspecting or mutating state.
+        let mut lock_arcs = Vec::with_capacity(cids.len());
+        for cid in &cids {
+            lock_arcs.push(self.lock_container(cid).await);
+        }
+        let mut guards = Vec::with_capacity(lock_arcs.len());
+        for arc in &lock_arcs {
+            guards.push(arc.lock().await);
+        }
+
+        let containers: Vec<ContainerRecord> = {
+            let state = self.state.lock().await;
+            if !state.sandboxes.contains_key(&sbx_id) {
+                return Ok(Response::new(RemovePodSandboxResponse {}));
+            }
+            let ctrs: Vec<ContainerRecord> = cids
+                .iter()
+                .filter_map(|cid| state.containers.get(cid).cloned())
+                .collect();
+            for ctr in &ctrs {
+                if matches!(
+                    ctr.ownership,
+                    OwnershipState::FrozenForMove { .. } | OwnershipState::Adopting { .. }
+                ) {
+                    return Err(Status::failed_precondition(format!(
+                        "sandbox '{sbx_id}' cannot be removed while container '{}' is in ownership state {:?}",
+                        ctr.id, ctr.ownership
+                    )));
+                }
+            }
+            ctrs
         };
 
         for ctr in &containers {
-            self.cleanup_container_resources(ctr).await?;
+            match ctr.ownership {
+                OwnershipState::Owned { .. } => {
+                    let idx = cids
+                        .iter()
+                        .position(|id| id == &ctr.id)
+                        .ok_or_else(|| Status::internal("missing container lock guard"))?;
+                    self.cleanup_owned_container_resources(ctr, &guards[idx])
+                        .await?;
+                }
+                OwnershipState::Relinquished { .. } => {
+                    self.abort_container_tasks(&ctr.id).await;
+                }
+                OwnershipState::FrozenForMove { .. } | OwnershipState::Adopting { .. } => {
+                    return Err(Status::failed_precondition(format!(
+                        "sandbox '{sbx_id}' cannot be removed while container '{}' is in ownership state {:?}",
+                        ctr.id, ctr.ownership
+                    )));
+                }
+            }
         }
 
         let mut state = self.state.lock().await;
-        for ctr in containers {
+        for ctr in &containers {
             state.containers.remove(&ctr.id);
         }
         state.sandboxes.remove(&sbx_id);
         self.persist_locked(&state)?;
+        drop(state);
+        drop(guards);
+
+        for cid in &cids {
+            self.drop_container_lock_entry(cid).await;
+        }
 
         Ok(Response::new(RemovePodSandboxResponse {}))
     }
@@ -783,7 +1018,7 @@ impl RuntimeService for VessiService {
             .config
             .ok_or_else(|| Status::invalid_argument("missing container config"))?;
 
-        let (restore_from, base_disk_info, resolved_restore_image) = {
+        let (adoption, restore_from, base_disk_info, resolved_image, resolved_digest) = {
             let state = self.state.lock().await;
             let sbx = state
                 .sandboxes
@@ -807,11 +1042,33 @@ impl RuntimeService for VessiService {
                 .as_ref()
                 .map(|i| i.image.as_str())
                 .unwrap_or_default();
-            if let Some(ref ckpt_name) = sbx.restore_from {
+            if let Some(ref adopt) = sbx.adoption {
+                let (res_ref, res_digest) =
+                    if let Some(img) = find_image_in_state(&state, requested_image) {
+                        (
+                            img.image_ref.clone(),
+                            img.repo_digests.first().cloned().unwrap_or_default(),
+                        )
+                    } else {
+                        let d = if requested_image.contains("@sha256:") {
+                            requested_image.to_string()
+                        } else {
+                            String::new()
+                        };
+                        (requested_image.to_string(), d)
+                    };
+                (
+                    Some(adopt.clone()),
+                    None,
+                    None,
+                    Some(res_ref),
+                    Some(res_digest),
+                )
+            } else if let Some(ref ckpt_name) = sbx.restore_from {
                 let resolved = find_image_in_state(&state, requested_image)
                     .map(|img| img.image_ref.clone())
                     .unwrap_or_else(|| requested_image.to_string());
-                (Some(ckpt_name.clone()), None, Some(resolved))
+                (None, Some(ckpt_name.clone()), None, Some(resolved), None)
             } else {
                 let img = find_image_in_state(&state, requested_image).ok_or_else(|| {
                     Status::not_found(format!(
@@ -821,7 +1078,9 @@ impl RuntimeService for VessiService {
                 let digest = img.repo_digests.first().cloned().unwrap_or_default();
                 (
                     None,
+                    None,
                     Some((img.id.clone(), img.image_ref.clone(), digest)),
+                    None,
                     None,
                 )
             }
@@ -834,61 +1093,121 @@ impl RuntimeService for VessiService {
         disk_labels.insert(LABEL_SANDBOX_ID.to_string(), sbx_id.clone());
         disk_labels.insert(LABEL_CONTAINER_ID.to_string(), container_id.clone());
 
-        // R12: annotation-based restore validates strictly and never falls back to cold boot.
-        let (base_disk_id, boot_disk_id, image_ref, image_digest, from_point_id, deny_egress) =
-            if let Some(ckpt_name) = restore_from {
-                let ckpt_dir = self.store.checkpoints_dir().join(&ckpt_name);
-                let manifest = read_manifest(&ckpt_dir).map_err(|e| {
+        // Adoption skips disk/VM creation and validates image identity against source machine labels.
+        let (
+            base_disk_id,
+            boot_disk_id,
+            machine_id,
+            image_ref,
+            image_digest,
+            from_point_id,
+            deny_egress,
+            ownership,
+        ) = if let Some(adopt) = adoption {
+            let machine = self
+                .backend
+                .get_machine(&adopt.machine_id)
+                .await
+                .map_err(|e| {
                     Status::failed_precondition(format!(
-                        "restore checkpoint '{ckpt_name}' is invalid or missing: {e}"
+                        "cannot adopt machine '{}': {e}",
+                        adopt.machine_id
                     ))
                 })?;
-                let expected = build_restore_expectation(
-                    &config,
-                    resolved_restore_image.unwrap_or_default(),
-                    &env,
-                    cpus,
-                    memory_bytes,
-                );
-                validate_restore_compat(&manifest, &expected).map_err(|e| {
-                    Status::failed_precondition(format!(
-                        "restore checkpoint '{ckpt_name}' is incompatible: {e}"
-                    ))
-                })?;
-                let boot_disk = self
-                    .backend
-                    .copy_point_boot_disk(
-                        &manifest.point_id,
-                        &format!("vessi-{container_id}"),
-                        disk_labels,
-                    )
-                    .await
-                    .map_err(backend_to_status)?;
-                (
-                    None,
-                    boot_disk.id,
-                    manifest.image_ref,
-                    manifest.image_digest,
-                    Some(manifest.point_id),
-                    manifest.deny_egress,
+            let src_ref = machine.labels.get(LABEL_IMAGE_REF).ok_or_else(|| {
+                Status::failed_precondition(format!(
+                    "source machine '{}' is missing '{LABEL_IMAGE_REF}' label",
+                    adopt.machine_id
+                ))
+            })?;
+            let src_digest = machine
+                .labels
+                .get(LABEL_IMAGE_DIGEST)
+                .cloned()
+                .unwrap_or_default();
+            let req_ref = resolved_image.unwrap_or_default();
+            let req_digest = resolved_digest.unwrap_or_default();
+            if req_ref != *src_ref {
+                return Err(Status::failed_precondition(format!(
+                    "adoption image mismatch: requested '{req_ref}', source machine runs '{src_ref}'"
+                )));
+            }
+            if !req_digest.is_empty() && !src_digest.is_empty() && req_digest != src_digest {
+                return Err(Status::failed_precondition(format!(
+                    "adoption image digest mismatch: requested '{req_digest}', source machine runs '{src_digest}'"
+                )));
+            }
+            (
+                None,
+                None,
+                Some(adopt.machine_id),
+                src_ref.clone(),
+                src_digest,
+                machine.from_point,
+                false,
+                OwnershipState::Adopting {
+                    epoch: adopt.expected_epoch,
+                    token: adopt.token,
+                },
+            )
+        } else if let Some(ckpt_name) = restore_from {
+            // R12: annotation-based restore validates strictly and never falls back to cold boot.
+            let ckpt_dir = self.store.checkpoints_dir().join(&ckpt_name);
+            let manifest = read_manifest(&ckpt_dir).map_err(|e| {
+                Status::failed_precondition(format!(
+                    "restore checkpoint '{ckpt_name}' is invalid or missing: {e}"
+                ))
+            })?;
+            let expected = build_restore_expectation(
+                &config,
+                resolved_image.unwrap_or_default(),
+                &env,
+                cpus,
+                memory_bytes,
+            );
+            validate_restore_compat(&manifest, &expected).map_err(|e| {
+                Status::failed_precondition(format!(
+                    "restore checkpoint '{ckpt_name}' is incompatible: {e}"
+                ))
+            })?;
+            let boot_disk = self
+                .backend
+                .copy_point_boot_disk(
+                    &manifest.point_id,
+                    &format!("vessi-{container_id}"),
+                    disk_labels,
                 )
-            } else {
-                let (base_id, img_ref, img_digest) = base_disk_info
-                    .ok_or_else(|| Status::internal("missing base image metadata"))?;
-                let boot_disk = self
-                    .backend
-                    .copy_disk(&base_id, &format!("vessi-{container_id}"), disk_labels)
-                    .await
-                    .map_err(backend_to_status)?;
-                (
-                    Some(base_id),
-                    boot_disk.id,
-                    img_ref,
-                    img_digest,
-                    None,
-                    false,
-                )
-            };
+                .await
+                .map_err(backend_to_status)?;
+            (
+                None,
+                Some(boot_disk.id),
+                None,
+                manifest.image_ref,
+                manifest.image_digest,
+                Some(manifest.point_id),
+                manifest.deny_egress,
+                OwnershipState::Owned { epoch: 1 },
+            )
+        } else {
+            let (base_id, img_ref, img_digest) =
+                base_disk_info.ok_or_else(|| Status::internal("missing base image metadata"))?;
+            let boot_disk = self
+                .backend
+                .copy_disk(&base_id, &format!("vessi-{container_id}"), disk_labels)
+                .await
+                .map_err(backend_to_status)?;
+            (
+                Some(base_id),
+                Some(boot_disk.id),
+                None,
+                img_ref,
+                img_digest,
+                None,
+                false,
+                OwnershipState::Owned { epoch: 1 },
+            )
+        };
 
         let meta = config
             .metadata
@@ -901,6 +1220,7 @@ impl RuntimeService for VessiService {
             Some(config.working_dir.clone())
         };
 
+        let cleanup_boot_disk = boot_disk_id.clone();
         let record = ContainerRecord {
             id: container_id.clone(),
             sandbox_id: sbx_id,
@@ -916,8 +1236,8 @@ impl RuntimeService for VessiService {
             cpus,
             memory_bytes,
             base_disk_id,
-            boot_disk_id: Some(boot_disk_id.clone()),
-            machine_id: None,
+            boot_disk_id,
+            machine_id,
             from_point_id,
             deny_egress,
             log_path: config.log_path,
@@ -929,6 +1249,7 @@ impl RuntimeService for VessiService {
             reason: None,
             labels: config.labels.into_iter().collect(),
             annotations: config.annotations.into_iter().collect(),
+            ownership,
         };
 
         let mut state = self.state.lock().await;
@@ -936,7 +1257,9 @@ impl RuntimeService for VessiService {
         if let Err(err) = self.persist_locked(&state) {
             state.containers.remove(&container_id);
             drop(state);
-            let _ = self.backend.remove_disk(&boot_disk_id).await;
+            if let Some(disk_id) = cleanup_boot_disk {
+                let _ = self.backend.remove_disk(&disk_id).await;
+            }
             return Err(err);
         }
 
@@ -949,9 +1272,10 @@ impl RuntimeService for VessiService {
         request: Request<StartContainerRequest>,
     ) -> Result<Response<StartContainerResponse>, Status> {
         let container_id = request.into_inner().container_id;
-        let network_id = self.ensure_network_id().await?;
+        let lock = self.lock_container(&container_id).await;
+        let _guard = lock.lock().await;
 
-        let (ctr, log_dir) = {
+        let (ctr, sbx_adoption, log_dir) = {
             let state = self.state.lock().await;
             let ctr = state
                 .containers
@@ -964,14 +1288,144 @@ impl RuntimeService for VessiService {
                     ctr.phase
                 )));
             }
-            let log_dir = state
+            let (sbx_adoption, log_dir) = state
                 .sandboxes
                 .get(&ctr.sandbox_id)
-                .map(|s| s.log_directory.clone())
-                .unwrap_or_default();
-            (ctr, log_dir)
+                .map(|s| (s.adoption.clone(), s.log_directory.clone()))
+                .unwrap_or((None, String::new()));
+            (ctr, sbx_adoption, log_dir)
         };
 
+        if let Some(adopt) = sbx_adoption {
+            // Check no other local container already references this machine.
+            {
+                let state = self.state.lock().await;
+                if state.containers.values().any(|c| {
+                    c.id != container_id
+                        && c.machine_id.as_deref() == Some(adopt.machine_id.as_str())
+                }) {
+                    return Err(Status::already_exists(format!(
+                        "machine '{}' is already owned by another local container",
+                        adopt.machine_id
+                    )));
+                }
+            }
+
+            let machine = self
+                .backend
+                .get_machine(&adopt.machine_id)
+                .await
+                .map_err(backend_to_status)?;
+            if machine.phase != MachinePhase::Running {
+                return Err(Status::failed_precondition(format!(
+                    "cannot adopt machine '{}' in phase {:?}",
+                    adopt.machine_id, machine.phase
+                )));
+            }
+            if machine.moving_to.is_some() || machine.arriving_from.is_some() {
+                return Err(Status::failed_precondition(format!(
+                    "cannot adopt machine '{}' while move is still in flight",
+                    adopt.machine_id
+                )));
+            }
+            if let Some(ref expected_worker) = self.virtax_worker
+                && machine.on_worker.as_deref() != Some(expected_worker.as_str())
+            {
+                return Err(Status::failed_precondition(format!(
+                    "machine '{}' is on worker {:?}, expected '{}'",
+                    adopt.machine_id, machine.on_worker, expected_worker
+                )));
+            }
+
+            let pre_adopt_ok = machine
+                .labels
+                .get(LABEL_MIGRATION_TOKEN)
+                .map(String::as_str)
+                == Some(adopt.token.as_str())
+                && machine
+                    .labels
+                    .get(LABEL_OWNER_EPOCH)
+                    .and_then(|s| s.parse::<u64>().ok())
+                    .is_some_and(|src_epoch| src_epoch + 1 == adopt.expected_epoch);
+            let idempotent_retry_ok = machine.labels.get(LABEL_NODE).map(String::as_str)
+                == Some(self.node_name.as_str())
+                && machine.labels.get(LABEL_CONTAINER_ID).map(String::as_str)
+                    == Some(container_id.as_str())
+                && machine
+                    .labels
+                    .get(LABEL_OWNER_EPOCH)
+                    .and_then(|s| s.parse::<u64>().ok())
+                    == Some(adopt.expected_epoch);
+            if !pre_adopt_ok && !idempotent_retry_ok {
+                return Err(Status::failed_precondition(format!(
+                    "machine '{}' labels do not authorize adoption for token '{}' at epoch {}",
+                    adopt.machine_id, adopt.token, adopt.expected_epoch
+                )));
+            }
+
+            // Step A: Persist Adopting(E+1, token) BEFORE updating Virtax ownership labels.
+            let now_ns = Utc::now().timestamp_nanos_opt().unwrap_or_default();
+            {
+                let mut state = self.state.lock().await;
+                if let Some(c) = state.containers.get_mut(&container_id) {
+                    c.ownership = OwnershipState::Adopting {
+                        epoch: adopt.expected_epoch,
+                        token: adopt.token.clone(),
+                    };
+                    c.started_at_ns = Some(now_ns);
+                }
+                if let Some(s) = state.sandboxes.get_mut(&ctr.sandbox_id) {
+                    s.ip = machine.address.clone();
+                }
+                self.persist_locked(&state)?;
+            }
+
+            // Step B: Update Virtax ownership labels (preserving image/boot-disk metadata).
+            let mut updated_labels = machine.labels.clone();
+            updated_labels.insert(LABEL_MANAGED.to_string(), "true".to_string());
+            updated_labels.insert(LABEL_NODE.to_string(), self.node_name.clone());
+            updated_labels.insert(LABEL_SANDBOX_ID.to_string(), ctr.sandbox_id.clone());
+            updated_labels.insert(LABEL_CONTAINER_ID.to_string(), container_id.clone());
+            updated_labels.insert(
+                LABEL_OWNER_EPOCH.to_string(),
+                adopt.expected_epoch.to_string(),
+            );
+            updated_labels.remove(LABEL_MIGRATION_TOKEN);
+            self.backend
+                .update_machine_labels(&adopt.machine_id, updated_labels)
+                .await
+                .map_err(backend_to_status)?;
+
+            // Step C: Persist Owned(E+1) + Running AFTER Virtax label update succeeds.
+            {
+                let mut state = self.state.lock().await;
+                if let Some(c) = state.containers.get_mut(&container_id) {
+                    c.ownership = OwnershipState::Owned {
+                        epoch: adopt.expected_epoch,
+                    };
+                    c.phase = ContainerPhase::Running;
+                }
+                self.persist_locked(&state)?;
+            }
+
+            let full_log_path = resolve_log_path(&log_dir, &ctr.log_path);
+            self.start_container_tasks(
+                container_id.clone(),
+                adopt.machine_id.clone(),
+                full_log_path,
+            )
+            .await;
+
+            info!(
+                container_id = %container_id,
+                machine_id = %adopt.machine_id,
+                epoch = adopt.expected_epoch,
+                "StartContainer adopted live-migrated machine"
+            );
+            return Ok(Response::new(StartContainerResponse {}));
+        }
+
+        let network_id = self.ensure_network_id().await?;
         let boot_disk_id = ctr.boot_disk_id.clone().ok_or_else(|| {
             Status::failed_precondition(format!("container '{container_id}' has no boot disk"))
         })?;
@@ -979,6 +1433,12 @@ impl RuntimeService for VessiService {
         let mut labels = self.base_labels();
         labels.insert(LABEL_SANDBOX_ID.to_string(), ctr.sandbox_id.clone());
         labels.insert(LABEL_CONTAINER_ID.to_string(), container_id.clone());
+        labels.insert(LABEL_OWNER_EPOCH.to_string(), "1".to_string());
+        labels.insert(LABEL_IMAGE_REF.to_string(), ctr.image_ref.clone());
+        labels.insert(LABEL_BOOT_DISK_ID.to_string(), boot_disk_id.clone());
+        if !ctr.image_digest.is_empty() {
+            labels.insert(LABEL_IMAGE_DIGEST.to_string(), ctr.image_digest.clone());
+        }
 
         let machine = if let Some(point_id) = ctr.from_point_id {
             self.backend
@@ -1042,18 +1502,48 @@ impl RuntimeService for VessiService {
         let req = request.into_inner();
         let container_id = req.container_id;
         let force = req.timeout <= 0;
+        let lock = self.lock_container(&container_id).await;
+        let _guard = lock.lock().await;
 
-        let machine_id = {
+        let (ownership, phase, machine_id) = {
             let state = self.state.lock().await;
             let Some(ctr) = state.containers.get(&container_id) else {
                 // Idempotent: stopping an unknown container succeeds.
                 return Ok(Response::new(StopContainerResponse {}));
             };
-            if ctr.phase == ContainerPhase::Exited {
+            (
+                ctr.ownership.clone(),
+                ctr.phase.clone(),
+                ctr.machine_id.clone(),
+            )
+        };
+
+        match ownership {
+            OwnershipState::FrozenForMove { .. } | OwnershipState::Adopting { .. } => {
+                return Err(Status::failed_precondition(format!(
+                    "container '{container_id}' cannot be stopped while ownership is {ownership:?}"
+                )));
+            }
+            OwnershipState::Relinquished { .. } => {
+                self.abort_container_tasks(&container_id).await;
+                let now_ns = Utc::now().timestamp_nanos_opt().unwrap_or_default();
+                let mut state = self.state.lock().await;
+                if let Some(ctr) = state.containers.get_mut(&container_id)
+                    && ctr.phase != ContainerPhase::Exited
+                {
+                    ctr.phase = ContainerPhase::Exited;
+                    ctr.finished_at_ns.get_or_insert(now_ns);
+                    ctr.exit_code.get_or_insert(0);
+                }
+                self.persist_locked(&state)?;
                 return Ok(Response::new(StopContainerResponse {}));
             }
-            ctr.machine_id.clone()
-        };
+            OwnershipState::Owned { .. } => {}
+        }
+
+        if phase == ContainerPhase::Exited {
+            return Ok(Response::new(StopContainerResponse {}));
+        }
 
         self.abort_container_tasks(&container_id).await;
         if let Some(ref mid) = machine_id {
@@ -1080,21 +1570,42 @@ impl RuntimeService for VessiService {
         request: Request<RemoveContainerRequest>,
     ) -> Result<Response<RemoveContainerResponse>, Status> {
         let container_id = request.into_inner().container_id;
+        let lock = self.lock_container(&container_id).await;
+        let guard = lock.lock().await;
 
         // Idempotent: removing an unknown container succeeds.
         let ctr = {
             let state = self.state.lock().await;
             let Some(c) = state.containers.get(&container_id).cloned() else {
+                drop(state);
+                drop(guard);
+                self.drop_container_lock_entry(&container_id).await;
                 return Ok(Response::new(RemoveContainerResponse {}));
             };
             c
         };
 
-        self.cleanup_container_resources(&ctr).await?;
+        match ctr.ownership {
+            OwnershipState::FrozenForMove { .. } | OwnershipState::Adopting { .. } => {
+                return Err(Status::failed_precondition(format!(
+                    "container '{container_id}' cannot be removed while ownership is {:?}",
+                    ctr.ownership
+                )));
+            }
+            OwnershipState::Relinquished { .. } => {
+                self.abort_container_tasks(&container_id).await;
+            }
+            OwnershipState::Owned { .. } => {
+                self.cleanup_owned_container_resources(&ctr, &guard).await?;
+            }
+        }
 
         let mut state = self.state.lock().await;
         state.containers.remove(&container_id);
         self.persist_locked(&state)?;
+        drop(state);
+        drop(guard);
+        self.drop_container_lock_entry(&container_id).await;
 
         Ok(Response::new(RemoveContainerResponse {}))
     }
@@ -1249,6 +1760,12 @@ impl RuntimeService for VessiService {
                 .containers
                 .get(&cid)
                 .ok_or_else(|| Status::not_found(format!("container '{cid}' not found")))?;
+            if !matches!(c.ownership, OwnershipState::Owned { .. }) {
+                return Err(Status::failed_precondition(format!(
+                    "container '{cid}' cannot execute commands while ownership is {:?}",
+                    c.ownership
+                )));
+            }
             if c.phase != ContainerPhase::Running {
                 return Err(Status::failed_precondition(format!(
                     "container '{cid}' is not running"
@@ -1374,6 +1891,8 @@ impl RuntimeService for VessiService {
             ));
         }
         let target_cid = req.container_ids[0].clone();
+        let lock = self.lock_container(&target_cid).await;
+        let _guard = lock.lock().await;
 
         let (ctr, network_id) = {
             let state = self.state.lock().await;
@@ -1394,6 +1913,12 @@ impl RuntimeService for VessiService {
                 return Err(Status::invalid_argument(format!(
                     "container '{target_cid}' does not belong to sandbox '{}'",
                     req.pod_sandbox_id
+                )));
+            }
+            if !matches!(ctr.ownership, OwnershipState::Owned { .. }) {
+                return Err(Status::failed_precondition(format!(
+                    "container '{target_cid}' cannot be checkpointed while ownership is {:?}",
+                    ctr.ownership
                 )));
             }
             if ctr.phase != ContainerPhase::Running {
@@ -1600,6 +2125,7 @@ impl RuntimeService for VessiService {
             annotations: sbx_cfg.annotations.into_iter().collect(),
             labels: sbx_cfg.labels.into_iter().collect(),
             restore_from: None,
+            adoption: None,
             ip: None,
         };
 
@@ -1637,6 +2163,7 @@ impl RuntimeService for VessiService {
             reason: None,
             labels: ctr_cfg.labels.into_iter().collect(),
             annotations: ctr_cfg.annotations.into_iter().collect(),
+            ownership: OwnershipState::Owned { epoch: 1 },
         };
 
         let mut state = self.state.lock().await;
@@ -1809,12 +2336,17 @@ impl ImageService for VessiService {
             .await
             .map_err(backend_to_status)?;
 
+        let repo_digests = if image_ref.contains("@sha256:") {
+            vec![image_ref.clone()]
+        } else {
+            vec![]
+        };
         let record = ImageRecord {
             id: disk.id.clone(),
             image_ref: image_ref.clone(),
             size_bytes: disk.size_bytes,
             repo_tags: vec![image_ref],
-            repo_digests: vec![],
+            repo_digests,
         };
 
         let mut state = self.state.lock().await;

@@ -25,6 +25,9 @@ pub struct FaultConfig {
     pub fail_move_called_off: Option<String>,
     pub fail_move_unavailable: Option<String>,
     pub move_held_still: Option<Duration>,
+    pub stop_delay: Option<Duration>,
+    pub update_labels_delay: Option<Duration>,
+    pub fail_update_labels: Option<String>,
 }
 
 struct FakeMachine {
@@ -44,6 +47,9 @@ struct FakeInner {
     custom_exec: BTreeMap<String, ExecResult>,
     next_ip_octet: u8,
     faults: FaultConfig,
+    stop_calls: Vec<String>,
+    remove_machine_calls: Vec<String>,
+    remove_disk_calls: Vec<String>,
 }
 
 fn default_workers() -> Vec<WorkerInfo> {
@@ -83,6 +89,9 @@ impl Default for FakeInner {
             custom_exec: BTreeMap::new(),
             next_ip_octet: 0,
             faults: FaultConfig::default(),
+            stop_calls: Vec::new(),
+            remove_machine_calls: Vec::new(),
+            remove_disk_calls: Vec::new(),
         }
     }
 }
@@ -153,6 +162,25 @@ impl FakeVirtaxBackend {
 
     pub async fn disk_count(&self) -> usize {
         self.inner.lock().await.disks.len()
+    }
+
+    pub async fn stop_calls(&self) -> Vec<String> {
+        self.inner.lock().await.stop_calls.clone()
+    }
+
+    pub async fn remove_machine_calls(&self) -> Vec<String> {
+        self.inner.lock().await.remove_machine_calls.clone()
+    }
+
+    pub async fn remove_disk_calls(&self) -> Vec<String> {
+        self.inner.lock().await.remove_disk_calls.clone()
+    }
+
+    pub async fn clear_call_history(&self) {
+        let mut inner = self.inner.lock().await;
+        inner.stop_calls.clear();
+        inner.remove_machine_calls.clear();
+        inner.remove_disk_calls.clear();
     }
 
     /// Simulates a machine's command exiting and notifies active `watch_machine` streams.
@@ -314,7 +342,9 @@ impl VirtaxBackend for FakeVirtaxBackend {
     }
 
     async fn remove_disk(&self, disk_id: &str) -> BackendResult<()> {
-        self.inner.lock().await.disks.remove(disk_id);
+        let mut inner = self.inner.lock().await;
+        inner.remove_disk_calls.push(disk_id.to_string());
+        inner.disks.remove(disk_id);
         Ok(())
     }
 
@@ -415,7 +445,13 @@ impl VirtaxBackend for FakeVirtaxBackend {
     }
 
     async fn stop_machine(&self, machine_id: &str, _force: bool) -> BackendResult<()> {
-        if let Some(fm) = self.inner.lock().await.machines.get_mut(machine_id) {
+        let delay = self.inner.lock().await.faults.stop_delay;
+        if let Some(d) = delay {
+            tokio::time::sleep(d).await;
+        }
+        let mut inner = self.inner.lock().await;
+        inner.stop_calls.push(machine_id.to_string());
+        if let Some(fm) = inner.machines.get_mut(machine_id) {
             fm.info.phase = MachinePhase::Stopped;
             if fm.info.ended.is_none() {
                 fm.info.ended = Some(MachineEnded::Code(0));
@@ -427,6 +463,7 @@ impl VirtaxBackend for FakeVirtaxBackend {
 
     async fn remove_machine(&self, machine_id: &str, remove_all_disks: bool) -> BackendResult<()> {
         let mut inner = self.inner.lock().await;
+        inner.remove_machine_calls.push(machine_id.to_string());
         if let Some(fm) = inner.machines.remove(machine_id)
             && remove_all_disks
             && let Some(boot) = fm.boot_disk_id
@@ -777,7 +814,14 @@ impl VirtaxBackend for FakeVirtaxBackend {
         machine_id: &str,
         labels: BTreeMap<String, String>,
     ) -> BackendResult<MachineInfo> {
+        let delay = self.inner.lock().await.faults.update_labels_delay;
+        if let Some(d) = delay {
+            tokio::time::sleep(d).await;
+        }
         let mut inner = self.inner.lock().await;
+        if let Some(msg) = inner.faults.fail_update_labels.clone() {
+            return Err(BackendError::Other(msg));
+        }
         let fm = inner
             .machines
             .get_mut(machine_id)

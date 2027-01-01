@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package vessi.ownership.v1;
+
+enum OwnershipKind {
+  OWNERSHIP_KIND_UNSPECIFIED = 0;
+  OWNERSHIP_KIND_OWNED = 1;
+  OWNERSHIP_KIND_FROZEN_FOR_MOVE = 2;
+  OWNERSHIP_KIND_ADOPTING = 3;
+  OWNERSHIP_KIND_RELINQUISHED = 4;
+}
+
+message FreezeForMoveRequest {
+  string container_id = 1;
+  uint64 expected_epoch = 2;
+  string token = 3;
+  string to_worker = 4;
+}
+
+message FreezeForMoveResponse {
+  string machine_id = 1;
+  uint64 epoch = 2;
+}
+
+message UnfreezeMoveRequest {
+  string container_id = 1;
+  uint64 expected_epoch = 2;
+  string token = 3;
+}
+
+message UnfreezeMoveResponse {
+  uint64 epoch = 1;
+}
+
+message RelinquishOwnershipRequest {
+  string container_id = 1;
+  uint64 new_epoch = 2;
+  string token = 3;
+}
+
+message RelinquishOwnershipResponse {
+  uint64 epoch = 1;
+}
+
+message GetContainerOwnershipRequest {
+  string container_id = 1;
+}
+
+message GetContainerOwnershipResponse {
+  string container_id = 1;
+  string sandbox_id = 2;
+  string machine_id = 3;
+  OwnershipKind kind = 4;
+  uint64 epoch = 5;
+  string token = 6;
+  string to_worker = 7;
+  string image_ref = 8;
+  string image_digest = 9;
+  string node_name = 10;
+  string virtax_worker = 11;
+}
+
+service VessiOwnershipService {
+  rpc FreezeForMove(FreezeForMoveRequest) returns (FreezeForMoveResponse);
+  rpc UnfreezeMove(UnfreezeMoveRequest) returns (UnfreezeMoveResponse);
+  rpc RelinquishOwnership(RelinquishOwnershipRequest) returns (RelinquishOwnershipResponse);
+  rpc GetContainerOwnership(GetContainerOwnershipRequest) returns (GetContainerOwnershipResponse);
+}
