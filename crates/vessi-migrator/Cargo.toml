@@ -1,0 +1,36 @@
+[package]
+name = "vessi-migrator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lib]
+name = "vessi_migrator"
+path = "src/lib.rs"
+
+[[bin]]
+name = "vessi-migrator"
+path = "src/main.rs"
+
+[dependencies]
+async-trait.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tonic.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+vessi-backend.workspace = true
+vessi-core.workspace = true
+vessi-cri.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+vessi-daemon = { path = "../vessi-daemon" }
+
+[lints]
+workspace = true

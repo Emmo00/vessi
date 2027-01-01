@@ -6,6 +6,7 @@ members = [
     "crates/vessi-core",
     "crates/vessi-daemon",
     "crates/vessi-ctl",
+    "crates/vessi-migrator",
 ]
 
 [workspace.package]
