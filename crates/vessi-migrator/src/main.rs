@@ -62,6 +62,9 @@ enum Commands {
         ready_timeout_secs: u64,
         #[arg(long, default_value_t = 500)]
         poll_interval_ms: u64,
+        /// Default Virtax switch-over pause budget (ms) for auto-created node-drain migrations.
+        #[arg(long)]
+        default_max_downtime_ms: Option<u64>,
     },
     /// Live-migrate a running Vessi Pod (standalone or Deployment/ReplicaSet-managed).
     Migrate {
@@ -198,6 +201,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             tls_key,
             ready_timeout_secs,
             poll_interval_ms,
+            default_max_downtime_ms,
         } => {
             let tls = parse_tls_files(tls_ca, tls_cert, tls_key)?;
             let use_tls = tls.is_some();
@@ -218,7 +222,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 Duration::from_secs(15),
             );
             let controller = MigrationController {
-                kube,
+                kube: kube.clone(),
                 ownership,
                 backend,
                 registry: registry.clone(),
@@ -229,6 +233,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     use_tls,
                     ready_timeout: Duration::from_secs(ready_timeout_secs),
                     poll_interval: Duration::from_millis(poll_interval_ms),
+                    default_max_downtime_ms,
                 },
             };
 
@@ -258,6 +263,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 &webhook_tls_cert,
                 &webhook_tls_key,
                 registry,
+                kube,
                 shutdown_rx,
             );
             tokio::try_join!(loop_fut, webhook_fut)?;

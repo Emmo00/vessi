@@ -1,0 +1,45 @@
+# Reference webhook configurations for Vessi live migration (Phase 4 & Phase 5).
+# Replace <WEBHOOK_URL_BASE> (e.g. https://172.31.28.86:9444) and <CA_BUNDLE_B64>.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: vessi-pod-adoption
+webhooks:
+  - name: adopt.vessi.dev
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+    clientConfig:
+      url: "<WEBHOOK_URL_BASE>/mutate-pods"
+      caBundle: "<CA_BUNDLE_B64>"
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: default
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: vessi-eviction-guard
+webhooks:
+  - name: eviction.vessi.dev
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    timeoutSeconds: 10
+    clientConfig:
+      url: "<WEBHOOK_URL_BASE>/validate-eviction"
+      caBundle: "<CA_BUNDLE_B64>"
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: ["", "policy"]
+        apiVersions: ["v1", "v1beta1"]
+        resources: ["pods/eviction"]
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: default

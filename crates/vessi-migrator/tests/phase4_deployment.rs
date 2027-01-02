@@ -782,6 +782,7 @@ async fn test_deployment_replicaset_pod_migration_end_to_end() {
             use_tls: false,
             ready_timeout: Duration::from_secs(10),
             poll_interval: Duration::from_millis(50),
+            default_max_downtime_ms: None,
         },
     };
 
@@ -965,6 +966,7 @@ async fn test_controller_crash_recovery_from_vessimigration_status() {
             use_tls: false,
             ready_timeout: Duration::from_secs(10),
             poll_interval: Duration::from_millis(50),
+            default_max_downtime_ms: None,
         },
     };
     ctrl1.reconcile_once().await.expect("ctrl1 pass 1");
@@ -993,6 +995,7 @@ async fn test_controller_crash_recovery_from_vessimigration_status() {
             use_tls: false,
             ready_timeout: Duration::from_secs(10),
             poll_interval: Duration::from_millis(50),
+            default_max_downtime_ms: None,
         },
     };
     for _ in 0..8 {
@@ -1067,6 +1070,7 @@ async fn test_preflight_rejects_statefulset_untolerated_taint_and_insufficient_c
             use_tls: false,
             ready_timeout: Duration::from_secs(5),
             poll_interval: Duration::from_millis(50),
+            default_max_downtime_ms: None,
         },
     };
     let cr = build_vessimigration_object(
@@ -1121,6 +1125,7 @@ async fn test_preflight_rejects_statefulset_untolerated_taint_and_insufficient_c
             use_tls: false,
             ready_timeout: Duration::from_secs(5),
             poll_interval: Duration::from_millis(50),
+            default_max_downtime_ms: None,
         },
     };
     kube2.create_object("default", &cr).await.expect("create");
@@ -1151,6 +1156,7 @@ async fn test_preflight_rejects_statefulset_untolerated_taint_and_insufficient_c
             use_tls: false,
             ready_timeout: Duration::from_secs(5),
             poll_interval: Duration::from_millis(50),
+            default_max_downtime_ms: None,
         },
     };
     kube3.create_object("default", &cr).await.expect("create");

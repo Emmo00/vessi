@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -6,6 +8,10 @@ use crate::error::MigratorError;
 pub const CRD_RESOURCE: &str = "vessimigrations";
 pub const CRD_API_VERSION: &str = "vessi.dev/v1alpha1";
 pub const CRD_KIND: &str = "VessiMigration";
+pub const LABEL_MIGRATION_TRIGGER: &str = "vessi.dev/trigger";
+pub const TRIGGER_NODE_DRAIN: &str = "node-drain";
+pub const LABEL_SOURCE_NODE: &str = "vessi.dev/source-node";
+pub const ANNOTATION_EVICT_ON_FAILURE: &str = "vessi.dev/evict-on-migration-failure";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MigrationPhase {
@@ -173,16 +179,31 @@ pub fn build_vessimigration_object(
     name: &str,
     spec: &VessiMigrationSpec,
 ) -> Result<Value, MigratorError> {
+    build_vessimigration_object_with_labels(namespace, name, BTreeMap::new(), spec)
+}
+
+pub fn build_vessimigration_object_with_labels(
+    namespace: &str,
+    name: &str,
+    labels: BTreeMap<String, String>,
+    spec: &VessiMigrationSpec,
+) -> Result<Value, MigratorError> {
     let spec_val = serde_json::to_value(spec).map_err(|e| {
         MigratorError::Other(format!("failed serializing VessiMigration spec: {e}"))
     })?;
+    let mut meta = json!({
+        "name": name,
+        "namespace": namespace,
+    });
+    if !labels.is_empty() {
+        meta["labels"] = serde_json::to_value(labels).map_err(|e| {
+            MigratorError::Other(format!("failed serializing VessiMigration labels: {e}"))
+        })?;
+    }
     Ok(json!({
         "apiVersion": CRD_API_VERSION,
         "kind": CRD_KIND,
-        "metadata": {
-            "name": name,
-            "namespace": namespace,
-        },
+        "metadata": meta,
         "spec": spec_val,
     }))
 }

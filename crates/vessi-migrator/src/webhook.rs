@@ -19,9 +19,11 @@ use tokio::net::TcpListener;
 use tokio::sync::watch;
 use tokio_rustls::TlsAcceptor;
 use tracing::{info, warn};
-use vessi_core::{ADOPT_MACHINE_ANNOTATION, RUNTIME_NAME};
+use vessi_core::{ADOPT_MACHINE_ANNOTATION, LIVE_MIGRATE_ANNOTATION, RUNTIME_NAME};
 
+use crate::crd::{ANNOTATION_EVICT_ON_FAILURE, CRD_RESOURCE, MigrationPhase, VessiMigration};
 use crate::error::MigratorError;
+use crate::kube::KubeClient;
 use crate::planner::{
     PodOwner, extract_controller_replicaset, merge_adoption_annotations_and_affinity,
 };
@@ -211,6 +213,182 @@ impl AdoptionRegistry {
     }
 }
 
+/// Stateless, read-only handler for Kubernetes `pods/eviction` `ValidatingAdmissionWebhook`.
+/// Always returns an `AdmissionReview` to be sent with HTTP `200 OK`; `status.code: 429`
+/// instructs `kubectl drain` to retry until live migration reaches a safe handoff point.
+pub async fn validate_eviction_review(kube: &Arc<dyn KubeClient>, review: Value) -> Value {
+    let uid = review
+        .pointer("/request/uid")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let namespace = review
+        .pointer("/request/namespace")
+        .and_then(Value::as_str)
+        .or_else(|| {
+            review
+                .pointer("/request/object/metadata/namespace")
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("default");
+    let pod_name = review
+        .pointer("/request/name")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .or_else(|| {
+            review
+                .pointer("/request/object/metadata/name")
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+        });
+    let Some(pod_name) = pod_name else {
+        return allow_review(&uid);
+    };
+
+    let pod = match kube.get_optional_object("pod", namespace, pod_name).await {
+        Ok(Some(p)) => p,
+        Ok(None) => return allow_review(&uid),
+        Err(err) => {
+            return deny_review(
+                &uid,
+                429,
+                "TooManyRequests",
+                &format!(
+                    "unable to inspect pod '{namespace}/{pod_name}' during eviction check: {err}"
+                ),
+            );
+        }
+    };
+
+    if pod
+        .pointer("/spec/runtimeClassName")
+        .and_then(Value::as_str)
+        != Some(RUNTIME_NAME)
+    {
+        return allow_review(&uid);
+    }
+    if pod
+        .pointer(&format!(
+            "/metadata/annotations/{}",
+            LIVE_MIGRATE_ANNOTATION.replace('/', "~1")
+        ))
+        .and_then(Value::as_str)
+        == Some("false")
+    {
+        return allow_review(&uid);
+    }
+    if pod.pointer("/status/phase").and_then(Value::as_str) != Some("Running") {
+        return allow_review(&uid);
+    }
+    if extract_controller_replicaset(&pod["metadata"]).is_err() {
+        return allow_review(&uid);
+    }
+
+    let raw_migs = match kube.list_objects(CRD_RESOURCE, Some(namespace)).await {
+        Ok(list) => list,
+        Err(err) => {
+            return deny_review(
+                &uid,
+                429,
+                "TooManyRequests",
+                &format!("unable to inspect VessiMigrations in '{namespace}': {err}"),
+            );
+        }
+    };
+
+    let matching: Vec<VessiMigration> = raw_migs
+        .into_iter()
+        .filter_map(|v| VessiMigration::from_value(v).ok())
+        .filter(|m| m.spec.pod_name == pod_name)
+        .collect();
+
+    // Prefer non-terminal, then Succeeded, then Failed.
+    let chosen = matching
+        .iter()
+        .find(|m| !m.status.phase.is_terminal())
+        .or_else(|| {
+            matching
+                .iter()
+                .find(|m| m.status.phase == MigrationPhase::Succeeded)
+        })
+        .or_else(|| {
+            matching
+                .iter()
+                .find(|m| m.status.phase == MigrationPhase::Failed)
+        });
+
+    if let Some(m) = chosen {
+        return match m.status.phase {
+            MigrationPhase::Adopted | MigrationPhase::Succeeded => allow_review(&uid),
+            MigrationPhase::AwaitingReplacement
+                if m.status.owner_kind.as_deref() == Some("ReplicaSet") =>
+            {
+                allow_review(&uid)
+            }
+            MigrationPhase::Pending
+            | MigrationPhase::Frozen
+            | MigrationPhase::Moved
+            | MigrationPhase::AwaitingReplacement => deny_review(
+                &uid,
+                429,
+                "TooManyRequests",
+                &format!(
+                    "Vessi live migration '{}' for '{namespace}/{pod_name}' is in phase {:?}; retry eviction",
+                    m.name, m.status.phase
+                ),
+            ),
+            MigrationPhase::Failed => {
+                let evict_on_fail = pod
+                    .pointer(&format!(
+                        "/metadata/annotations/{}",
+                        ANNOTATION_EVICT_ON_FAILURE.replace('/', "~1")
+                    ))
+                    .and_then(Value::as_str)
+                    == Some("true");
+                if evict_on_fail {
+                    allow_review(&uid)
+                } else {
+                    deny_review(
+                        &uid,
+                        403,
+                        "Forbidden",
+                        &format!(
+                            "Vessi live migration '{}' failed ({}): {}; set {LIVE_MIGRATE_ANNOTATION}=false or {ANNOTATION_EVICT_ON_FAILURE}=true to allow cold eviction",
+                            m.name,
+                            m.status.reason.as_deref().unwrap_or("Unknown"),
+                            m.status.message.as_deref().unwrap_or("")
+                        ),
+                    )
+                }
+            }
+        };
+    }
+
+    // No VessiMigration CR exists yet: if the pod's node is cordoned, ask kubectl drain to retry
+    // while the controller creates and reconciles the CR asynchronously.
+    if let Some(node_name) = pod
+        .pointer("/spec/nodeName")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        && let Ok(node) = kube.get_node(node_name).await
+        && node
+            .pointer("/spec/unschedulable")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+    {
+        return deny_review(
+            &uid,
+            429,
+            "TooManyRequests",
+            &format!(
+                "Vessi node '{node_name}' is cordoned; queuing live migration for '{namespace}/{pod_name}', retry eviction"
+            ),
+        );
+    }
+
+    allow_review(&uid)
+}
+
 fn allow_review(uid: &str) -> Value {
     json!({
         "apiVersion": "admission.k8s.io/v1",
@@ -218,6 +396,22 @@ fn allow_review(uid: &str) -> Value {
         "response": {
             "uid": uid,
             "allowed": true,
+        }
+    })
+}
+
+fn deny_review(uid: &str, code: u16, reason: &str, message: &str) -> Value {
+    json!({
+        "apiVersion": "admission.k8s.io/v1",
+        "kind": "AdmissionReview",
+        "response": {
+            "uid": uid,
+            "allowed": false,
+            "status": {
+                "code": code,
+                "reason": reason,
+                "message": message,
+            }
         }
     })
 }
@@ -246,17 +440,20 @@ fn load_tls_acceptor(cert_path: &Path, key_path: &Path) -> Result<TlsAcceptor, M
 async fn handle_http(
     req: Request<Incoming>,
     registry: AdoptionRegistry,
+    kube: Arc<dyn KubeClient>,
 ) -> Result<Response<Full<Bytes>>, std::convert::Infallible> {
-    match (req.method(), req.uri().path()) {
-        (&Method::GET, "/healthz") => Ok(Response::builder()
+    let method = req.method().clone();
+    let path = req.uri().path().to_string();
+    match (method, path.as_str()) {
+        (Method::GET, "/healthz") => Ok(Response::builder()
             .status(StatusCode::OK)
             .body(Full::new(Bytes::from_static(b"ok\n")))
             .expect("response")),
-        (&Method::POST, "/mutate-pods") => {
+        (Method::POST, "/mutate-pods") | (Method::POST, "/validate-eviction") => {
             let body = match req.into_body().collect().await {
                 Ok(b) => b.to_bytes(),
                 Err(err) => {
-                    warn!(error = %err, "failed reading webhook request body");
+                    warn!(error = %err, path = %path, "failed reading webhook request body");
                     return Ok(Response::builder()
                         .status(StatusCode::BAD_REQUEST)
                         .body(Full::new(Bytes::from("bad body")))
@@ -266,15 +463,20 @@ async fn handle_http(
             let review: Value = match serde_json::from_slice(&body) {
                 Ok(v) => v,
                 Err(err) => {
-                    warn!(error = %err, "invalid AdmissionReview JSON");
+                    warn!(error = %err, path = %path, "invalid AdmissionReview JSON");
                     return Ok(Response::builder()
                         .status(StatusCode::BAD_REQUEST)
                         .body(Full::new(Bytes::from("invalid json")))
                         .expect("response"));
                 }
             };
-            let resp = registry.mutate_admission_review(review);
+            let resp = if path == "/mutate-pods" {
+                registry.mutate_admission_review(review)
+            } else {
+                validate_eviction_review(&kube, review).await
+            };
             let out = serde_json::to_vec(&resp).unwrap_or_default();
+            // Always return HTTP 200 OK with AdmissionReview payload (status.code: 429/403 inside body).
             Ok(Response::builder()
                 .status(StatusCode::OK)
                 .header("content-type", "application/json")
@@ -293,13 +495,14 @@ pub async fn serve_https_webhook(
     cert_path: &Path,
     key_path: &Path,
     registry: AdoptionRegistry,
+    kube: Arc<dyn KubeClient>,
     mut shutdown: watch::Receiver<bool>,
 ) -> Result<(), MigratorError> {
     let acceptor = load_tls_acceptor(cert_path, key_path)?;
     let listener = TcpListener::bind(listen)
         .await
         .map_err(|e| MigratorError::Other(format!("failed binding webhook {listen}: {e}")))?;
-    info!(addr = %listen, "mutating admission webhook listening");
+    info!(addr = %listen, "admission webhook server listening (/mutate-pods, /validate-eviction)");
 
     loop {
         tokio::select! {
@@ -317,6 +520,7 @@ pub async fn serve_https_webhook(
                 };
                 let acceptor = acceptor.clone();
                 let reg = registry.clone();
+                let kube_c = kube.clone();
                 tokio::spawn(async move {
                     let tls_stream = match acceptor.accept(stream).await {
                         Ok(s) => s,
@@ -326,7 +530,7 @@ pub async fn serve_https_webhook(
                         }
                     };
                     let io = TokioIo::new(tls_stream);
-                    let svc = service_fn(move |req| handle_http(req, reg.clone()));
+                    let svc = service_fn(move |req| handle_http(req, reg.clone(), kube_c.clone()));
                     if let Err(err) = http1::Builder::new().serve_connection(io, svc).await {
                         warn!(peer = %peer, error = %err, "webhook HTTP connection error");
                     }

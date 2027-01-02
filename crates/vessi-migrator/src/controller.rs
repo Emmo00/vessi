@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -6,18 +6,21 @@ use chrono::{DateTime, SecondsFormat, Utc};
 use tracing::{info, warn};
 use uuid::Uuid;
 use vessi_backend::{MoveMachineSpec, VirtaxBackend};
-use vessi_core::ADOPT_MACHINE_ANNOTATION;
+use vessi_core::{ADOPT_MACHINE_ANNOTATION, LIVE_MIGRATE_ANNOTATION};
 use vessi_cri::ownership::v1::*;
 
-use crate::crd::{CRD_RESOURCE, MigrationPhase, VessiMigration};
+use crate::crd::{
+    CRD_RESOURCE, LABEL_MIGRATION_TRIGGER, LABEL_SOURCE_NODE, MigrationPhase, TRIGGER_NODE_DRAIN,
+    VessiMigration, VessiMigrationSpec, build_vessimigration_object_with_labels,
+};
 use crate::error::MigratorError;
 use crate::kube::KubeClient;
 use crate::lease::LeaseManager;
 use crate::ownership_client::OwnershipClient;
 use crate::planner::{
-    PodOwner, build_destination_pod, node_ownership_endpoint, node_virtax_worker, pod_container_id,
-    pod_is_ready, select_destination_node_for_pod, validate_replicaset_for_pod,
-    validate_source_pod,
+    LABEL_RUNTIME, PodOwner, build_destination_pod, make_drain_migration_name,
+    node_ownership_endpoint, node_virtax_worker, pod_container_id, pod_is_ready,
+    select_destination_node_for_pod, validate_replicaset_for_pod, validate_source_pod,
 };
 use crate::webhook::{AdoptionRegistry, AdoptionTicket};
 
@@ -28,6 +31,7 @@ pub struct ControllerConfig {
     pub use_tls: bool,
     pub ready_timeout: Duration,
     pub poll_interval: Duration,
+    pub default_max_downtime_ms: Option<u64>,
 }
 
 #[derive(Clone)]
@@ -55,6 +59,27 @@ fn elapsed_since(ts: Option<&str>, fallback: Duration) -> Duration {
     secs.unwrap_or(Duration::ZERO)
 }
 
+fn is_cordoned_vessi_node(node: &serde_json::Value) -> Option<String> {
+    let unschedulable = node
+        .pointer("/spec/unschedulable")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let is_vessi = node
+        .pointer(&format!(
+            "/metadata/labels/{}",
+            LABEL_RUNTIME.replace('/', "~1")
+        ))
+        .and_then(|v| v.as_str())
+        == Some("true");
+    if unschedulable && is_vessi {
+        node.pointer("/metadata/name")
+            .and_then(|v| v.as_str())
+            .map(str::to_string)
+    } else {
+        None
+    }
+}
+
 impl MigrationController {
     pub async fn reconcile_once(&self) -> Result<(), MigratorError> {
         let is_leader = self.lease.try_acquire_or_renew(&self.kube).await?;
@@ -62,6 +87,10 @@ impl MigrationController {
             self.registry.clear_unclaimed();
             return Ok(());
         }
+
+        let nodes = self.kube.list_nodes().await?;
+        let cordoned_vessi_nodes: HashSet<String> =
+            nodes.iter().filter_map(is_cordoned_vessi_node).collect();
 
         let raw_list = self
             .kube
@@ -76,8 +105,146 @@ impl MigrationController {
             }
         }
 
+        // Cancel pending drain-triggered migrations if the node was uncordoned before starting.
+        let trigger_ptr = format!(
+            "/metadata/labels/{}",
+            LABEL_MIGRATION_TRIGGER.replace('/', "~1")
+        );
+        let src_node_ptr = format!("/metadata/labels/{}", LABEL_SOURCE_NODE.replace('/', "~1"));
+        for m in &mut migrations {
+            if m.status.phase != MigrationPhase::Pending {
+                continue;
+            }
+            if m.raw.pointer(&trigger_ptr).and_then(|v| v.as_str()) != Some(TRIGGER_NODE_DRAIN) {
+                continue;
+            }
+            let src_node = m
+                .raw
+                .pointer(&src_node_ptr)
+                .and_then(|v| v.as_str())
+                .map(str::to_string);
+            let node_name = match src_node {
+                Some(n) => Some(n),
+                None => self
+                    .kube
+                    .get_optional_object("pod", &m.namespace, &m.spec.pod_name)
+                    .await?
+                    .and_then(|p| {
+                        p.pointer("/spec/nodeName")
+                            .and_then(|v| v.as_str())
+                            .map(str::to_string)
+                    }),
+            };
+            if let Some(n) = node_name
+                && !cordoned_vessi_nodes.contains(&n)
+            {
+                info!(migration = %m.key(), node = %n, "source node uncordoned; cancelling pending drain migration");
+                let _ = self
+                    .mark_failed(
+                        m,
+                        "DrainCancelled",
+                        format!("source node '{n}' was uncordoned before migration started"),
+                    )
+                    .await;
+            }
+        }
+
+        // Auto-create deterministic VessiMigration CRs for eligible Pods on cordoned Vessi nodes.
+        if !cordoned_vessi_nodes.is_empty() {
+            let mut existing_keys: HashSet<String> = migrations.iter().map(|m| m.key()).collect();
+            let mut active_pod_targets: HashSet<(String, String)> = migrations
+                .iter()
+                .filter(|m| !m.status.phase.is_terminal())
+                .map(|m| (m.namespace.clone(), m.spec.pod_name.clone()))
+                .collect();
+
+            let pods = self
+                .kube
+                .list_pods(self.config.namespace.as_deref())
+                .await?;
+            for pod in pods {
+                if pod.pointer("/metadata/deletionTimestamp").is_some() {
+                    continue;
+                }
+                let node_name = pod
+                    .pointer("/spec/nodeName")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default();
+                if !cordoned_vessi_nodes.contains(node_name) {
+                    continue;
+                }
+                let live_mig_anno = pod
+                    .pointer(&format!(
+                        "/metadata/annotations/{}",
+                        LIVE_MIGRATE_ANNOTATION.replace('/', "~1")
+                    ))
+                    .and_then(|v| v.as_str());
+                if live_mig_anno == Some("false") {
+                    continue;
+                }
+                let Ok(src_info) = validate_source_pod(&pod) else {
+                    continue;
+                };
+                let Some(pod_uid) = pod
+                    .pointer("/metadata/uid")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.is_empty())
+                else {
+                    continue;
+                };
+
+                let cr_name = make_drain_migration_name(&src_info.name, pod_uid);
+                let cr_key = format!("{}/{cr_name}", src_info.namespace);
+                let pod_target = (src_info.namespace.clone(), src_info.name.clone());
+                if existing_keys.contains(&cr_key) || active_pod_targets.contains(&pod_target) {
+                    continue;
+                }
+
+                let labels = BTreeMap::from([
+                    (
+                        LABEL_MIGRATION_TRIGGER.to_string(),
+                        TRIGGER_NODE_DRAIN.to_string(),
+                    ),
+                    (LABEL_SOURCE_NODE.to_string(), src_info.node_name.clone()),
+                ]);
+                let delete_source = matches!(src_info.owner, PodOwner::ReplicaSet { .. });
+                let spec = VessiMigrationSpec {
+                    pod_name: src_info.name.clone(),
+                    to_node: None,
+                    max_downtime_ms: self.config.default_max_downtime_ms,
+                    delete_source,
+                };
+                let obj = build_vessimigration_object_with_labels(
+                    &src_info.namespace,
+                    &cr_name,
+                    labels,
+                    &spec,
+                )?;
+                match self.kube.create_object(&src_info.namespace, &obj).await {
+                    Ok(created) => {
+                        info!(
+                            migration = %cr_key,
+                            pod = %src_info.name,
+                            node = %src_info.node_name,
+                            delete_source,
+                            "created drain VessiMigration CR"
+                        );
+                        existing_keys.insert(cr_key);
+                        active_pod_targets.insert(pod_target);
+                        if let Ok(m) = VessiMigration::from_value(created) {
+                            migrations.push(m);
+                        }
+                    }
+                    Err(err) => {
+                        warn!(migration = %cr_key, error = %err, "failed creating drain VessiMigration CR");
+                    }
+                }
+            }
+        }
+
         let mut active_owners = HashSet::new();
         let mut active_machines = HashSet::new();
+        let mut active_source_nodes = HashSet::new();
         for m in &migrations {
             if m.status.phase.is_active() {
                 if let Some(ref uid) = m.status.owner_uid {
@@ -86,10 +253,19 @@ impl MigrationController {
                 if let Some(ref mid) = m.status.machine_id {
                     active_machines.insert(mid.clone());
                 }
+                if matches!(
+                    m.status.phase,
+                    MigrationPhase::Frozen
+                        | MigrationPhase::Moved
+                        | MigrationPhase::AwaitingReplacement
+                ) && let Some(ref sn) = m.status.source_node
+                {
+                    active_source_nodes.insert(sn.clone());
+                }
             }
         }
 
-        // First advance active migrations, then eligible Pending ones (at most 1 active per ReplicaSet).
+        // First advance active migrations, then eligible Pending ones.
         for mut m in migrations
             .iter()
             .filter(|m| m.status.phase.is_active())
@@ -105,7 +281,12 @@ impl MigrationController {
             .filter(|m| m.status.phase == MigrationPhase::Pending)
         {
             if let Err(err) = self
-                .reconcile_pending(&mut m, &mut active_owners, &mut active_machines)
+                .reconcile_pending(
+                    &mut m,
+                    &mut active_owners,
+                    &mut active_machines,
+                    &mut active_source_nodes,
+                )
                 .await
             {
                 warn!(migration = %m.key(), error = %err, "pending reconcile error");
@@ -141,6 +322,7 @@ impl MigrationController {
         m: &mut VessiMigration,
         active_owners: &mut HashSet<String>,
         active_machines: &mut HashSet<String>,
+        active_source_nodes: &mut HashSet<String>,
     ) -> Result<(), MigratorError> {
         let src_pod = match self.kube.get_pod(&m.namespace, &m.spec.pod_name).await {
             Ok(p) => p,
@@ -158,6 +340,12 @@ impl MigrationController {
                     .await;
             }
         };
+
+        // Serialize per source node so multi-Pod drains avoid bandwidth contention and
+        // measure destination node remaining capacity accurately after each Pod lands.
+        if active_source_nodes.contains(&src_info.node_name) {
+            return Ok(());
+        }
 
         let (owner_kind, owner_name, owner_uid) = match &src_info.owner {
             PodOwner::Standalone => ("Standalone".to_string(), String::new(), None),
@@ -271,6 +459,7 @@ impl MigrationController {
             active_owners.insert(uid.clone());
         }
         active_machines.insert(frozen.machine_id.clone());
+        active_source_nodes.insert(src_info.node_name.clone());
 
         m.status.phase = MigrationPhase::Frozen;
         m.status.reason = None;

@@ -246,3 +246,26 @@ Measured **2 Jan 2027** on the same 2-node Kubernetes `v1.38.0` + Virtax `0.1.30
 | In-memory token (`TOKEN_MATCH`) | `b6d814ee8a5ddc2ec552bb555600a008` (`true`, counter `1 → 2`, PID `1`) |
 | 100 Hz persistent TCP stream | `survived=true`, `1665` replies, `max_gap_ms=93.49 ms`, `token_mismatch=false`, `error=null` |
 | `EndpointSlice` (`vessi-deploy-svc-l8d9p`) | Remained `10.64.0.2` before and after migration |
+
+---
+
+### Phase 5 — Live `kubectl drain node-a` Integration (`feat/live-migration`)
+
+Measured **2 Jan 2027** on the same 2-node Kubernetes `v1.38.0` + Virtax `0.1.30` cluster running `vessi-migrator controller` (with `--default-max-downtime-ms=100`), `MutatingWebhookConfiguration` (`vessi-pod-adoption`, `/mutate-pods`), and stateless read-only `ValidatingWebhookConfiguration` (`vessi-eviction-guard`, `/validate-eviction`, returning HTTP `200 OK` with `AdmissionReview { allowed: false, status.code: 429/403 }`).
+
+- **`EvictionRequestAPI` (KEP-4563):** Kept separate/unimplemented as Alpha-disabled (`Default: false`) in stock Kubernetes `v1.38.0`; `kubectl drain` uses `policy/v1` `pods/eviction`.
+- **Drain semantics:** Node-cordon watcher deterministically creates `drain-<pod>-<uid8>` `VessiMigration` CRs (serialized per source node), cancels `Pending` drain CRs if the node is uncordoned, allows eviction once `Adopted`/`Succeeded` (or `AwaitingReplacement` for `ReplicaSet`), and returns `403` on `Failed` migration unless `vessi.dev/evict-on-migration-failure: "true"` is set.
+
+#### Live Dual-Workload Drain (`kubectl drain node-a --force --ignore-daemonsets --timeout=120s`)
+
+| Metric | Standalone (`drain-solo`) | Deployment (`drain-deploy`) |
+| --- | --- | --- |
+| Auto-created `VessiMigration` | `drain-drain-solo-e849458a` (`Succeeded`) | `drain-drain-deploy-5fcf69cf95-n9k6t-2029996a` (`Succeeded`) |
+| Destination Pod (`node-b`) | `drain-solo-mig-6eaeac` (`1/1 Running`, `RESTARTS=0`) | `drain-deploy-5fcf69cf95-qwrdx` (`1/1 Running`, `RESTARTS=0`) |
+| Pod IP (before → after) | `10.64.0.2 → 10.64.0.2` | `10.64.0.3 → 10.64.0.3` |
+| Ownership Epoch | `1 → 2` | `1 → 2` |
+| In-memory token (`TOKEN_MATCH`) | `38557e9f861ddbd071f5ab2ac331ede6` (`true`, counter `1 → 2`) | `46defbdc3eee11b26902082184af4b6a` (`true`, counter `1 → 2`) |
+| 100 Hz persistent TCP stream | `survived=true`, `2609` replies, `max_gap_ms=75.52 ms`, `err=null` | `survived=true`, `2608` replies, `max_gap_ms=62.86 ms`, `err=null` |
+
+- **`kubectl drain` outcome:** `node/node-a drained` in `26,940 ms` (`PODS_ON_NODE_A=0`), retrying on HTTP `429` from `eviction.vessi.dev` across `cordoned → Pending → AwaitingReplacement` before permitting final eviction.
+- **Cleanup verified:** `node-a` uncordoned, `PODS_REMAINING=0`.

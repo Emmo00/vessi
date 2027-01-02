@@ -641,6 +641,41 @@ pub fn make_destination_pod_name(source_name: &str) -> String {
     format!("{prefix}{suffix}")
 }
 
+/// Generates a deterministic DNS-safe `VessiMigration` name for node-drain triggers (`<= 63` chars).
+pub fn make_drain_migration_name(pod_name: &str, pod_uid: &str) -> String {
+    let clean_uid: String = pod_uid
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric())
+        .take(8)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    let suffix = if clean_uid.is_empty() {
+        String::new()
+    } else {
+        format!("-{clean_uid}")
+    };
+    let head = "drain-";
+    let max_pod = 63usize.saturating_sub(head.len() + suffix.len());
+    let mut pod_part: String = pod_name
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .take(max_pod)
+        .collect();
+    while pod_part.ends_with('-') {
+        pod_part.pop();
+    }
+    if pod_part.is_empty() {
+        pod_part = "pod".to_string();
+    }
+    format!("{head}{pod_part}{suffix}")
+}
+
 /// Computes merged adoption annotations and host-pinning `nodeAffinity` (replacing any existing
 /// `kubernetes.io/hostname` matchExpressions) shared by both standalone Pods and the webhook patch.
 pub fn merge_adoption_annotations_and_affinity(
