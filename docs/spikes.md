@@ -215,3 +215,34 @@ Measured **1 Jan 2027** across two stock **Kubernetes `v1.38.0`** nodes (`node-a
 | New direct Pod IP HTTP request (`10.64.0.2:8080/state`) | **Passed** after Pod A deletion |
 | `EndpointSlice` (`mig-demo-svc-8gz26`) | Remained `10.64.0.2` before and after migration |
 | `ClusterIP` (`10.100.90.204`) / `NetworkPolicy` / duplicate-`PodIP` race | **Not yet tested** (`kube-proxy` and NetworkPolicy controller not installed on this test cluster; belongs to Phase 6) |
+
+---
+
+### Phase 4 — Live 2-Node `apps/v1` `Deployment` Migration (`feat/live-migration`)
+
+Measured **2 Jan 2027** on the same 2-node Kubernetes `v1.38.0` + Virtax `0.1.30` cluster with `vessi-migrator controller` (single-writer `coordination.k8s.io/v1` `Lease`), `VessiMigration` CRD (`deploy/crd/vessimigrations.yaml`), and HTTPS `MutatingAdmissionWebhook` (`vessi-pod-adoption` on `:9444`).
+
+#### Architecture Summary (No `ownerReferences`, Label, or `replicas` Hacks)
+
+1. `VessiMigration` CR tracks durable state (`Pending → Frozen → Moved → AwaitingReplacement → Adopted → Succeeded`).
+2. Preflight validates the owning `ReplicaSet` (`replicas >= 1`, template image match), destination node taints/tolerations, and remaining `allocatable` CPU/memory.
+3. Controller freezes source Pod A (`FreezeForMove`), moves the microVM in Virtax to `worker-1`, arms a one-time atomic `AdoptionTicket` in `/mutate-pods`, and calls non-blocking `delete_pod_nowait` on Pod A.
+4. Source `kubelet` hits `FailedPrecondition` while Pod A is fenced (`FrozenForMove`), keeping the VM alive. Native `ReplicaSetController` creates replacement Pod B with authentic `ReplicaSet` `ownerReferences` and labels; `/mutate-pods` claims the ticket once (so concurrent scale-ups cold-boot) and injects adoption annotations + `nodeAffinity` (never `spec.nodeName`).
+5. Destination `kubelet` adopts the running microVM at `epoch = 2` on first `StartContainer` (`RESTARTS=0`). Controller verifies `Owned(2)`, calls `RelinquishOwnership(2)` on source `vessid`, and source `kubelet`'s next retry finishes deleting Pod A locally with zero Virtax stop/remove calls.
+
+#### Live Run Results (`vessi-deploy-demo`, `replicas: 1`)
+
+| Metric | Measured Value |
+| --- | --- |
+| `VessiMigration` | `default/vessi-deploy-demo-78897ffd67-wb7p2-8ca721` (`PHASE=Succeeded`) |
+| Source Pod / Node / Worker | `vessi-deploy-demo-78897ffd67-wb7p2` / `node-a` / `worker-0` |
+| Destination Pod / Node / Worker | `vessi-deploy-demo-78897ffd67-8nhph` / `node-b` / `worker-1` |
+| Authentic Owner Reference | `ReplicaSet/vessi-deploy-demo-78897ffd67` (unchanged `spec.replicas=1`, `POD_COUNT=1`) |
+| Deployment Status | `READY=1/1`, `UP-TO-DATE=1`, `AVAILABLE=1` |
+| Same Virtax Machine ID | `mch_a9eae4c884382894705f` (epoch `1 → 2`) |
+| Pod IP (before → after) | `10.64.0.2 → 10.64.0.2` |
+| Destination `restartCount` | `0` |
+| `freeze_ms` / `move_ms` / `adopt_ready_ms` / `total_ms` | `19.07 ms` / `306.84 ms` / `2326.13 ms` / `16126.65 ms` (includes kubelet retry backoff waiting to finalize terminating Pod A) |
+| In-memory token (`TOKEN_MATCH`) | `b6d814ee8a5ddc2ec552bb555600a008` (`true`, counter `1 → 2`, PID `1`) |
+| 100 Hz persistent TCP stream | `survived=true`, `1665` replies, `max_gap_ms=93.49 ms`, `token_mismatch=false`, `error=null` |
+| `EndpointSlice` (`vessi-deploy-svc-l8d9p`) | Remained `10.64.0.2` before and after migration |

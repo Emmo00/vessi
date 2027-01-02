@@ -267,6 +267,45 @@ impl KubeClient for FakeKubeClient {
         }
         Ok(())
     }
+
+    async fn list_pods(&self, _namespace: Option<&str>) -> Result<Vec<Value>, MigratorError> {
+        Ok(self.pods.lock().await.values().cloned().collect())
+    }
+
+    async fn delete_pod_nowait(&self, namespace: &str, name: &str) -> Result<(), MigratorError> {
+        self.delete_pod(namespace, name).await
+    }
+
+    async fn get_replicaset(&self, namespace: &str, name: &str) -> Result<Value, MigratorError> {
+        Err(MigratorError::Kube(format!(
+            "rs {namespace}/{name} not found"
+        )))
+    }
+
+    async fn get_optional_object(
+        &self,
+        _resource: &str,
+        _namespace: &str,
+        _name: &str,
+    ) -> Result<Option<Value>, MigratorError> {
+        Ok(None)
+    }
+
+    async fn list_objects(
+        &self,
+        _resource: &str,
+        _namespace: Option<&str>,
+    ) -> Result<Vec<Value>, MigratorError> {
+        Ok(Vec::new())
+    }
+
+    async fn create_object(&self, _namespace: &str, obj: &Value) -> Result<Value, MigratorError> {
+        Ok(obj.clone())
+    }
+
+    async fn replace_object(&self, _namespace: &str, obj: &Value) -> Result<Value, MigratorError> {
+        Ok(obj.clone())
+    }
 }
 
 fn make_node(name: &str, worker: &str, ep: &str) -> Value {
