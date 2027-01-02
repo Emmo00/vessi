@@ -18,7 +18,7 @@ use crate::kube::KubeClient;
 use crate::lease::LeaseManager;
 use crate::ownership_client::OwnershipClient;
 use crate::planner::{
-    LABEL_RUNTIME, PodOwner, build_destination_pod, make_drain_migration_name,
+    LABEL_RUNTIME, PodOwner, build_destination_pod, make_drain_migration_name, node_is_ready,
     node_ownership_endpoint, node_virtax_worker, pod_container_id, pod_is_ready,
     select_destination_node_for_pod, validate_replicaset_for_pod, validate_source_pod,
 };
@@ -507,13 +507,45 @@ impl MigrationController {
         let token = m.status.token.clone().unwrap_or_default();
 
         // Idempotent check after controller crash: if the VM already arrived on dst_worker, skip move_machine.
-        if let Ok(cur) = self.backend.get_machine(&mid).await
-            && cur.on_worker.as_deref() == Some(dst_worker.as_str())
-            && cur.moving_to.is_none()
-            && cur.arriving_from.is_none()
-        {
-            m.status.phase = MigrationPhase::Moved;
-            return self.persist_status(m).await;
+        // If it is stuck arriving, roll it back cleanly via bring_machine_back(silent=true).
+        if let Ok(cur) = self.backend.get_machine(&mid).await {
+            if cur.arriving_from.is_some() {
+                warn!(migration = %m.key(), machine_id = %mid, "machine stuck arriving; rolling back via bring_machine_back");
+                self.backend.bring_machine_back(&mid, true).await?;
+                if let Ok(src_node) = self.kube.get_node(&src_node_name).await
+                    && let Ok(src_ep) = node_ownership_endpoint(
+                        &src_node,
+                        self.config.ownership_port,
+                        self.config.use_tls,
+                    )
+                {
+                    let _ = self
+                        .ownership
+                        .unfreeze_move(
+                            &src_ep,
+                            UnfreezeMoveRequest {
+                                container_id: src_cid,
+                                expected_epoch: old_epoch,
+                                token,
+                            },
+                        )
+                        .await;
+                }
+                return self
+                    .mark_failed(
+                        m,
+                        "ArrivingRolledBack",
+                        format!("machine '{mid}' was stuck arriving and was rolled back"),
+                    )
+                    .await;
+            }
+            if cur.on_worker.as_deref() == Some(dst_worker.as_str())
+                && cur.moving_to.is_none()
+                && cur.arriving_from.is_none()
+            {
+                m.status.phase = MigrationPhase::Moved;
+                return self.persist_status(m).await;
+            }
         }
 
         let max_downtime = m.spec.max_downtime_ms.map(Duration::from_millis);
@@ -639,6 +671,53 @@ impl MigrationController {
         let owner_kind = m.status.owner_kind.as_deref().unwrap_or("Standalone");
 
         let maybe_dst_pod = self.find_adopting_pod(&m.namespace, &mid).await?;
+
+        // Fast rollback for standalone Pods if the destination node goes NotReady before adoption.
+        if owner_kind == "Standalone"
+            && let Ok(dst_node) = self.kube.get_node(&dst_node_name).await
+            && !node_is_ready(&dst_node)
+        {
+            warn!(migration = %m.key(), dest_node = %dst_node_name, "destination node became NotReady mid-adoption; rolling back immediately");
+            self.registry.remove_ticket(&m.key());
+            if let Some(ref dp) = m.status.dest_pod {
+                let _ = self.kube.delete_pod(&m.namespace, dp).await;
+            }
+            let _ = self
+                .backend
+                .move_machine(MoveMachineSpec {
+                    machine_id: mid,
+                    to_worker: Some(src_worker),
+                    max_downtime: m.spec.max_downtime_ms.map(Duration::from_millis),
+                })
+                .await;
+            if let Ok(src_node) = self.kube.get_node(&src_node_name).await
+                && let Ok(src_ep) = node_ownership_endpoint(
+                    &src_node,
+                    self.config.ownership_port,
+                    self.config.use_tls,
+                )
+            {
+                let _ = self
+                    .ownership
+                    .unfreeze_move(
+                        &src_ep,
+                        UnfreezeMoveRequest {
+                            container_id: src_cid,
+                            expected_epoch: old_epoch,
+                            token,
+                        },
+                    )
+                    .await;
+            }
+            return self
+                .mark_failed(
+                    m,
+                    "DestinationNodeNotReady",
+                    format!("destination node '{dst_node_name}' became NotReady during adoption"),
+                )
+                .await;
+        }
+
         if owner_kind == "ReplicaSet" && maybe_dst_pod.is_none() {
             // Re-hydrate ticket on controller restart after lease failover.
             self.registry.upsert_ticket(AdoptionTicket {
@@ -799,6 +878,7 @@ impl MigrationController {
         let must_delete =
             m.spec.delete_source || m.status.owner_kind.as_deref() == Some("ReplicaSet");
 
+        let mut source_unreachable_note: Option<String> = None;
         if let Ok(src_node) = self.kube.get_node(&src_node_name).await
             && let Ok(src_ep) =
                 node_ownership_endpoint(&src_node, self.config.ownership_port, self.config.use_tls)
@@ -815,10 +895,24 @@ impl MigrationController {
                 .await
             && !err.to_string().contains("not found")
         {
-            return Err(err);
+            if !node_is_ready(&src_node) {
+                warn!(
+                    migration = %m.key(),
+                    source_node = %src_node_name,
+                    error = %err,
+                    "source node is NotReady and unreachable during relinquish; completing (fenced by epoch)"
+                );
+                source_unreachable_note = Some(
+                    "destination adopted; source node unreachable during relinquish (fenced by epoch)"
+                        .to_string(),
+                );
+            } else {
+                return Err(err);
+            }
         }
 
         if must_delete
+            && source_unreachable_note.is_none()
             && let Some(src_pod) = self
                 .kube
                 .get_optional_object("pod", &m.namespace, &src_pod_name)
@@ -837,6 +931,9 @@ impl MigrationController {
             elapsed_since(m.status.started_at.as_deref(), Duration::ZERO).as_secs_f64() * 1000.0;
         m.status.total_ms = Some(total_ms);
         m.status.phase = MigrationPhase::Succeeded;
+        if source_unreachable_note.is_some() {
+            m.status.message = source_unreachable_note;
+        }
         m.status.completed_at = Some(now_rfc3339());
         info!(
             migration = %m.key(),

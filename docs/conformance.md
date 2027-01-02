@@ -144,3 +144,23 @@ The **53 skipped** specs are Ginkgo feature/OS/runtime-filtered specs (e.g., Win
 2. **Deferred `RemovePodSandbox` GC:** kubelet calls `StopPodSandbox` synchronously on `kubectl delete pod` and defers `RemovePodSandbox` to periodic garbage collection (~60s+). Tight test/benchmark loops call `crictl rmp` on `NotReady` sandboxes to measure clean cycles promptly.
 3. **Built-in kubelet mounts:** kubelet always injects `/dev/termination-log`, `/etc/hosts`, `/etc/hostname`, and `/etc/resolv.conf` even on zero-volume pods. These 4 paths are allowlisted in `is_kubelet_system_mount` (not bind-mounted into the microVM); all user volumes/mounts are rejected.
 4. **Pulled `image_id` on `CreateContainer`:** kubelet passes the virtax disk ID returned by `PullImage` in `CreateContainer.config.image.image`, so Vessi resolves it back to `image_ref` via `find_image_in_state` during restore compatibility validation.
+
+---
+
+## 6. Live Migration & Ownership Conformance (`feat/live-migration`)
+
+Live migration is implemented as a separate capability on branch `feat/live-migration` without modifying `proto/cri/v1/api.proto`.
+
+- **Internal ownership gRPC API:** [proto/vessi/v1/ownership.proto](../proto/vessi/v1/ownership.proto) (`vessi.ownership.v1.VessiOwnershipService`: `FreezeForMove`, `UnfreezeMove`, `RelinquishOwnership`, `GetContainerOwnership`), served over UDS and optional off-loopback mTLS TCP (`:9443`).
+- **Ownership FSM & fencing:** Every `ContainerRecord` persists `OwnershipState` (`Owned`, `FrozenForMove`, `Adopting`, `Relinquished`) and a monotonic `epoch`. All mutating/destructive CRI RPCs (`StartContainer`, `StopContainer`, `RemoveContainer`, `StopPodSandbox`, `RemovePodSandbox`, `CheckpointPod`, `reconcile`) serialize on a single per-container lock.
+- **Source reboot self-healing:** If a source daemon restarts in `FrozenForMove(E)` after the destination already holds `owner-epoch > E` on another node, `reconcile_on_startup_with_worker` advances the source record to `Relinquished` so old-Pod cleanup never touches the migrated VM.
+- **Supported vs unsupported workload controllers:**
+  - Supported: Standalone `vessi` Pods and single-container `ReplicaSet` / `apps/v1` `Deployment` Pods (via `VessiMigration` CRD, single-writer `Lease`, and one-time `MutatingAdmissionWebhook` adoption ticket — zero `ownerReferences`, selector label, or `replicas` mutation).
+  - Unsupported (explicitly rejected): `StatefulSet`, `DaemonSet`, `Job`, multi-container Pods, user volumes/PVCs, hostNetwork/hostPort.
+- **`kubectl drain` integration:** Node-cordon watcher + stateless read-only `ValidatingAdmissionWebhook` (`POST /validate-eviction`) returning HTTP `200 OK` with `AdmissionReview { allowed: false, status.code: 429 }` while migrating (or `403` on failed migration unless `vessi.dev/evict-on-migration-failure: "true"` is set). Alpha `EvictionRequestAPI` (KEP-4563, `Default: false` in K8s `v1.38.0`) is not used by `kubectl drain`.
+- **Pod identity contract:** Destination Pod B gets a new Kubernetes name, UID, and container ID while the migrated process retains its startup hostname, PID (`1`), and startup Pod-derived environment variables.
+- **Empirical networking limits (measured live, see [docs/spikes.md](spikes.md)):**
+  - Direct Pod IP HTTP and pre-existing direct TCP connections survive live moves across nodes (`5,414` replies, `max_gap_ms = 78.93 ms`).
+  - `kube-proxy` `iptables` `ClusterIP` traffic **from a remote host** breaks after a live move in the current Virtax overlay setup because `KUBE-POSTROUTING` `MASQUERADE` rewrites `src` to the shared `10.64.0.1/32` `virtax-net0` link IP present on every worker host. Local `ClusterIP` traffic (on the host currently running the VM) works.
+  - `NetworkPolicy` resources are accepted by `kube-apiserver` but **not enforced** (no CNI NetworkPolicy controller).
+  - Duplicate `Pod.status.podIP` entries appear briefly in `EndpointSlice` while Pod A and Pod B coexist.

@@ -257,6 +257,17 @@ pub fn node_virtax_worker(node: &Value) -> Result<String, MigratorError> {
     })
 }
 
+pub fn node_is_ready(node: &Value) -> bool {
+    node.pointer("/status/conditions")
+        .and_then(Value::as_array)
+        .is_some_and(|conds| {
+            conds.iter().any(|c| {
+                c.get("type").and_then(Value::as_str) == Some("Ready")
+                    && c.get("status").and_then(Value::as_str) == Some("True")
+            })
+        })
+}
+
 pub fn node_is_ready_and_schedulable(node: &Value) -> bool {
     if node
         .pointer("/spec/unschedulable")
@@ -275,14 +286,7 @@ pub fn node_is_ready_and_schedulable(node: &Value) -> bool {
     if !has_runtime {
         return false;
     }
-    node.pointer("/status/conditions")
-        .and_then(Value::as_array)
-        .is_some_and(|conds| {
-            conds.iter().any(|c| {
-                c.get("type").and_then(Value::as_str) == Some("Ready")
-                    && c.get("status").and_then(Value::as_str) == Some("True")
-            })
-        })
+    node_is_ready(node)
 }
 
 pub fn parse_cpu_millis(raw: &str) -> Option<u64> {

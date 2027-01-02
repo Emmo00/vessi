@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -490,6 +491,60 @@ async fn handle_http(
     }
 }
 
+struct HotReloadState {
+    cert_mtime: Option<SystemTime>,
+    key_mtime: Option<SystemTime>,
+    acceptor: TlsAcceptor,
+}
+
+#[derive(Clone)]
+struct HotReloadTlsAcceptor {
+    cert_path: PathBuf,
+    key_path: PathBuf,
+    state: Arc<Mutex<HotReloadState>>,
+}
+
+impl HotReloadTlsAcceptor {
+    fn new(cert_path: &Path, key_path: &Path) -> Result<Self, MigratorError> {
+        let cert_mtime = std::fs::metadata(cert_path).and_then(|m| m.modified()).ok();
+        let key_mtime = std::fs::metadata(key_path).and_then(|m| m.modified()).ok();
+        let acceptor = load_tls_acceptor(cert_path, key_path)?;
+        Ok(Self {
+            cert_path: cert_path.to_path_buf(),
+            key_path: key_path.to_path_buf(),
+            state: Arc::new(Mutex::new(HotReloadState {
+                cert_mtime,
+                key_mtime,
+                acceptor,
+            })),
+        })
+    }
+
+    fn current(&self) -> TlsAcceptor {
+        let new_cert_mtime = std::fs::metadata(&self.cert_path)
+            .and_then(|m| m.modified())
+            .ok();
+        let new_key_mtime = std::fs::metadata(&self.key_path)
+            .and_then(|m| m.modified())
+            .ok();
+        let mut st = self.state.lock().expect("tls reload mutex");
+        if new_cert_mtime != st.cert_mtime || new_key_mtime != st.key_mtime {
+            match load_tls_acceptor(&self.cert_path, &self.key_path) {
+                Ok(reloaded) => {
+                    info!(cert = %self.cert_path.display(), "hot-reloaded webhook TLS certificate");
+                    st.cert_mtime = new_cert_mtime;
+                    st.key_mtime = new_key_mtime;
+                    st.acceptor = reloaded;
+                }
+                Err(err) => {
+                    warn!(error = %err, "failed hot-reloading webhook TLS cert; keeping active cert");
+                }
+            }
+        }
+        st.acceptor.clone()
+    }
+}
+
 pub async fn serve_https_webhook(
     listen: SocketAddr,
     cert_path: &Path,
@@ -498,7 +553,7 @@ pub async fn serve_https_webhook(
     kube: Arc<dyn KubeClient>,
     mut shutdown: watch::Receiver<bool>,
 ) -> Result<(), MigratorError> {
-    let acceptor = load_tls_acceptor(cert_path, key_path)?;
+    let acceptor = HotReloadTlsAcceptor::new(cert_path, key_path)?;
     let listener = TcpListener::bind(listen)
         .await
         .map_err(|e| MigratorError::Other(format!("failed binding webhook {listen}: {e}")))?;
@@ -518,7 +573,7 @@ pub async fn serve_https_webhook(
                         continue;
                     }
                 };
-                let acceptor = acceptor.clone();
+                let acceptor = acceptor.current();
                 let reg = registry.clone();
                 let kube_c = kube.clone();
                 tokio::spawn(async move {

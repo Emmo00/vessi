@@ -766,6 +766,7 @@ async fn test_dual_daemon_crash_recovery_at_every_transition_boundary() {
     );
 
     // Boundary A: Source restarts while FrozenForMove after VM moved and labels flipped to node-b/epoch=2.
+    // Phase 6 hardening self-heals FrozenForMove(1) -> Relinquished(2) when destination already owns epoch 2.
     fake.clear_call_history().await;
     let (store_a2, svc_a2) = restart_service(&fake, &dir_a, "node-a", "fake-worker-1").await;
     let src_after_restart = store_a2.load().expect("load a2");
@@ -775,7 +776,7 @@ async fn test_dual_daemon_crash_recovery_at_every_transition_boundary() {
     );
     assert!(matches!(
         src_after_restart.containers[&ctr_a].ownership,
-        OwnershipState::FrozenForMove { epoch: 1, .. }
+        OwnershipState::Relinquished { epoch: 2, .. }
     ));
     assert!(fake.stop_calls().await.is_empty());
     assert!(fake.remove_machine_calls().await.is_empty());

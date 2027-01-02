@@ -133,17 +133,17 @@ Retaining the Virtax IP does **not** guarantee transparent connection continuity
 
 ---
 
-## 3. Implementation Phases
+## 3. Implementation Phases (Status on `feat/live-migration`)
 
-| Phase | Focus | Exit Condition |
-| :---: | --- | --- |
-| **0** | Virtax live-move spike (`vessictl spike s6`) | Two compatible Linux/KVM hosts (1 Virtax worker + 1 K8s/Vessi worker each). Measure `move_()`, `moving()`, `held_still_at_most` call-off, `back()` rollback, and persistent TCP stream behaviour. |
-| **1** | Backend integration (`vessi-backend` + `--virtax-worker`) | `list_workers`, `move_machine`, `watch_move`, `bring_machine_back`, `update_machine_labels`, and `.on(worker)` implemented in `real.rs` and multi-worker `fake.rs`, unit-tested with `make check`. |
-| **2** | CRI ownership handoff (`vessid` + `vessi-core`) | `Adopting`/`FrozenForMove`/`Relinquished` + epochs, unified per-container destructive lock, mTLS ownership RPCs, cross-node `reconcile_on_startup`, dual-daemon restart tests. |
-| **3** | Manual standalone Pod migration (`vessi-migrator` + `vessictl migrate`) | Resolve `StartContainer` ordering, Pod naming, image validation, and identity contract. Scheduler places Pod B (no `spec.nodeName`). Deleting Pod A leaves migrated VM running. |
-| **4** | Deployment support | Safe migration of a `Deployment`-managed Pod without mutating `ReplicaSet` `ownerReferences` or user selector labels. |
-| **5** | Drain integration | Node-cordon watcher + stateless `pods/eviction` webhook returning HTTP `200` + `AdmissionReview { allowed: false, status.code: 429 }`; optional KEP-4563 `EvictionRequest` kept separate. |
-| **6** | Hardening | Host-crash chaos matrix, controller concurrency, full empirical networking matrix, mTLS cert rotation, and updated `docs/conformance.md` / `README.md`. |
+| Phase | Focus | Status | Exit Condition / Evidence |
+| :---: | --- | :---: | --- |
+| **0** | Virtax live-move spike (`vessictl spike s6`) | **DONE** (`ba7e37c`) | 2-worker Virtax `0.1.30`: `held_still=26–32 ms`, wall `~298 ms`, TCP survived (`max_gap=61 ms`), `1 ms` budget called off cleanly (`docs/spikes.md`). |
+| **1** | Backend integration (`vessi-backend` + `--virtax-worker`) | **DONE** | `list_workers`, `move_machine`, `watch_move`, `bring_machine_back`, `update_machine_labels`, `.on(worker)` + multi-worker `fake.rs`. |
+| **2** | CRI ownership handoff (`vessid` + `vessi-core`) | **DONE** (`5e7e40a`) | `Owned`/`FrozenForMove`/`Adopting`/`Relinquished` + epochs, unified lock, mTLS `ownership.proto`, cross-node reconcile, dual-daemon restart tests. |
+| **3** | Manual standalone Pod migration (`vessi-migrator`) | **DONE** (`0fa1e51`, `a61960b`) | Live 2-node K8s `v1.38.0`: Move-Before-Create-Pod-B, `nodeAffinity` (no `spec.nodeName`), `RESTARTS=0`, `TOKEN_MATCH=true`, TCP `299` replies (`docs/spikes.md`). |
+| **4** | Deployment support | **DONE** (`8081800`) | `VessiMigration` CRD, single-writer `Lease`, atomic `/mutate-pods` ticket; live `apps/v1` `Deployment` migrated cleanly (`1665` TCP replies, `docs/spikes.md`). |
+| **5** | Drain integration | **DONE** (`d4f0976`) | Node-cordon watcher + stateless `/validate-eviction` (`HTTP 200`, `status.code: 429/403`); live `kubectl drain node-a` drained solo + Deployment (`26.9 s`, `docs/spikes.md`). |
+| **6** | Hardening | **DONE** | Source reboot self-healing, stuck-arriving & `NotReady` rollback, dead-source finalize, webhook TLS hot-reload, **48/48 workspace tests**, live `kube-proxy` networking matrix + `kill -9` chaos (`docs/spikes.md`, `docs/conformance.md`). |
 
 ---
 

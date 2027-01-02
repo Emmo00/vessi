@@ -153,14 +153,31 @@ pub async fn reconcile_on_startup_with_worker(
                     Err(err) => return Err(err),
                 }
             }
-            OwnershipState::FrozenForMove { .. } => {
+            OwnershipState::FrozenForMove { epoch, token, .. } => {
                 // Always inspect by machine ID directly; a changed node label or worker MUST NOT
                 // mark the container as Exited.
                 match backend.get_machine(&mid).await {
                     Ok(m) => {
-                        if m.phase == MachinePhase::Stopped
-                            && m.labels.get(LABEL_NODE).map(String::as_str) == Some(node_name)
+                        let v_epoch = m
+                            .labels
+                            .get(LABEL_OWNER_EPOCH)
+                            .and_then(|s| s.parse::<u64>().ok());
+                        let v_node = m.labels.get(LABEL_NODE).map(String::as_str);
+                        if let Some(ve) = v_epoch
+                            && ve > epoch
+                            && v_node.is_some_and(|vn| vn != node_name)
                         {
+                            // Destination completed adoption while this source daemon was down;
+                            // self-heal to Relinquished so future local cleanup succeeds safely.
+                            ctr.ownership = OwnershipState::Relinquished { epoch: ve, token };
+                            info!(
+                                container_id = %ctr.id,
+                                machine_id = %mid,
+                                new_epoch = ve,
+                                dest_node = ?v_node,
+                                "self-healed FrozenForMove container to Relinquished after reboot"
+                            );
+                        } else if m.phase == MachinePhase::Stopped && v_node == Some(node_name) {
                             apply_machine_phase(ctr, &mut sandbox_ips, &m, now_ns);
                         }
                     }

@@ -269,3 +269,30 @@ Measured **2 Jan 2027** on the same 2-node Kubernetes `v1.38.0` + Virtax `0.1.30
 
 - **`kubectl drain` outcome:** `node/node-a drained` in `26,940 ms` (`PODS_ON_NODE_A=0`), retrying on HTTP `429` from `eviction.vessi.dev` across `cordoned → Pending → AwaitingReplacement` before permitting final eviction.
 - **Cleanup verified:** `node-a` uncordoned, `PODS_REMAINING=0`.
+
+---
+
+### Phase 6 — Empirical Networking Matrix (`kube-proxy v1.38.0`), `kill -9` Chaos & TLS Hot-Reload (`feat/live-migration`)
+
+Measured **2 Jan 2027** on the same 2-node Kubernetes `v1.38.0` + Virtax `0.1.30` cluster with stock `kube-proxy v1.38.0` (`--proxy-mode=iptables --cluster-cidr=10.64.0.0/16`) + `conntrack` on both hosts (no Docker).
+
+#### Empirical Networking Matrix (§2.7 Items 1–6)
+
+| Path | Result | Measured Detail |
+| --- | --- | --- |
+| 1a. Pre-existing direct Pod IP TCP (`10.64.0.2:9000` from `node-a`) | **Survived** | `replies=5414`, `max_gap_ms=78.93 ms`, `token_mismatch=false`, `error=null` |
+| 1b. Pre-existing `ClusterIP` TCP (`10.107.72.69:9000` from `node-a`) | **Dropped on move** | `replies=147`, `max_gap_ms=78.61 ms`, `error="TimeoutError('timed out')"` (**see root cause below**) |
+| 2. New direct Pod IP HTTP (`10.64.0.2:8080/state`) | **Passed (both nodes)** | `node-a` (`counter=3`) & `node-b` (`counter=4`), same token `28f607b340d149d1275c694d43a68dd9` |
+| 3. Kubernetes `ClusterIP` HTTP (`10.107.72.69:8080/state`) | **Local-only after move** | Works on `node-a` **before** move (`counter=2`) and on `node-b` **after** move (`counter=6`); times out from `node-a` **after** move (**root cause below**) |
+| 4. `EndpointSlice` (`net-demo-svc`) | **Updated cleanly** | Pre-move: 1 entry (`net-demo`); coexistence: 2 entries both at `10.64.0.2`; post-delete: 1 entry (`net-demo-mig-cebda2`) |
+| 5. `NetworkPolicy` (`net-demo-deny-all`) | **Not enforced** | Accepted by `kube-apiserver`, `HTTP 200` on `10.64.0.2:8080/healthz` (no CNI NetworkPolicy controller installed) |
+| 6. Duplicate `Pod.status.podIP` window (`deleteSource: false`) | **Observed** | Both `net-demo` (`node-a`) and `net-demo-mig-cebda2` (`node-b`) reported `10.64.0.2` (`ready: true`, `serving: true`, `terminating: false`) in `EndpointSlice` simultaneously until Pod A was deleted |
+
+> **Root cause of remote `ClusterIP` failure after live move (verified via `conntrack -L` & `iptables -t nat`):**  
+> Both `node-a` and `node-b` configure `virtax-net0` with the same local link IP `10.64.0.1/32`. `kube-proxy`'s `KUBE-POSTROUTING` `MASQUERADE` rule rewrites the source IP of host-originated `ClusterIP` traffic (`172.31.28.86 -> 10.107.72.69`) to `10.64.0.1` after DNAT to `10.64.0.2`. Once the VM moves to `node-b`, replies sent to `10.64.0.1` terminate on **`node-b`'s local `virtax-net0`** instead of returning to `node-a`. Direct Pod IP traffic (which preserves the unique VPC source IP `172.31.28.86` with no masquerade) survives seamlessly across hosts.
+
+#### Live Chaos & Cert Rotation Verification
+
+- **`kill -9` on `vessid` (`node-b`) + `vessi-migrator` (`node-a`):** Both auto-restarted cleanly (`active`); migrated Pod `net-demo-mig-cebda2` remained `Running` with `TOKEN_MATCH=true` (`counter=7`, `28f607b340d149d1275c694d43a68dd9`).
+- **Live webhook TLS hot-reload (zero restart):** Rotated `/etc/vessi-tls/webhook.{crt,key}` on disk (`serial=3470197512CF8AE6FF3075AD197A79EC8B2F37D6` → `serial=3470197512CF8AE6FF3075AD197A79EC8B2F37D7`); `WEBHOOK_HOT_RELOADED=true`, `WEBHOOK_HEALTHZ=OK`.
+- **Cleanup verified:** `PODS_REMAINING=0`.
