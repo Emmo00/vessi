@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture | Vessi Documentation</title>
+  <meta name="description" content="Deep technical overview of Vessi&#x27;s 6 Rust workspace crates, CRI gRPC layer, VirtaxBackend abstraction, state.json persistence, disk/point lineage, networking, and reconciliation.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/concepts/architecture.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Architecture — Vessi Docs">
+  <meta property="og:description" content="Deep technical overview of Vessi&#x27;s 6 Rust workspace crates, CRI gRPC layer, VirtaxBackend abstraction, state.json persistence, disk/point lineage, networking, and reconciliation.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/concepts/architecture.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Architecture — Vessi Docs">
+  <meta name="twitter:description" content="Deep technical overview of Vessi&#x27;s 6 Rust workspace crates, CRI gRPC layer, VirtaxBackend abstraction, state.json persistence, disk/point lineage, networking, and reconciliation.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link active" href="../concepts/architecture.html" aria-current="page"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Concepts</span><span class="breadcrumb-sep">/</span><span aria-current="page">Architecture</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Architecture Verified</span></div>
+          <h1>Architecture</h1>
+          <p class="page-lead">How Vessi's six Rust crates connect stock Kubernetes CRI v1 to Virtax disks, microVMs, memory points, and cross-node ownership recovery.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#overall-architecture">Overall System Architecture</a></li>
+<li><a href="#component-responsibilities">Component Responsibilities</a></li>
+<li><a href="#k8s-cri-communication">Kubernetes-to-CRI Communication</a></li>
+<li><a href="#backend-abstraction">Backend Abstraction &amp; Fake Backend</a></li>
+<li><a href="#core-state-management">Core State Management ( state.json )</a></li>
+<li><a href="#storage-lineage">Machine, Disk, and Point Relationships</a></li>
+<li><a href="#networking-architecture">Networking Architecture</a></li>
+<li><a href="#startup-reconciliation">Startup Reconciliation &amp; Resource Cleanup</a></li>
+          </ul>
+        </details>
+
+        
+<section>
+  <h2 id="overall-architecture">Overall System Architecture<a class="heading-anchor" href="#overall-architecture" aria-label="Link to this section">#</a></h2>
+  <p>Vessi follows a clean separation between CRI lifecycle management, Virtax API integration, durable state persistence, and cluster-wide live migration orchestration. Neither Kubernetes nor Virtax is forked or patched.</p>
+  
+<div class="diagram-card">
+  <svg viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vessi Rust workspace crate dependency diagram">
+    <defs>
+      <marker id="c-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke)"/>
+      </marker>
+    </defs>
+    <!-- Top binaries -->
+    <rect x="28" y="20" width="205" height="52" rx="6" fill="var(--svg-box-accent)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+    <text x="130" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">vessi-daemon (vessid)</text>
+    <text x="130" y="59" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">CRI gRPC, logs, reconcile, ownership</text>
+
+    <rect x="278" y="20" width="205" height="52" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+    <text x="380" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">vessi-ctl (vessictl)</text>
+    <text x="380" y="59" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">inspect, checkpoint, restore, spikes</text>
+
+    <rect x="528" y="20" width="205" height="52" rx="6" fill="var(--svg-box-branch)" stroke="var(--svg-stroke-branch)" stroke-width="1.6" stroke-dasharray="4 3"/>
+    <text x="630" y="42" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">vessi-migrator</text>
+    <text x="630" y="59" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">CRD controller, webhooks, drain</text>
+
+    <!-- Bottom libs -->
+    <rect x="44" y="132" width="195" height="54" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+    <text x="141" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">vessi-cri</text>
+    <text x="141" y="172" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">CRI v1.38 + ownership.proto + logs</text>
+
+    <rect x="283" y="132" width="195" height="54" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+    <text x="380" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">vessi-core</text>
+    <text x="380" y="172" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">state.json, manifest.json, validation</text>
+
+    <rect x="522" y="132" width="195" height="54" rx="6" fill="var(--svg-box-ok)" stroke="var(--svg-stroke-ok)" stroke-width="1.5"/>
+    <text x="619" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">vessi-backend</text>
+    <text x="619" y="172" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">VirtaxBackend, Real, Fake</text>
+
+    <!-- Dependency arrows -->
+    <line x1="115" y1="72" x2="132" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+    <line x1="150" y1="72" x2="320" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+    <line x1="185" y1="72" x2="548" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+
+    <line x1="340" y1="72" x2="180" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+    <line x1="380" y1="72" x2="380" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+    <line x1="420" y1="72" x2="575" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+
+    <line x1="570" y1="72" x2="215" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+    <line x1="600" y1="72" x2="430" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+    <line x1="630" y1="72" x2="624" y2="128" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+
+    <line x1="283" y1="159" x2="243" y2="159" stroke="var(--svg-stroke)" stroke-width="1.3" marker-end="url(#c-arr)"/>
+  </svg>
+  <p class="diagram-caption">Figure 2: Workspace crate layout (Rust edition 2024, resolver 3). <code>vessi-migrator</code> exists on branch <code>feat/live-migration</code>.</p>
+</div>
+
+</section>
+
+<section>
+  <h2 id="component-responsibilities">Component Responsibilities<a class="heading-anchor" href="#component-responsibilities" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>Crate / Binary</th><th>Branch</th><th>Key Modules</th><th>Responsibility</th></tr></thead><tbody><tr><td><code>vessi-cri</code></td><td>Both</td><td><code>build.rs</code>, <code>lib.rs</code></td><td>Compiles vendored Kubernetes <code>v1.38.0</code> <code>proto/cri/v1/api.proto</code> unchanged and internal <code>proto/vessi/v1/ownership.proto</code>. Provides <code>format_cri_log_line</code>.</td></tr><tr><td><code>vessi-backend</code></td><td>Both</td><td><code>lib.rs</code>, <code>real.rs</code>, <code>fake.rs</code></td><td>Defines the async <code>VirtaxBackend</code> trait. Wraps public <code>virtax = "=0.1.24"</code> SDK in <code>RealVirtaxBackend</code> and provides deterministic fault-injectable <code>FakeVirtaxBackend</code>.</td></tr><tr><td><code>vessi-core</code></td><td>Both</td><td><code>lib.rs</code>, <code>state.rs</code>, <code>checkpoint.rs</code>, <code>validation.rs</code></td><td>Shared labels/annotations, atomic <code>StateStore</code> (<code>state.json</code>), <code>CheckpointManifest</code> + SHA-256 <code>env_hashes</code> + <code>validate_restore_compat</code>, R14 scope validation, and <code>OwnershipState</code>.</td></tr><tr><td><code>vessi-daemon</code> (<code>vessid</code>)</td><td>Both</td><td><code>main.rs</code>, <code>service.rs</code>, <code>logs.rs</code>, <code>reconcile.rs</code>, <code>ownership.rs</code></td><td>Tonic gRPC daemon serving CRI <code>RuntimeService</code>, <code>ImageService</code>, and <code>VessiOwnershipService</code>. Manages per-container locks, log pumps, exit watchers, checkpoint/restore, and crash reconciliation.</td></tr><tr><td><code>vessi-ctl</code> (<code>vessictl</code>)</td><td>Both</td><td><code>main.rs</code></td><td>Operator CLI calling CRI over UDS (<code>checkpoint</code>, <code>restore</code>), reading manifests offline (<code>inspect</code>), and running Virtax SDK verification spikes (<code>spike s1s2</code>, <code>s4</code>, <code>s6</code>).</td></tr><tr><td><code>vessi-migrator</code></td><td><span class="badge badge-branch">feat/live-migration</span></td><td><code>controller.rs</code>, <code>orchestrator.rs</code>, <code>planner.rs</code>, <code>webhook.rs</code>, <code>lease.rs</code>, <code>crd.rs</code></td><td>Cluster-level live migration CLI and single-writer <code>Lease</code>-elected controller serving HTTPS <code>/mutate-pods</code> and <code>/validate-eviction</code> admission webhooks.</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="k8s-cri-communication">Kubernetes-to-CRI Communication<a class="heading-anchor" href="#k8s-cri-communication" aria-label="Link to this section">#</a></h2>
+  <p><code>vessid</code> listens on a Unix domain socket (default <code>/run/vessi/vessid.sock</code>) serving standard gRPC over HTTP/2. When configured with <code>containerRuntimeEndpoint: unix:///run/vessi/vessid.sock</code>, stock <code>kubelet v1.38.0</code> dispatches image and Pod/container lifecycle RPCs to <code>vessid</code>. Operators using <code>crictl</code> or <code>vessictl</code> connect to the same Unix socket.</p>
+  <p>On <code>feat/live-migration</code>, <code>vessid</code> also registers <code>vessi.ownership.v1.VessiOwnershipService</code> on the Unix socket and—when <code>--ownership-listen</code> is provided—on a TCP address. Any non-loopback TCP listener <strong>refuses to start</strong> unless all three mTLS flags (<code>--ownership-tls-cert</code>, <code>--ownership-tls-key</code>, <code>--ownership-tls-client-ca</code>) are supplied.</p>
+  <p>Unlike container runtimes that boot a lightweight <code>pause</code> container during <code>RunPodSandbox</code>, Vessi records sandbox metadata in <code>state.json</code> during <code>RunPodSandbox</code> without booting a microVM. The single container's Virtax microVM is launched in <code>StartContainer</code>, and its overlay IP is written into <code>SandboxRecord.ip</code> so subsequent <code>PodSandboxStatus</code> calls return it to kubelet.</p>
+</section>
+
+<section>
+  <h2 id="backend-abstraction">Backend Abstraction &amp; Fake Backend<a class="heading-anchor" href="#backend-abstraction" aria-label="Link to this section">#</a></h2>
+  <p><code>VirtaxBackend</code> (<code>crates/vessi-backend/src/lib.rs</code>) abstracts every external operation against Virtax: network provisioning, OCI image disk pulling/copying/removal, microVM creation (cold OCI or warm from point), lifecycle control (<code>stop</code>, <code>remove</code>, <code>watch</code>), point capture/wait/removal, <code>exec_sync</code>, log streaming, and (on <code>feat/live-migration</code>) worker discovery, <code>move_machine</code>, <code>watch_move</code>, <code>bring_machine_back</code>, and <code>update_machine_labels</code>.</p>
+  <p><code>FakeVirtaxBackend</code> implements the exact same trait purely in memory with a configurable <code>FaultConfig</code> struct (delaying or failing captures, disk copies, point restores, live moves, stops, and label updates). This lets all 48 unit and contract tests execute deterministically without KVM or a real Virtax cluster.</p>
+</section>
+
+<section>
+  <h2 id="core-state-management">Core State Management (<code>state.json</code>)<a class="heading-anchor" href="#core-state-management" aria-label="Link to this section">#</a></h2>
+  <p><code>StateStore</code> persists a single JSON document at <code>&lt;state_dir&gt;/state.json</code> (default <code>/var/lib/vessi/state.json</code>) containing four maps:</p>
+  <ul>
+    <li><code>network_id</code> &mdash; cached Virtax network ID for <code>--network</code> (default <code>vessi-pods</code>).</li>
+    <li><code>images</code> &mdash; pulled OCI base disks keyed by Virtax disk ID (<code>dsk_*</code>).</li>
+    <li><code>sandboxes</code> &mdash; <code>SandboxRecord</code> entries including phase (<code>Ready</code> / <code>NotReady</code>), <code>restore_from</code>, optional live-migration <code>adoption</code> spec, and assigned <code>ip</code>.</li>
+    <li><code>containers</code> &mdash; <code>ContainerRecord</code> entries including container spec, disk/machine/point IDs, lifecycle timestamps, <code>exit_code</code>, <code>log_path</code>, and persisted <code>OwnershipState</code> (defaults to <code>Owned { epoch: 1 }</code> for backward compatibility with legacy state files).</li>
+  </ul>
+  <p>Every write uses atomic temp-file replacement: serialize pretty JSON to <code>state.json.tmp</code>, call <code>file.sync_all()</code>, close, and <code>fs::rename()</code> over <code>state.json</code>. A crash mid-write never leaves a truncated state file.</p>
+</section>
+
+<section>
+  <h2 id="storage-lineage">Machine, Disk, and Point Relationships<a class="heading-anchor" href="#storage-lineage" aria-label="Link to this section">#</a></h2>
+  <p>Virtax represents OCI images, writable root filesystems, and saved snapshots using three linked primitives: <strong>disks</strong> (<code>dsk_*</code>), <strong>machines</strong> (<code>mch_*</code>), and <strong>points</strong> (<code>pnt_*</code>). Vessi strictly avoids mutating base image disks or frozen point disks:</p>
+  
+<div class="diagram-card">
+  <svg viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Virtax disk, microVM, and point lineage diagram">
+    <defs>
+      <marker id="s-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+    </defs>
+    <!-- Cold path -->
+    <rect x="16" y="28" width="142" height="58" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+    <text x="87" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">Base Image Disk</text>
+    <text x="87" y="67" text-anchor="middle" font-size="10" fill="var(--svg-muted)">dsk_base (image-ref)</text>
+
+    <line x1="158" y1="57" x2="210" y2="57" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#s-arr)"/>
+    <text x="184" y="49" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">copy()</text>
+
+    <rect x="214" y="28" width="142" height="58" rx="6" fill="var(--svg-box-accent)" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+    <text x="285" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">Cold Boot Disk</text>
+    <text x="285" y="67" text-anchor="middle" font-size="10" fill="var(--svg-muted)">vessi-ctr-1 (rw)</text>
+
+    <line x1="356" y1="57" x2="408" y2="57" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#s-arr)"/>
+    <text x="382" y="49" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">create_oci</text>
+
+    <rect x="412" y="28" width="150" height="58" rx="6" fill="var(--svg-box-ok)" stroke="var(--svg-stroke-ok)" stroke-width="1.5"/>
+    <text x="487" y="51" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">Source MicroVM</text>
+    <text x="487" y="67" text-anchor="middle" font-size="10" fill="var(--svg-muted)">mch_src (10.64.0.2)</text>
+
+    <!-- Capture down -->
+    <line x1="487" y1="86" x2="487" y2="128" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#s-arr)"/>
+    <text x="530" y="111" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">capture() (stays live)</text>
+
+    <!-- Point -->
+    <rect x="380" y="132" width="214" height="58" rx="6" fill="var(--svg-box-warn)" stroke="var(--svg-stroke-warn)" stroke-width="1.6"/>
+    <text x="487" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">Virtax Point (pnt_*)</text>
+    <text x="487" y="172" text-anchor="middle" font-size="10" fill="var(--svg-muted)">RAM + vCPU + frozen boot disk</text>
+
+    <!-- Restore left -->
+    <line x1="380" y1="161" x2="328" y2="161" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#s-arr)"/>
+    <text x="354" y="152" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">copy()</text>
+
+    <rect x="186" y="132" width="138" height="58" rx="6" fill="var(--svg-box-accent)" stroke="var(--svg-stroke-accent)" stroke-width="1.5"/>
+    <text x="255" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">Warm Boot Disk</text>
+    <text x="255" y="172" text-anchor="middle" font-size="10" fill="var(--svg-muted)">vessi-ctr-2 (rw)</text>
+
+    <line x1="186" y1="161" x2="158" y2="161" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#s-arr)"/>
+
+    <rect x="16" y="132" width="138" height="58" rx="6" fill="var(--svg-box-ok)" stroke="var(--svg-stroke-ok)" stroke-width="1.5"/>
+    <text x="85" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">Restored VM</text>
+    <text x="85" y="172" text-anchor="middle" font-size="10" fill="var(--svg-muted)">mch_2 (10.64.0.3)</text>
+
+    <!-- Manifest link -->
+    <line x1="594" y1="161" x2="626" y2="161" stroke="var(--svg-stroke)" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#s-arr)"/>
+    <rect x="630" y="136" width="114" height="50" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="687" y="157" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">manifest.json</text>
+    <text x="687" y="172" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">SHA-256 env_hashes</text>
+  </svg>
+  <p class="diagram-caption">Figure 3: Storage and snapshot lineage. Base image disks and frozen point disks are immutable templates; every running Pod receives its own writable boot-disk copy.</p>
+</div>
+
+  <ul>
+    <li><strong>Image pull deduplication:</strong> <code>RealVirtaxBackend::pull_image</code> lists existing disks and reuses any non-frozen <code>Ready</code> disk whose <code>vessi.dev/image-ref</code> label matches.</li>
+    <li><strong>Cold boot:</strong> <code>CreateContainer</code> copies the base disk to <code>vessi-&lt;container_id&gt;</code>; <code>StartContainer</code> creates an OCI microVM with <code>WhenItEnds::Stop</code>.</li>
+    <li><strong>Checkpoint:</strong> <code>machine().capture()</code> produces a point referencing a frozen boot disk (<code>point.disk("boot")</code>) plus saved RAM/vCPU state while keeping the source VM running.</li>
+    <li><strong>Warm restore:</strong> <code>CreateContainer</code> (annotation) or <code>RestorePod</code> (direct CRI) copies the point's boot disk to a fresh writable disk; <code>StartContainer</code> boots via <code>machines().create_from_point()</code>.</li>
+    <li><strong>Deletion:</strong> <code>RemoveContainer</code> / <code>RemovePodSandbox</code> calls <code>remove_machine(id, true)</code> (<code>RemoveDisks::All</code>), releasing both VM and cloned boot disk while leaving base image disks and points untouched.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="networking-architecture">Networking Architecture<a class="heading-anchor" href="#networking-architecture" aria-label="Link to this section">#</a></h2>
+  <p>Vessi does <strong>not</strong> invoke CNI binaries. Instead, <code>ensure_network</code> creates or reuses a Virtax network (default <code>vessi-pods</code>) and attaches every microVM via <code>Net::new("eth0", &amp;net_id)</code>. On the host, Virtax exposes the overlay subnet (e.g. <code>10.64.0.0/16</code>) through the <code>virtax-net0</code> interface.</p>
+  <p>In Spike S3, both direct node-to-pod traffic (<code>10.64.0.2:8080</code> via <code>virtax-net0</code>) and pod-to-pod traffic (<code>10.64.0.3</code> &rarr; <code>10.64.0.2:8080/healthz</code>) succeeded out of the box. For restored Pods, <code>deny_egress: true</code> in <code>manifest.json</code> maps to <code>Egress::Nothing</code>; otherwise <code>Egress::Everything</code> is applied. See <a href="../capabilities/live-migration.html#networking-matrix">Live Migration Networking Matrix</a> for important <code>kube-proxy</code> <code>ClusterIP</code> limits during multi-node moves.</p>
+</section>
+
+<section>
+  <h2 id="startup-reconciliation">Startup Reconciliation &amp; Resource Cleanup<a class="heading-anchor" href="#startup-reconciliation" aria-label="Link to this section">#</a></h2>
+  <p>On every startup, <code>vessid</code> runs <code>reconcile_on_startup_with_worker</code> (<code>crates/vessi-daemon/src/reconcile.rs</code>) holding all sorted per-container locks before binding its gRPC socket:</p>
+  <ol>
+    <li><strong>Ensure network ID:</strong> Refreshes <code>state.network_id</code> from Virtax.</li>
+    <li><strong>Scan cluster machines:</strong> Splits <code>backend.list_machines()</code> into machines managed by this node (<code>vessi.dev/managed=true</code> and <code>vessi.dev/node=&lt;node_name&gt;</code>) versus remote machines. Remote machines' <code>vessi.dev/boot-disk-id</code> and <code>vessi.dev/container-id</code> are added to shield sets so orphan reaping never touches another node's VM disk.</li>
+    <li><strong>Reconcile local container records:</strong>
+      <ul>
+        <li><code>Owned(E)</code>: Looks up the machine by ID (falling back to <code>get_machine</code> if its node label changed). Updates sandbox IP and marks <code>Exited</code> if stopped or missing—unless Virtax shows a newer <code>owner-epoch</code> on another node.</li>
+        <li><code>FrozenForMove(E)</code>: Inspects by ID directly; never marks <code>Exited</code> simply because its node label changed. If Virtax already reports <code>owner-epoch &gt; E</code> on another node, self-heals to <code>Relinquished</code> so future local cleanup never stops the migrated VM.</li>
+        <li><code>Adopting(E+1)</code>: Recovers crashes both <em>after</em> Virtax label update (promotes directly to <code>Owned(E+1)</code>) and <em>after</em> persisting <code>Adopting</code> but <em>before</em> Virtax label update (replays <code>update_machine_labels</code>, then promotes to <code>Owned(E+1)</code>).</li>
+        <li><code>Relinquished</code>: Never touches Virtax or marks <code>MachineNotFound</code>.</li>
+      </ul>
+    </li>
+    <li><strong>Reap orphan machines &amp; disks:</strong> Stops and removes local-node machines absent from <code>state.json</code> (skipping machines carrying <code>vessi.dev/migration-token</code>, in-flight <code>moving_to</code>/<code>arriving_from</code>, or running on a different worker), then removes unreferenced non-frozen container boot disks (never base image disks bearing <code>vessi.dev/image-ref</code>).</li>
+    <li><strong>Resume background tasks:</strong> <code>resume_running_tasks()</code> re-attaches log pumps and exit watchers for every <code>Owned</code> container still in <code>Running</code> phase.</li>
+  </ol>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../getting-started/index.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Quick Start &amp; Install</span></a><a class="pager-link next" href="../capabilities/index.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Core Capabilities</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#overall-architecture">Overall System Architecture</a></li>
+<li><a class="" href="#component-responsibilities">Component Responsibilities</a></li>
+<li><a class="" href="#k8s-cri-communication">Kubernetes-to-CRI Communication</a></li>
+<li><a class="" href="#backend-abstraction">Backend Abstraction &amp; Fake Backend</a></li>
+<li><a class="" href="#core-state-management">Core State Management ( state.json )</a></li>
+<li><a class="" href="#storage-lineage">Machine, Disk, and Point Relationships</a></li>
+<li><a class="" href="#networking-architecture">Networking Architecture</a></li>
+<li><a class="" href="#startup-reconciliation">Startup Reconciliation &amp; Resource Cleanup</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

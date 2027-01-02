@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkpoint &amp; Restore | Vessi Documentation</title>
+  <meta name="description" content="Complete guide to Vessi checkpointing and warm memory restoration: Virtax points, CheckpointPod, RestorePod, manifest.json, env_hashes, compatibility validation, R12 fail-safety, and clone safety.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/capabilities/checkpoint-restore.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Checkpoint &amp; Restore — Vessi Docs">
+  <meta property="og:description" content="Complete guide to Vessi checkpointing and warm memory restoration: Virtax points, CheckpointPod, RestorePod, manifest.json, env_hashes, compatibility validation, R12 fail-safety, and clone safety.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/capabilities/checkpoint-restore.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Checkpoint &amp; Restore — Vessi Docs">
+  <meta name="twitter:description" content="Complete guide to Vessi checkpointing and warm memory restoration: Virtax points, CheckpointPod, RestorePod, manifest.json, env_hashes, compatibility validation, R12 fail-safety, and clone safety.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link active" href="../capabilities/checkpoint-restore.html" aria-current="page"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Capabilities</span><span class="breadcrumb-sep">/</span><span aria-current="page">Checkpoint &amp; Restore</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Implemented and tested</span><span class="badge badge-tested">20/20 Token Match</span></div>
+          <h1>Checkpoint &amp; Restore</h1>
+          <p class="page-lead">How Vessi captures live microVM memory into Virtax points, validates restore compatibility with SHA-256 <code>env_hashes</code>, and boots warm Pods in ~0.48 s without stopping the source.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#virtax-points">What a Virtax Point Represents</a></li>
+<li><a href="#checkpoint-pod">How CheckpointPod Works</a></li>
+<li><a href="#manifest-schema">Checkpoint Metadata ( manifest.json )</a></li>
+<li><a href="#restore-flows">Two Restoration Entry Points</a></li>
+<li><a href="#preserved-vs-fresh">Preserved State vs Fresh Identity</a></li>
+<li><a href="#compatibility-matrix">Restore Compatibility Validation ( validate_restore_compat )</a></li>
+<li><a href="#clone-safety">Clone-Safety Operational Considerations</a></li>
+<li><a href="#working-examples">Working Examples</a></li>
+          </ul>
+        </details>
+
+        
+<section>
+  <h2 id="virtax-points">What a Virtax Point Represents<a class="heading-anchor" href="#virtax-points" aria-label="Link to this section">#</a></h2>
+  <p>A Virtax <strong>point</strong> (<code>pnt_*</code>) is an immutable snapshot captured from a running microVM. It holds:</p>
+  <ul>
+    <li><strong>Guest RAM pages &amp; vCPU state:</strong> The live heap, loaded libraries, warmed JIT caches, Python tables, and running threads.</li>
+    <li><strong>Frozen boot disk (<code>point.disk("boot")</code>):</strong> Point-in-time filesystem state tied to the capture moment.</li>
+    <li><strong>Lifecycle state:</strong> Transitions <code>Keeping</code> &rarr; <code>Ready</code> (or <code>Failed { why }</code>).</li>
+  </ul>
+  <p>Virtax pauses the VM atomically during capture and resumes it afterward, so the source Pod continues serving traffic without restarting. Because every restored Pod clones its own writable copy of the frozen boot disk, multiple Pods can restore concurrently from the same point without interfering with one another.</p>
+  
+<div class="diagram-card">
+  <svg viewBox="0 0 760 278" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Checkpoint and restore sequence diagram">
+    <defs>
+      <marker id="q-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+    </defs>
+    <!-- Lifelines -->
+    <rect x="24" y="14" width="150" height="34" rx="5" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="99" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">vessictl / kubelet</text>
+    <line x1="99" y1="48" x2="99" y2="262" stroke="var(--svg-stroke)" stroke-dasharray="4 4"/>
+
+    <rect x="295" y="14" width="150" height="34" rx="5" fill="var(--svg-box-accent)" stroke="var(--svg-stroke-accent)"/>
+    <text x="370" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">vessid</text>
+    <line x1="370" y1="48" x2="370" y2="262" stroke="var(--svg-stroke)" stroke-dasharray="4 4"/>
+
+    <rect x="570" y="14" width="160" height="34" rx="5" fill="var(--svg-box-ok)" stroke="var(--svg-stroke-ok)"/>
+    <text x="650" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">Virtax Cluster</text>
+    <line x1="650" y1="48" x2="650" y2="262" stroke="var(--svg-stroke)" stroke-dasharray="4 4"/>
+
+    <!-- Checkpoint steps -->
+    <text x="20" y="72" font-size="10.5" font-weight="700" fill="var(--svg-muted)">CHECKPOINT</text>
+    <line x1="99" y1="84" x2="366" y2="84" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#q-arr)"/>
+    <text x="232" y="79" text-anchor="middle" font-size="10.5" fill="var(--svg-text)">CheckpointPod (grpc-timeout, empty dir)</text>
+
+    <line x1="370" y1="108" x2="646" y2="108" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#q-arr)"/>
+    <text x="510" y="103" text-anchor="middle" font-size="10.5" fill="var(--svg-text)">capture_point + wait_point_ready()</text>
+
+    <line x1="650" y1="130" x2="374" y2="130" stroke="var(--svg-stroke)" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#q-arr)"/>
+    <text x="510" y="125" text-anchor="middle" font-size="10.5" fill="var(--svg-muted)">PointState::Ready (source stays Running)</text>
+
+    <rect x="275" y="138" width="190" height="22" rx="4" fill="var(--svg-box-warn)" stroke="var(--svg-stroke-warn)"/>
+    <text x="370" y="153" text-anchor="middle" font-size="10" fill="var(--svg-text)">atomic write manifest.json (env_hashes)</text>
+
+    <!-- Restore steps -->
+    <text x="20" y="182" font-size="10.5" font-weight="700" fill="var(--svg-muted)">RESTORE</text>
+    <line x1="99" y1="194" x2="366" y2="194" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#q-arr)"/>
+    <text x="232" y="189" text-anchor="middle" font-size="10.5" fill="var(--svg-text)">RunPodSandbox (restore-from) + CreateContainer</text>
+
+    <line x1="370" y1="216" x2="646" y2="216" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#q-arr)"/>
+    <text x="510" y="211" text-anchor="middle" font-size="10.5" fill="var(--svg-text)">validate_restore_compat + copy_point_boot_disk()</text>
+
+    <line x1="99" y1="238" x2="366" y2="238" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#q-arr)"/>
+    <text x="232" y="233" text-anchor="middle" font-size="10.5" fill="var(--svg-text)">StartContainer</text>
+
+    <line x1="370" y1="252" x2="646" y2="252" stroke="var(--svg-stroke-accent)" stroke-width="1.5" marker-end="url(#q-arr)"/>
+    <text x="510" y="247" text-anchor="middle" font-size="10.5" fill="var(--svg-text)">create_from_point_machine() &rarr; new mch_* &amp; IP</text>
+  </svg>
+  <p class="diagram-caption">Figure 4: Non-disruptive checkpointing and warm restore. Direct CRI <code>RestorePod</code> likewise clones only the boot disk and keeps the container in <code>CREATED</code> until <code>StartContainer</code>.</p>
+</div>
+
+</section>
+
+<section>
+  <h2 id="checkpoint-pod">How <code>CheckpointPod</code> Works<a class="heading-anchor" href="#checkpoint-pod" aria-label="Link to this section">#</a></h2>
+  <p>Vessi implements CRI <code>CheckpointPod</code> (and explicitly rejects <code>CheckpointContainer</code> with <code>Unimplemented</code>). Internally (<code>crates/vessi-daemon/src/service.rs</code>), every call enforces strict proto preconditions:</p>
+  <ol>
+    <li><strong>Caller deadline required:</strong> Parses the standard gRPC <code>grpc-timeout</code> metadata header (units <code>H|M|S|m|u|n</code>). Missing or zero deadlines fail immediately (<code>InvalidArgument</code> / <code>DeadlineExceeded</code>).</li>
+    <li><strong>Options rejected:</strong> Any key in <code>options</code> returns <code>InvalidArgument</code> rather than being silently ignored.</li>
+    <li><strong>Strict output directory:</strong> <code>output_path</code> must be an <strong>absolute, existing, empty directory</strong>. Vessi never writes outside it and never deletes the directory itself on error.</li>
+    <li><strong>Container validation:</strong> <code>container_ids</code> must contain exactly 1 unique ID belonging to the sandbox, in <code>Running</code> phase and <code>Owned</code> ownership state (serialized under the per-container lock).</li>
+    <li><strong>Capture with rollback:</strong> Runs <code>capture_point()</code> + <code>wait_point_ready()</code> inside <code>tokio::time::timeout(deadline, ...)</code>. On any failure or timeout, Vessi calls <code>remove_point()</code> and deletes any partial <code>manifest.json</code> / <code>manifest.json.tmp</code> files while leaving the source Pod running (requirements R7, R8).</li>
+    <li><strong>Atomic manifest write:</strong> Serializes <code>CheckpointManifest</code> to <code>manifest.json.tmp</code>, calls <code>sync_all()</code>, and renames over <code>manifest.json</code>.</li>
+  </ol>
+</section>
+
+<section>
+  <h2 id="manifest-schema">Checkpoint Metadata (<code>manifest.json</code>)<a class="heading-anchor" href="#manifest-schema" aria-label="Link to this section">#</a></h2>
+  <p>A checkpoint directory on disk contains a single JSON file, <code>manifest.json</code> (version <code>1</code>). Here is the exact schema written by <code>vessi_core::checkpoint::CheckpointManifest</code>:</p>
+  <div class="code-block"><div class="code-header"><span>manifest.json schema</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-json">{
+  <span class="tok-key">&quot;version&quot;</span>: <span class="tok-num">1,</span>
+  <span class="tok-key">&quot;point_id&quot;</span>: &quot;pnt_bc6809312130e96a0f8c&quot;,
+  <span class="tok-key">&quot;container_name&quot;</span>: &quot;app&quot;,
+  <span class="tok-key">&quot;image_ref&quot;</span>: &quot;docker.io/library/python:3.13-alpine&quot;,
+  <span class="tok-key">&quot;image_digest&quot;</span>: &quot;&quot;,
+  <span class="tok-key">&quot;command&quot;</span>: [&quot;python3&quot;],
+  <span class="tok-key">&quot;args&quot;</span>: [&quot;-c&quot;, &quot;...&quot;],
+  <span class="tok-key">&quot;workdir&quot;</span>: &quot;/&quot;,
+  <span class="tok-key">&quot;user&quot;</span>: &quot;&quot;,
+  <span class="tok-key">&quot;env_hashes&quot;</span>: {
+    <span class="tok-key">&quot;PORT&quot;</span>: &quot;&lt;64-char-lowercase-sha256-hex&gt;&quot;,
+    <span class="tok-key">&quot;WARMUP_SECONDS&quot;</span>: &quot;&lt;64-char-lowercase-sha256-hex&gt;&quot;
+  },
+  <span class="tok-key">&quot;cpus&quot;</span>: <span class="tok-num">1,</span>
+  <span class="tok-key">&quot;memory_bytes&quot;</span>: <span class="tok-num">536870912,</span>
+  <span class="tok-key">&quot;network_id&quot;</span>: &quot;net_6c91719628a568574b32&quot;,
+  <span class="tok-key">&quot;deny_egress&quot;</span>: <span class="tok-kw">false</span>
+}</code></pre></div>
+  <p><strong>Why <code>env_hashes</code> instead of plaintext?</strong> Because container <code>env</code> variables frequently carry API keys, passwords, or tokens, <code>hash_env_map()</code> stores only each variable's name and lowercase hex SHA-256 digest in <code>manifest.json</code>. Restores still fail strictly if any variable is added, removed, or changed, while plaintext secrets are never written into the checkpoint directory (verified by unit test <code>r11_manifest_stores_no_plaintext_env_values</code>).</p>
+</section>
+
+<section>
+  <h2 id="restore-flows">Two Restoration Entry Points<a class="heading-anchor" href="#restore-flows" aria-label="Link to this section">#</a></h2>
+  <p>Stock Kubernetes <code>v1.38.0</code> kubelet does <strong>not</strong> implement KEP-5823 (<code>Pod.spec.restoreFrom</code>, <code>CheckpointPod</code>, or <code>RestorePod</code>). Vessi therefore exposes two working restore paths that share the exact same <code>validate_restore_compat()</code> gate:</p>
+
+  <h3>1. Kubernetes Pod Annotation (<code>vessi.dev/restore-from</code>)</h3>
+  <p>Add <code>vessi.dev/restore-from: &lt;checkpoint-name&gt;</code> to Pod metadata, where <code>&lt;checkpoint-name&gt;</code> is a directory under <code>&lt;state_dir&gt;/checkpoints/</code> (default <code>/var/lib/vessi/checkpoints/&lt;name&gt;/manifest.json</code>):</p>
+  <ul>
+    <li><code>RunPodSandbox</code> reads <code>manifest.json</code> upfront and rejects missing or malformed checkpoints immediately with <code>FailedPrecondition</code>.</li>
+    <li><code>CreateContainer</code> resolves the requested image (handling kubelet passing a Virtax disk ID), runs <code>validate_restore_compat()</code>, and clones the point's boot disk via <code>copy_point_boot_disk()</code>.</li>
+    <li><code>StartContainer</code> boots the new microVM from the point via <code>create_from_point_machine()</code>, assigns the new Pod IP, and attaches log/exit tasks.</li>
+  </ul>
+
+  <h3>2. Direct CRI <code>RestorePod</code> (<code>vessictl restore</code>)</h3>
+  <p>Calls the CRI v1 <code>RestorePod</code> RPC directly on <code>/run/vessi/vessid.sock</code> with a required <code>grpc-timeout</code> deadline:</p>
+  <ul>
+    <li>Validates <code>runtime_handler</code>, empty <code>options</code>, single container config, and full compatibility against <code>manifest.json</code>.</li>
+    <li>Copies <strong>only</strong> the point's boot disk and returns the container in <strong><code>CREATED</code></strong> state—no microVM is started until <code>StartContainer</code> (or <code>vessictl restore --start</code>) is invoked (R10 contract).</li>
+    <li>Never modifies the checkpoint directory and removes any created boot disk or partial state on error (R11 contract).</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="preserved-vs-fresh">Preserved State vs Fresh Identity<a class="heading-anchor" href="#preserved-vs-fresh" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>Item</th><th>After Warm Restore</th><th>Verified By</th></tr></thead><tbody><tr><td>Application heap, lookup tables, RAM tokens</td><td><strong>Preserved verbatim</strong> from capture moment</td><td>R9, R16 (20/20 token match)</td></tr><tr><td>Process state &amp; writable disk contents</td><td><strong>Preserved</strong> (on a fresh cloned boot disk)</td><td>Spike S1, R9</td></tr><tr><td>Virtax <code>MachineId</code></td><td><strong>New</strong> (<code>mch_*</code>)</td><td>Spike S1, R13</td></tr><tr><td>Pod IP (overlay address)</td><td><strong>New</strong> (e.g. <code>10.64.0.3</code> vs <code>10.64.0.2</code>)</td><td>Spike S2, R13</td></tr><tr><td>Guest hostname</td><td><strong>Updated</strong> by Virtax init to <code>vessi-&lt;container_id&gt;</code></td><td>Spike S2, R9</td></tr><tr><td>Source Pod</td><td><strong>Unaffected</strong> (continues serving traffic)</td><td>R7, R9, S3</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="compatibility-matrix">Restore Compatibility Validation (<code>validate_restore_compat</code>)<a class="heading-anchor" href="#compatibility-matrix" aria-label="Link to this section">#</a></h2>
+  <p>Both annotation restore and <code>RestorePod</code> reject a restore if <em>any</em> of the following fields diverge from <code>manifest.json</code>:</p>
+  <div class="table-wrap"><table><thead><tr><th>Field</th><th>Rule</th><th>Common Gotcha</th></tr></thead><tbody><tr><td><code>version</code></td><td>Must equal <code>1</code></td><td>Unsupported manifest version error</td></tr><tr><td><code>container_name</code></td><td>Exact match</td><td>Container must be named identically (e.g. <code>app</code>)</td></tr><tr><td><code>image_ref</code></td><td>Exact match (after resolving disk ID)</td><td>Tag or registry prefix must match</td></tr><tr><td><code>image_digest</code></td><td>Exact match when both are non-empty</td><td>Checked when present in manifest and request</td></tr><tr><td><code>command</code> &amp; <code>args</code></td><td>Exact array match</td><td>Any whitespace/script edit fails validation</td></tr><tr><td><code>workdir</code> &amp; <code>user</code></td><td>Exact string match</td><td>Empty string if omitted at capture time</td></tr><tr><td><code>env_hashes</code></td><td>Exact key set and SHA-256 digest map match</td><td>Always set <code>enableServiceLinks: false</code> on Pods; otherwise K8s injects <code>&lt;SVC&gt;_PORT_*</code> vars that break restore when Services change</td></tr><tr><td><code>cpus</code></td><td>Exact match after <code>parse_resources</code></td><td>Defaults to <code>1</code> if no CPU limit is set</td></tr><tr><td><code>memory_bytes</code></td><td>Exact match after 128 MiB ceiling rounding</td><td>Defaults to <code>1 GiB</code> if no memory limit is set</td></tr></tbody></table></div>
+  <div class="callout callout-important"><p class="callout-title">Fail-safety: zero silent cold-boot fallback (R12)</p><p>When <code>vessi.dev/restore-from</code> points to a nonexistent checkpoint, corrupted JSON, or incompatible Pod spec, Vessi fails explicitly with <code>FailedPrecondition</code> and creates <strong>zero</strong> microVMs. It never silently falls back to booting a cold Pod.</p></div>
+</section>
+
+<section>
+  <h2 id="clone-safety">Clone-Safety Operational Considerations<a class="heading-anchor" href="#clone-safety" aria-label="Link to this section">#</a></h2>
+  <p>Because warm restore duplicates running process memory byte-for-byte, applications must be designed with snapshot cloning in mind:</p>
+  <ul>
+    <li><strong>Secrets &amp; per-instance identity:</strong> Capture checkpoints <em>before</em> generating per-instance API tokens, TLS session keys, or tenant credentials—unless sharing the pre-warm state is intentional.</li>
+    <li><strong>Random-number generators (PRNGs):</strong> User-space PRNG state seeded before capture will produce identical sequences across clones. Re-seed PRNGs or read from OS entropy (<code>getrandom</code> / <code>secrets</code>) after restore for cryptographic uniqueness.</li>
+    <li><strong>Open TCP sockets &amp; database pools:</strong> Restored Pods receive a new IP address, so pre-existing outbound TCP sockets inherited from the checkpoint will fail on their next write. Initialize external client pools lazily on first request after warmup.</li>
+    <li><strong>Wall-clock jumps &amp; timers:</strong> Restored processes wake up at a later wall-clock time than capture. Avoid baking short-lived expiry timestamps during warmup.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="working-examples">Working Examples<a class="heading-anchor" href="#working-examples" aria-label="Link to this section">#</a></h2>
+  <h3>Checkpoint &amp; Inspect</h3>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-key">SBX</span>=$(sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock pods <span class="tok-flag">--name</span> vessi-demo-cold <span class="tok-flag">-q</span>)
+sudo mkdir <span class="tok-flag">-p</span> /var/lib/vessi/checkpoints/warm-demo
+sudo vessictl checkpoint <span class="tok-str">&quot;$SBX&quot;</span> <span class="tok-flag">--output</span> /var/lib/vessi/checkpoints/warm-demo <span class="tok-flag">--timeout</span> 60
+sudo vessictl inspect /var/lib/vessi/checkpoints/warm-demo</code></pre></div>
+
+  <h3>Annotation-Based Restore Pod (Excerpt)</h3>
+  <div class="code-block"><div class="code-header"><span>restore-pod.yaml (excerpt)</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-yaml"><span class="tok-key">apiVersion</span>: v1
+<span class="tok-key">kind</span>: Pod
+<span class="tok-key">metadata</span>:
+  <span class="tok-key">name</span>: vessi-demo-restore
+  <span class="tok-key">annotations</span>:
+    <span class="tok-key">vessi.dev/restore-from</span>: warm-demo
+<span class="tok-key">spec</span>:
+  <span class="tok-key">restartPolicy</span>: Never
+  <span class="tok-key">enableServiceLinks</span>: <span class="tok-kw">false</span>
+  <span class="tok-key">automountServiceAccountToken</span>: <span class="tok-kw">false</span>
+  <span class="tok-key">runtimeClassName</span>: vessi
+  <span class="tok-key">nodeSelector</span>:
+    <span class="tok-key">vessi.dev/runtime</span>: <span class="tok-str">&quot;true&quot;</span>
+  <span class="tok-key">tolerations</span>:
+    - <span class="tok-key">key</span>: vessi.dev/runtime
+      <span class="tok-key">operator</span>: Equal
+      <span class="tok-key">value</span>: <span class="tok-str">&quot;true&quot;</span>
+      <span class="tok-key">effect</span>: NoSchedule
+  <span class="tok-key">containers</span>:
+    - <span class="tok-key">name</span>: app
+      <span class="tok-key">image</span>: docker.io/library/python:3.13-alpine
+<span class="tok-cmt">      # command, args, workingDir, env, and resources must match manifest.json</span>
+      <span class="tok-key">resources</span>:
+        <span class="tok-key">requests</span>: { cpu: &quot;1&quot;, memory: &quot;512Mi&quot; }
+        <span class="tok-key">limits</span>:   { cpu: &quot;1&quot;, memory: &quot;512Mi&quot; }</code></pre></div>
+
+  <h3>Direct CRI <code>RestorePod</code> via <code>vessictl</code></h3>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-cmt"># Without --start: container stays CREATED with zero running microVM (R10)</span>
+sudo vessictl restore /var/lib/vessi/checkpoints/warm-demo \
+  <span class="tok-flag">--name</span> direct-warm-pod \
+  <span class="tok-flag">--namespace</span> default \
+  <span class="tok-flag">--env</span> <span class="tok-key">PORT</span>=8080 \
+  <span class="tok-flag">--env</span> <span class="tok-key">WARMUP_SECONDS</span>=5 \
+  <span class="tok-flag">--timeout</span> 60
+
+<span class="tok-cmt"># With --start: creates and immediately calls StartContainer</span>
+sudo vessictl restore /var/lib/vessi/checkpoints/warm-demo \
+  <span class="tok-flag">--name</span> direct-warm-pod \
+  <span class="tok-flag">--env</span> <span class="tok-key">PORT</span>=8080 \
+  <span class="tok-flag">--env</span> <span class="tok-key">WARMUP_SECONDS</span>=5 \
+  <span class="tok-flag">--timeout</span> 60 \
+  <span class="tok-flag">--start</span></code></pre></div>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../capabilities/index.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Core Capabilities</span></a><a class="pager-link next" href="../capabilities/live-migration.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Live Migration &amp; Drain</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#virtax-points">What a Virtax Point Represents</a></li>
+<li><a class="" href="#checkpoint-pod">How CheckpointPod Works</a></li>
+<li><a class="" href="#manifest-schema">Checkpoint Metadata ( manifest.json )</a></li>
+<li><a class="" href="#restore-flows">Two Restoration Entry Points</a></li>
+<li><a class="" href="#preserved-vs-fresh">Preserved State vs Fresh Identity</a></li>
+<li><a class="" href="#compatibility-matrix">Restore Compatibility Validation ( validate_restore_compat )</a></li>
+<li><a class="" href="#clone-safety">Clone-Safety Operational Considerations</a></li>
+<li><a class="" href="#working-examples">Working Examples</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRI Compatibility | Vessi Documentation</title>
+  <meta name="description" content="Full 46-RPC CRI v1.38.0 compatibility matrix, KEP-5823 status, critest 41/75/53 failure breakdown, CheckpointPod/RestorePod contract checklist, and VessiOwnershipService.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/reference/cri-compatibility.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="CRI Compatibility — Vessi Docs">
+  <meta property="og:description" content="Full 46-RPC CRI v1.38.0 compatibility matrix, KEP-5823 status, critest 41/75/53 failure breakdown, CheckpointPod/RestorePod contract checklist, and VessiOwnershipService.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/reference/cri-compatibility.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="CRI Compatibility — Vessi Docs">
+  <meta name="twitter:description" content="Full 46-RPC CRI v1.38.0 compatibility matrix, KEP-5823 status, critest 41/75/53 failure breakdown, CheckpointPod/RestorePod contract checklist, and VessiOwnershipService.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link active" href="../reference/cri-compatibility.html" aria-current="page"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Reference</span><span class="breadcrumb-sep">/</span><span aria-current="page">CRI Compatibility</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-partial">critest: 41 / 75 / 53</span></div>
+          <h1>CRI Compatibility</h1>
+          <p class="page-lead">Transparent status of all 46 CRI <code>v1.38.0</code> RPCs, the <code>critest</code> failure breakdown (<code>41 / 75 / 53</code>), and the separate internal ownership gRPC contract.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#critest-results">critest v1.38.0 Summary</a></li>
+<li><a href="#runtime-service-rpcs">RuntimeService Matrix (37 RPCs)</a></li>
+<li><a href="#image-service-rpcs">ImageService Matrix (9 RPCs)</a></li>
+<li><a href="#checkpoint-must-checklist">CheckpointPod &amp; RestorePod Proto Checklist</a></li>
+<li><a href="#ownership-proto">Internal VessiOwnershipService API feat/live-migration</a></li>
+          </ul>
+        </details>
+
+        
+<p>Checked against vendored Kubernetes <code>v1.38.0</code> <code>proto/cri/v1/api.proto</code> (SHA-256 <code>7F9B70931A4D89D0538ED52A73AFEF19052CA96E34DCDD723B30AEE09AF512CC</code>, unmodified). <strong>Vessi is not full CRI conformant.</strong> Full source record: <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">docs/conformance.md</a>.</p>
+
+<section>
+  <h2 id="critest-results"><code>critest v1.38.0</code> Summary<a class="heading-anchor" href="#critest-results" aria-label="Link to this section">#</a></h2>
+  <p>Executed on EC2 (Virtax <code>0.1.26</code>, commit <code>b25239a287d5bcd280cf0391bf93b69d8107f08a</code>) in <code>372.202 s</code>. Raw log: <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/evidence/critest.log" rel="noopener noreferrer">docs/evidence/critest.log</a>. (Note: omit <code>--parallel=1</code> on <code>cri-tools v1.38.0</code> because it triggers a Ginkgo flag error.)</p>
+  <div class="metric-grid">
+    <div class="metric-box"><div class="metric-val">41</div><div class="metric-label">Passed</div></div>
+    <div class="metric-box"><div class="metric-val">75</div><div class="metric-label">Failed</div></div>
+    <div class="metric-box"><div class="metric-val">53</div><div class="metric-label">Skipped (feature/OS filters)</div></div>
+    <div class="metric-box"><div class="metric-val">116 / 169</div><div class="metric-label">Specs executed (0 pending)</div></div>
+  </div>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo critest <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock \
+  <span class="tok-flag">--image-endpoint</span> unix:///run/vessi/vessid.sock \
+  <span class="tok-flag">--ginkgo</span>.no-color <span class="tok-flag">--ginkgo</span>.fail-fast=false | tee docs/evidence/critest.log</code></pre></div>
+
+  <h3 id="failure-breakdown">Breakdown of All 75 Failures<a class="heading-anchor" href="#failure-breakdown" aria-label="Link to this section">#</a></h3>
+  <div class="table-wrap"><table><thead><tr><th class="num-col">Count</th><th>Category</th><th>Explanation</th></tr></thead><tbody><tr><td class="num-col">33</td><td>Linux security context / AppArmor / Seccomp / sysctls / OOM</td><td>MicroVM boundary: host-container AppArmor, Seccomp, sysctls, <code>MaskedPaths</code>, <code>ReadonlyPaths</code>, <code>NoNewPrivs</code>, capabilities, <code>HostPID</code>/<code>HostIPC</code>, <code>SupplementalGroups</code>, <code>ReadOnlyRootfs</code>, and cgroup OOMKilled are not applied inside Virtax VMs.</td></tr><tr><td class="num-col">9</td><td>Out-of-scope: volumes &amp; mounts</td><td>Deliberately rejected (<code>Container Mount Readonly</code> &times;1, <code>Image Volume</code> &times;3, <code>Container Mount Propagation</code> &times;3, volume/device &times;2).</td></tr><tr><td class="num-col">7</td><td>Image metadata / multi-tag / digest</td><td><code>PullImage</code> returns Virtax disk ID without full OCI multi-tag/repoDigest/UID metadata (<code>Image Manager</code> &times;6, <code>Image Identifier Consistency</code> &times;1).</td></tr><tr><td class="num-col">7</td><td>Metrics &amp; stats stubs</td><td><code>ListContainerStats</code>, <code>ListMetricDescriptors</code>, and <code>ListPodSandboxMetrics</code> return empty lists; <code>ContainerStats</code> returns <code>Unimplemented</code>.</td></tr><tr><td class="num-col">5</td><td>Streaming &amp; <code>hostNetwork</code></td><td><code>Exec</code> (&times;2), <code>Attach</code> (&times;1), <code>PortForward</code> (&times;1), <code>portforward in host network</code> (&times;1).</td></tr><tr><td class="num-col">4</td><td>Networking</td><td><code>DNS config</code>, <code>set hostname</code>, and port mappings (&times;2, out-of-scope <code>hostPort</code>).</td></tr><tr><td class="num-col">4</td><td><code>execSync</code> &amp; log specs</td><td><code>execSync</code> (&times;2) and log/reopen (&times;2) timing interactions with harness; live kubelet R4/R5 tests passed.</td></tr><tr><td class="num-col">3</td><td>Out-of-scope: multi-container Pods</td><td>Deliberately rejected (<code>Multiple Containers</code> &times;3).</td></tr><tr><td class="num-col">2</td><td><code>PodSandbox</code> metadata uniqueness</td><td><em>Fixed post-<code>b25239a</code> in commit <code>1f1db11</code></em> (now returns <code>AlreadyExists</code>; <code>critest</code> not yet re-run).</td></tr><tr><td class="num-col">1</td><td><code>StopContainer</code> idempotency</td><td><em>Fixed post-<code>b25239a</code> in commit <code>1f1db11</code></em> (now returns <code>Ok</code> for unknown ID; <code>critest</code> not yet re-run).</td></tr></tbody></table></div>
+  <p><strong>Total:</strong> <code>33 + 9 + 7 + 7 + 5 + 4 + 4 + 3 + 2 + 1 = 75</code>.</p>
+</section>
+
+<section>
+  <h2 id="runtime-service-rpcs"><code>RuntimeService</code> Matrix (37 RPCs)<a class="heading-anchor" href="#runtime-service-rpcs" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>RPC</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td><code>Version</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Returns <code>vessi</code> / <code>v1</code> / <code>0.1.0</code></td></tr><tr><td><code>RunPodSandbox</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Validates handler, hostNet/hostPort, restore/adoption, uniqueness</td></tr><tr><td><code>StopPodSandbox</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Idempotent; fenced during move; stops machine(s)</td></tr><tr><td><code>RemovePodSandbox</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Idempotent; fenced during move; removes machine/disks</td></tr><tr><td><code>PodSandboxStatus</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Reports <code>network.ip</code> once machine starts</td></tr><tr><td><code>ListPodSandbox</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Filters by <code>id</code>, <code>state</code>, <code>label_selector</code></td></tr><tr><td><code>CreateContainer</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Single-container, 4 system mounts allowlisted, restore/adopt</td></tr><tr><td><code>StartContainer</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Cold OCI, warm from point, or adopt existing VM</td></tr><tr><td><code>StopContainer</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Idempotent (<code>1f1db11</code>); force when <code>timeout &lt;= 0</code></td></tr><tr><td><code>RemoveContainer</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Idempotent; <code>RemoveDisks::All</code>; local-only if <code>Relinquished</code></td></tr><tr><td><code>ListContainers</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Filters by <code>id</code>, <code>state</code>, <code>pod_sandbox_id</code>, <code>label_selector</code></td></tr><tr><td><code>ContainerStatus</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>State, timestamps, <code>exit_code</code>, <code>log_path</code>, <code>image_ref</code></td></tr><tr><td><code>ReopenContainerLog</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Signals log pump to reopen file handle</td></tr><tr><td><code>ExecSync</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Delegates to <code>machine.exec</code>; rejects non-<code>Owned</code></td></tr><tr><td><code>Status</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Reports <code>RuntimeReady</code>, <code>NetworkReady</code>, handler <code>vessi</code></td></tr><tr><td><code>CheckpointPod</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Requires deadline &amp; empty dir; atomic <code>manifest.json</code></td></tr><tr><td><code>RestorePod</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Requires deadline; returns <code>CREATED</code>; cleans up on error</td></tr><tr><td><code>ListContainerStats</code>, <code>ListPodSandboxStats</code>, <code>ListMetricDescriptors</code>, <code>ListPodSandboxMetrics</code></td><td><span class="badge badge-partial">Stub</span></td><td>Return empty lists for kubelet compatibility</td></tr><tr><td><code>UpdateRuntimeConfig</code>, <code>RuntimeConfig</code></td><td><span class="badge badge-partial">No-op</span></td><td>Return empty <code>Ok</code> responses</td></tr><tr><td><code>CheckpointContainer</code></td><td><span class="badge badge-unsupported">Rejected</span></td><td>Returns <code>Unimplemented</code> (use <code>CheckpointPod</code>)</td></tr><tr><td><code>Exec</code>, <code>Attach</code>, <code>PortForward</code></td><td><span class="badge badge-unsupported">Not supported</span></td><td>Streaming RPCs return <code>Unimplemented</code></td></tr><tr><td><code>StreamPodSandboxes</code>, <code>StreamContainers</code>, <code>StreamContainerStats</code>, <code>StreamPodSandboxStats</code>, <code>StreamPodSandboxMetrics</code></td><td><span class="badge badge-unsupported">Not supported</span></td><td>Return <code>Unimplemented</code></td></tr><tr><td><code>ContainerStats</code>, <code>PodSandboxStats</code>, <code>GetContainerEvents</code>, <code>UpdateContainerResources</code>, <code>UpdatePodSandboxResources</code></td><td><span class="badge badge-unsupported">Not supported</span></td><td>Return <code>Unimplemented</code></td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="image-service-rpcs"><code>ImageService</code> Matrix (9 RPCs)<a class="heading-anchor" href="#image-service-rpcs" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>RPC</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr><td><code>PullImage</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Deduplicates by <code>vessi.dev/image-ref</code>; returns Virtax <code>disk.id</code></td></tr><tr><td><code>ListImages</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Filters by <code>id</code> or <code>image_ref</code></td></tr><tr><td><code>ImageStatus</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Matches by <code>disk.id</code> or <code>image_ref</code></td></tr><tr><td><code>RemoveImage</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Idempotent; removes base disk &amp; state entry</td></tr><tr><td><code>ImageFsInfo</code></td><td><span class="badge badge-partial">Stub</span></td><td>Reports state dir mountpoint with <code>used_bytes=0</code></td></tr><tr><td><code>StreamImages</code></td><td><span class="badge badge-unsupported">Not supported</span></td><td>Returns <code>Unimplemented</code></td></tr><tr><td><code>PullSecurityProfile</code>, <code>ListSecurityProfiles</code>, <code>RemoveSecurityProfile</code></td><td><span class="badge badge-unsupported">Rejected</span></td><td>Return <code>Unimplemented</code> with <code>SecurityProfileInvalid</code> prefix</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="checkpoint-must-checklist"><code>CheckpointPod</code> &amp; <code>RestorePod</code> Proto Checklist<a class="heading-anchor" href="#checkpoint-must-checklist" aria-label="Link to this section">#</a></h2>
+  <p>All 15 key &ldquo;must&rdquo; rules from <code>proto/cri/v1/api.proto</code> are covered by contract tests (<code>phase3_contract.rs</code>):</p>
+  <ul>
+    <li><strong><code>CheckpointPod</code>:</strong> requires <code>grpc-timeout</code> deadline; requires absolute existing empty <code>output_path</code> (never removes dir); cleans up partial artifacts on error; requires single unique running owned container; rejects unknown <code>options</code> keys; stores no plaintext secrets (<code>env_hashes</code> only); pause/resume delegated atomically to Virtax <code>machine.capture</code>.</li>
+    <li><strong><code>RestorePod</code>:</strong> requires <code>grpc-timeout</code> deadline; returns container in <code>CREATED</code> state without running until <code>StartContainer</code>; removes created sandbox/boot disk on error; never modifies checkpoint dir; rejects unknown <code>runtime_handler</code>/<code>options</code>; rejects mismatches in container name, image, digest, command, args, workdir, user, env, CPU, or memory.</li>
+  </ul>
+  <p><strong>KEP-5823 note:</strong> Stock <code>kubelet v1.38.0</code> does not invoke <code>CheckpointPod</code>, <code>RestorePod</code>, or <code>Pod.spec.restoreFrom</code>. Vessi bridges this via <code>vessictl</code> and the <code>vessi.dev/restore-from</code> annotation.</p>
+</section>
+
+<section>
+  <h2 id="ownership-proto">Internal <code>VessiOwnershipService</code> API <span class="badge badge-branch">feat/live-migration</span><a class="heading-anchor" href="#ownership-proto" aria-label="Link to this section">#</a></h2>
+  <p>Defined separately in <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/proto/vessi/v1/ownership.proto" rel="noopener noreferrer">proto/vessi/v1/ownership.proto</a> (<code>package vessi.ownership.v1</code>) without modifying <code>proto/cri/v1/api.proto</code>:</p>
+  <div class="code-block"><div class="code-header"><span>proto/vessi/v1/ownership.proto</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-proto"><span class="tok-kw">service</span> VessiOwnershipService {
+  <span class="tok-kw">rpc</span> FreezeForMove(FreezeForMoveRequest) <span class="tok-kw">returns</span> (FreezeForMoveResponse);
+  <span class="tok-kw">rpc</span> UnfreezeMove(UnfreezeMoveRequest) <span class="tok-kw">returns</span> (UnfreezeMoveResponse);
+  <span class="tok-kw">rpc</span> RelinquishOwnership(RelinquishOwnershipRequest) <span class="tok-kw">returns</span> (RelinquishOwnershipResponse);
+  <span class="tok-kw">rpc</span> GetContainerOwnership(GetContainerOwnershipRequest) <span class="tok-kw">returns</span> (GetContainerOwnershipResponse);
+}</code></pre></div>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../reference/configuration.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Configuration Reference</span></a><a class="pager-link next" href="../reference/limitations-roadmap.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Limitations &amp; Roadmap</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#critest-results">critest v1.38.0 Summary</a></li>
+<li><a class="toc-sub" href="#failure-breakdown">Breakdown of All 75 Failures</a></li>
+<li><a class="" href="#runtime-service-rpcs">RuntimeService Matrix (37 RPCs)</a></li>
+<li><a class="" href="#image-service-rpcs">ImageService Matrix (9 RPCs)</a></li>
+<li><a class="" href="#checkpoint-must-checklist">CheckpointPod &amp; RestorePod Proto Checklist</a></li>
+<li><a class="" href="#ownership-proto">Internal VessiOwnershipService API feat/live-migration</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

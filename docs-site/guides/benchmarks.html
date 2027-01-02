@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Performance &amp; Benchmarks | Vessi Documentation</title>
+  <meta name="description" content="R16 benchmark methodology, EC2 hardware/OS context, 20-run cold start vs warm restore latency distributions, 20/20 token match, and live migration timings.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/guides/benchmarks.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Performance &amp; Benchmarks — Vessi Docs">
+  <meta property="og:description" content="R16 benchmark methodology, EC2 hardware/OS context, 20-run cold start vs warm restore latency distributions, 20/20 token match, and live migration timings.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/guides/benchmarks.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Performance &amp; Benchmarks — Vessi Docs">
+  <meta name="twitter:description" content="R16 benchmark methodology, EC2 hardware/OS context, 20-run cold start vs warm restore latency distributions, 20/20 token match, and live migration timings.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link active" href="../guides/benchmarks.html" aria-current="page"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Operational Guides</span><span class="breadcrumb-sep">/</span><span aria-current="page">Performance &amp; Benchmarks</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">20 Runs Each / Raw JSON Verified</span></div>
+          <h1>Performance &amp; Benchmarks</h1>
+          <p class="page-lead">Measured latency and state-preservation results with full hardware context, methodology, warmup accounting, and explicit boundaries on what the numbers do—and do not—prove.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#r16-summary">R16 Cold Start vs Warm Restore Summary</a></li>
+<li><a href="#environment">Hardware &amp; Software Environment</a></li>
+<li><a href="#methodology">Measurement Methodology</a></li>
+<li><a href="#what-it-proves">What These Results Demonstrate — and What They Do Not</a></li>
+<li><a href="#live-migration-benchmarks">Live Migration Latencies feat/live-migration</a></li>
+<li><a href="#evidence-links">Raw Evidence Files</a></li>
+          </ul>
+        </details>
+
+        
+<section>
+  <h2 id="r16-summary">R16 Cold Start vs Warm Restore Summary<a class="heading-anchor" href="#r16-summary" aria-label="Link to this section">#</a></h2>
+  <p>Measured <strong>30 Dec 2026</strong> on AWS EC2 (commit <code>b25239a287d5bcd280cf0391bf93b69d8107f08a</code>) using <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/tests/e2e/bench_r16.py" rel="noopener noreferrer">tests/e2e/bench_r16.py</a>. Full raw dataset: <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/evidence/r16_benchmark.json" rel="noopener noreferrer">docs/evidence/r16_benchmark.json</a>.</p>
+
+  <div class="bench-chart" role="figure" aria-label="R16 median startup latency comparison">
+    <div class="bench-row">
+      <div class="bench-label">Cold start (incl. 5 s warmup)</div>
+      <div class="bench-track"><div class="bench-bar cold" style="width: 100%;"></div></div>
+      <div class="bench-value">6.9015 s</div>
+    </div>
+    <div class="bench-row">
+      <div class="bench-label">Cold runtime (excl. 5 s warmup)</div>
+      <div class="bench-track"><div class="bench-bar cold-infra" style="width: 27.5%;"></div></div>
+      <div class="bench-value">~1.90 s</div>
+    </div>
+    <div class="bench-row">
+      <div class="bench-label">Warm restore (<code>restore-from</code>)</div>
+      <div class="bench-track"><div class="bench-bar warm" style="width: 6.9%;"></div></div>
+      <div class="bench-value">0.4759 s</div>
+    </div>
+  </div>
+
+  <div class="table-wrap"><table><thead><tr><th>Mode</th><th class="num-col">Runs</th><th class="num-col">Min</th><th class="num-col">Median</th><th class="num-col">p95</th><th class="num-col">Max</th><th>Token Match</th></tr></thead><tbody><tr><td>Cold start (+ 5 s synthetic warmup)</td><td class="num-col">20</td><td class="num-col">6.8713 s</td><td class="num-col"><strong>6.9015 s</strong></td><td class="num-col"><strong>6.9827 s</strong></td><td class="num-col">7.1957 s</td><td>n/a (new each run)</td></tr><tr><td>Warm restore (<code>vessi.dev/restore-from: warm-demo</code>)</td><td class="num-col">20</td><td class="num-col">0.4385 s</td><td class="num-col"><strong>0.4759 s</strong></td><td class="num-col"><strong>0.5090 s</strong></td><td class="num-col">0.6062 s</td><td><strong>20 / 20</strong></td></tr></tbody></table></div>
+  <ul>
+    <li><strong>End-to-end speedup (warmup included):</strong> <code>6.9015 / 0.4759 &approx; 14.5&times;</code> faster.</li>
+    <li><strong>Runtime/VM startup speedup (5 s warmup subtracted):</strong> <code>~1.9015 / 0.4759 &approx; 4.0&times;</code> faster.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="environment">Hardware &amp; Software Environment<a class="heading-anchor" href="#environment" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Value (from &lt;code&gt;r16_benchmark.json&lt;/code&gt;)</th></tr></thead><tbody><tr><td>Host CPU</td><td><code>Intel(R) Xeon(R) Platinum 8488C</code> (2 vCPUs, 1 core / 2 threads, VT-x nested KVM)</td></tr><tr><td>Memory &amp; Swap</td><td><code>7.6 GiB</code> RAM (<code>5.6 GiB</code> available), <code>0 B</code> swap</td></tr><tr><td>OS &amp; Kernel</td><td>Ubuntu <code>26.04.1 LTS</code>, <code>7.0.0-1021-aws</code> (x86_64)</td></tr><tr><td>Virtax</td><td>Cluster <code>0.1.26</code> (single-node <code>ctl-0</code>, <code>ingress-0</code>, <code>worker-0</code>, 40 GiB pool); SDK <code>virtax = "=0.1.24"</code></td></tr><tr><td>Kubernetes</td><td>Stock <code>v1.38.0</code> + <code>etcd 3.5.16</code> + <code>cri-tools v1.38.0</code></td></tr><tr><td>Workload image</td><td><code>docker.io/library/python:3.13-alpine</code> (512 MiB limit, 1 vCPU)</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="methodology">Measurement Methodology<a class="heading-anchor" href="#methodology" aria-label="Link to this section">#</a></h2>
+  <p>The benchmark script (<a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/tests/e2e/bench_r16.py" rel="noopener noreferrer">bench_r16.py</a>) executes 20 serial cold iterations followed by 20 serial warm restore iterations:</p>
+  <ol>
+    <li>Pre-cleans any prior Pod and runs <code>crictl rmp</code> on <code>NotReady</code> sandboxes so deferred kubelet GC does not pollute timing.</li>
+    <li>Starts a monotonic clock (<code>t0</code>) immediately before invoking <code>kubectl apply -f &lt;pod.yaml&gt;</code>.</li>
+    <li>Polls <code>kubectl get pod -o jsonpath='{.status.podIP}'</code> and sends HTTP GET requests to <code>http://&lt;podIP&gt;:8080/state</code> every 100 ms.</li>
+    <li>Records <code>t1 - t0</code> at the first HTTP <code>200</code> JSON response with <code>"ready": true</code> and a non-empty <code>"token"</code>.</li>
+    <li>For every restore iteration, asserts that the returned 128-bit in-memory token matches the token captured from the source Pod (strict R9 verification).</li>
+    <li>Deletes the Pod and cleans up stopped sandboxes before the next iteration.</li>
+  </ol>
+  <p><strong>Workload note:</strong> The cold Pod spends <code>WARMUP_SECONDS=5</code> populating a 1,000,000-integer lookup list in RAM (<code>demo/manifests/cold-pod.yaml</code>) and then generates a random 128-bit token with <code>secrets.token_hex(16)</code> stored strictly in memory—never logged, written to disk, or passed in environment variables. (The standalone <code>demo/app/server.py</code> uses 2,000,000 entries.)</p>
+</section>
+
+<section>
+  <h2 id="what-it-proves">What These Results Demonstrate — and What They Do Not<a class="heading-anchor" href="#what-it-proves" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Demonstrated</th><th>Not Demonstrated</th></tr></thead>
+      <tbody>
+        <tr><td>Restoring a warmed 512 MiB Python microVM end-to-end through stock Kubernetes <code>kubectl apply</code> takes <strong>~0.48 s median</strong> (p95 <code>0.51 s</code>).</td><td>Multi-GiB heap restore latency (larger memory footprints transfer more state).</td></tr>
+        <tr><td>In-memory application state survives capture and restore across <strong>20 / 20</strong> independent Pods.</td><td>High-concurrency parallel restore throughput (runs were serial, 1 Pod at a time).</td></tr>
+        <tr><td>Cold infrastructure overhead (~1.90 s beyond app warmup) is consistently ~4&times; slower than warm restore on the same host.</td><td>Cross-node or cross-AZ snapshot transfer over a WAN (R16 ran on a single-node local pool).</td></tr>
+        <tr><td>No silent fallback to cold boot occurred across any restore run.</td><td>Real-world JVM, ML model, or database warmup curves.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2 id="live-migration-benchmarks">Live Migration Latencies <span class="badge badge-branch">feat/live-migration</span><a class="heading-anchor" href="#live-migration-benchmarks" aria-label="Link to this section">#</a></h2>
+  <p>Measured separately on <strong>1–2 Jan 2027</strong> across two EC2 hosts (identical <code>Xeon 8488C</code> 2 vCPU / 7.6 GiB RAM nodes, private RTT <code>0.20–0.35 ms</code>, Virtax <code>0.1.30</code>, shared kernel NVMe-oF TCP pool):</p>
+  <div class="table-wrap"><table><thead><tr><th>Benchmark</th><th class="num-col">Freeze</th><th class="num-col">Virtax Move</th><th class="num-col">Total Wall</th><th class="num-col">TCP Max Gap</th></tr></thead><tbody><tr><td>Virtax S6 (<code>worker-0 &rarr; worker-1</code>)</td><td class="num-col">n/a</td><td class="num-col"><code>298.9 ms</code> (<code>held_still=32 ms</code>)</td><td class="num-col"><code>298.9 ms</code></td><td class="num-col"><code>60.79 ms</code></td></tr><tr><td>Virtax S6 (<code>worker-1 &rarr; worker-0</code>)</td><td class="num-col">n/a</td><td class="num-col"><code>297.3 ms</code> (<code>held_still=26 ms</code>)</td><td class="num-col"><code>297.3 ms</code></td><td class="num-col"><code>61.30 ms</code></td></tr><tr><td>Standalone Pod (<code>mig-demo</code>)</td><td class="num-col"><code>19.18 ms</code></td><td class="num-col"><code>314.77 ms</code></td><td class="num-col"><code>2.31 s</code></td><td class="num-col"><code>57.68 ms</code></td></tr><tr><td><code>Deployment</code> Pod (<code>vessi-deploy-demo</code>)</td><td class="num-col"><code>19.07 ms</code></td><td class="num-col"><code>306.84 ms</code></td><td class="num-col"><code>16.13 s</code>*</td><td class="num-col"><code>93.49 ms</code></td></tr><tr><td>Dual-Pod <code>kubectl drain node-a</code></td><td class="num-col">—</td><td class="num-col">—</td><td class="num-col"><code>26.94 s</code></td><td class="num-col"><code>75.52 / 62.86 ms</code></td></tr></tbody></table></div>
+  <p><em>*Deployment total wall time includes kubelet retry backoff while finalizing termination of the fenced source Pod A.</em> Note that Virtax's internal <code>held_still</code> pause (<code>26–32 ms</code>) is strictly smaller than the client-observed TCP reply gap (<code>~61–93 ms</code>).</p>
+</section>
+
+<section>
+  <h2 id="evidence-links">Raw Evidence Files<a class="heading-anchor" href="#evidence-links" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/evidence/r16_benchmark.json" rel="noopener noreferrer">docs/evidence/r16_benchmark.json</a> &mdash; all 40 raw R16 timings + <code>lscpu</code>/<code>free</code>/<code>uname</code></li>
+    <li><a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/evidence/e2e-20261230T174415Z.log" rel="noopener noreferrer">e2e-20261230T174415Z.log</a>, <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/evidence/e2e-20261230T175027Z.log" rel="noopener noreferrer">175027Z</a>, <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/evidence/e2e-20261230T175639Z.log" rel="noopener noreferrer">175639Z</a> &mdash; 3 consecutive clean R1–R14 + S3 live passes (<code>1f1db11</code>)</li>
+    <li><a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/evidence/critest.log" rel="noopener noreferrer">docs/evidence/critest.log</a> &mdash; raw <code>critest v1.38.0</code> output (<code>b25239a</code>)</li>
+    <li><a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">docs/spikes.md</a> &mdash; raw output for Spikes S1–S6 and live migration Phases 3–6</li>
+  </ul>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../guides/kubernetes-integration.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Kubernetes Integration</span></a><a class="pager-link next" href="../guides/security-operations.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Security &amp; Operations</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#r16-summary">R16 Cold Start vs Warm Restore Summary</a></li>
+<li><a class="" href="#environment">Hardware &amp; Software Environment</a></li>
+<li><a class="" href="#methodology">Measurement Methodology</a></li>
+<li><a class="" href="#what-it-proves">What These Results Demonstrate — and What They Do Not</a></li>
+<li><a class="" href="#live-migration-benchmarks">Live Migration Latencies feat/live-migration</a></li>
+<li><a class="" href="#evidence-links">Raw Evidence Files</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

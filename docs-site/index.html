@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en" data-root=".">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview | Vessi Documentation</title>
+  <meta name="description" content="Vessi is a Rust-based Kubernetes CRI v1 runtime that boots and restores single-container Pods inside Virtax microVMs with warm memory snapshots.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/index.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Overview — Vessi Docs">
+  <meta property="og:description" content="Vessi is a Rust-based Kubernetes CRI v1 runtime that boots and restores single-container Pods inside Virtax microVMs with warm memory snapshots.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/index.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Overview — Vessi Docs">
+  <meta name="twitter:description" content="Vessi is a Rust-based Kubernetes CRI v1 runtime that boots and restores single-container Pods inside Virtax microVMs with warm memory snapshots.">
+  <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="./assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link active" href="./index.html" aria-current="page"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="./getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="./concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="./capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="./capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="./capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="./guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="./guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="./guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="./guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="./reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="./reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="./reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="./reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="./contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="./index.html">Vessi Docs</a>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Core Runtime &amp; Restore: Tested</span><span class="badge badge-partial">CRI: 41 / 75 / 53</span><span class="badge badge-branch">Docs Baseline: feat/live-migration</span></div>
+          <h1>Overview</h1>
+          <p class="page-lead">Rust-based Kubernetes CRI v1 container runtime built on Virtax microVMs, enabling sub-second warm Pod restoration from in-memory snapshots—plus experimental live migration on <code>feat/live-migration</code>.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#what-is-vessi">What is Vessi?</a></li>
+<li><a href="#why-vessi-exists">Why Vessi Exists</a></li>
+<li><a href="#key-concepts">Key Concepts &amp; Terminology</a></li>
+<li><a href="#how-vessi-differs">How Vessi Differs from Conventional Runtimes</a></li>
+<li><a href="#project-status">Project Status &amp; Maturity</a></li>
+<li><a href="#explore-docs">Where to Go Next</a></li>
+          </ul>
+        </details>
+
+        
+<section>
+  <h2 id="what-is-vessi">What is Vessi?<a class="heading-anchor" href="#what-is-vessi" aria-label="Link to this section">#</a></h2>
+  <p><strong>Vessi</strong> is a Rust-based Kubernetes CRI v1 container runtime that runs single-container Kubernetes Pods inside <a href="https://github.com/boxd-sh/virtax" rel="noopener noreferrer">Virtax</a> microVMs. Instead of booting every Pod from scratch, Vessi can capture a running microVM to a Virtax <strong>point</strong> (memory snapshot + frozen boot disk) and launch new Pods with their initialized application memory already loaded.</p>
+  <p>Vessi works with stock Kubernetes <code>v1.38.0</code> through a standard <code>RuntimeClass</code> (<code>handler: vessi</code>) without patching Kubernetes or Virtax. The repository also includes a standalone operator CLI (<code>vessictl</code>) and, on branch <code>feat/live-migration</code>, an experimental live microVM migration and <code>kubectl drain</code> controller (<code>vessi-migrator</code>).</p>
+  <div class="metric-grid">
+    <div class="metric-box"><div class="metric-val">0.4759 s</div><div class="metric-label">Warm restore median (20 runs)</div></div>
+    <div class="metric-box"><div class="metric-val">6.9015 s</div><div class="metric-label">Cold start median (+5 s warmup)</div></div>
+    <div class="metric-box"><div class="metric-val">20 / 20</div><div class="metric-label">In-memory token survival</div></div>
+    <div class="metric-box"><div class="metric-val">41 / 75 / 53</div><div class="metric-label">critest pass / fail / skip</div></div>
+  </div>
+  
+<div class="diagram-card">
+  <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Vessi high-level system overview">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke)"/>
+      </marker>
+      <marker id="arr-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke-accent)"/>
+      </marker>
+    </defs>
+    <!-- Column 1: Clients -->
+    <rect x="16" y="22" width="160" height="58" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+    <text x="96" y="47" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">kubelet v1.38.0</text>
+    <text x="96" y="65" text-anchor="middle" font-size="11" fill="var(--svg-muted)">RuntimeClass: vessi</text>
+
+    <rect x="16" y="96" width="160" height="48" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.5"/>
+    <text x="96" y="117" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text)">vessictl</text>
+    <text x="96" y="133" text-anchor="middle" font-size="11" fill="var(--svg-muted)">checkpoint / restore / inspect</text>
+
+    <rect x="16" y="158" width="160" height="48" rx="6" fill="var(--svg-box-branch)" stroke="var(--svg-stroke-branch)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="96" y="179" text-anchor="middle" font-size="12" font-weight="700" fill="var(--svg-text)">vessi-migrator</text>
+    <text x="96" y="195" text-anchor="middle" font-size="10" fill="var(--svg-muted)">feat/live-migration (mTLS)</text>
+
+    <!-- Arrows to vessid -->
+    <line x1="176" y1="51" x2="262" y2="80" stroke="var(--svg-stroke-accent)" stroke-width="1.6" marker-end="url(#arr-acc)"/>
+    <text x="218" y="55" text-anchor="middle" font-size="10" fill="var(--svg-muted)">CRI v1 UDS</text>
+    <line x1="176" y1="120" x2="262" y2="112" stroke="var(--svg-stroke-accent)" stroke-width="1.6" marker-end="url(#arr-acc)"/>
+    <line x1="176" y1="182" x2="262" y2="152" stroke="var(--svg-stroke-branch)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+    <text x="219" y="182" text-anchor="middle" font-size="10" fill="var(--svg-muted)">:9443</text>
+
+    <!-- Column 2: vessid -->
+    <rect x="266" y="28" width="212" height="168" rx="8" fill="var(--svg-box-accent)" stroke="var(--svg-stroke-accent)" stroke-width="1.8"/>
+    <text x="372" y="52" text-anchor="middle" font-size="14" font-weight="700" fill="var(--svg-text)">vessid</text>
+    <text x="372" y="69" text-anchor="middle" font-size="11" fill="var(--svg-muted)">/run/vessi/vessid.sock</text>
+    <rect x="284" y="82" width="176" height="32" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="372" y="102" text-anchor="middle" font-size="11" fill="var(--svg-text)">Runtime &amp; Image Services</text>
+    <rect x="284" y="122" width="176" height="28" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="372" y="140" text-anchor="middle" font-size="11" fill="var(--svg-text)">state.json &amp; manifest.json</text>
+    <rect x="284" y="158" width="176" height="26" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="372" y="175" text-anchor="middle" font-size="11" fill="var(--svg-text)">VirtaxBackend (real / fake)</text>
+
+    <!-- Arrows to Virtax -->
+    <line x1="478" y1="112" x2="546" y2="112" stroke="var(--svg-stroke-accent)" stroke-width="1.8" marker-end="url(#arr-acc)"/>
+    <text x="512" y="102" text-anchor="middle" font-size="10" fill="var(--svg-muted)">virtax SDK</text>
+    <text x="512" y="126" text-anchor="middle" font-size="10" fill="var(--svg-muted)">0.1.24</text>
+
+    <!-- Column 3: Virtax -->
+    <rect x="550" y="22" width="194" height="180" rx="8" fill="var(--svg-box-ok)" stroke="var(--svg-stroke-ok)" stroke-width="1.6"/>
+    <text x="647" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="var(--svg-text)">Virtax Cluster</text>
+    <rect x="568" y="60" width="158" height="36" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="647" y="76" text-anchor="middle" font-size="11" font-weight="600" fill="var(--svg-text)">Base &amp; Boot Disks</text>
+    <text x="647" y="90" text-anchor="middle" font-size="10" fill="var(--svg-muted)">dsk_* (OCI &amp; clones)</text>
+    <rect x="568" y="106" width="158" height="38" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="647" y="123" text-anchor="middle" font-size="11" font-weight="600" fill="var(--svg-text)">MicroVMs (KVM)</text>
+    <text x="647" y="137" text-anchor="middle" font-size="10" fill="var(--svg-muted)">mch_* (10.64.0.x overlay)</text>
+    <rect x="568" y="154" width="158" height="36" rx="4" fill="var(--svg-box)" stroke="var(--svg-stroke)"/>
+    <text x="647" y="170" text-anchor="middle" font-size="11" font-weight="600" fill="var(--svg-text)">Points (Snapshots)</text>
+    <text x="647" y="184" text-anchor="middle" font-size="10" fill="var(--svg-muted)">pnt_* (RAM + frozen disk)</text>
+  </svg>
+  <p class="diagram-caption">Figure 1: Stock Kubernetes <code>kubelet</code>, <code>vessictl</code>, and optional <code>vessi-migrator</code> interact with <code>vessid</code>, which drives Virtax disks, microVMs, and memory points via the public Rust SDK.</p>
+</div>
+
+</section>
+
+<section>
+  <h2 id="why-vessi-exists">Why Vessi Exists<a class="heading-anchor" href="#why-vessi-exists" aria-label="Link to this section">#</a></h2>
+  <p>Conventional container startups repeat the same initialization work on every Pod creation: booting the runtime, loading shared libraries, warming JIT compilers, reading configuration, and populating in-memory lookup tables or caches. When a service spends 2–30 seconds warming up before passing readiness checks, autoscaling and replacement Pods absorb that penalty every single time.</p>
+  <p>Vessi approaches startup from a different angle: run the initialization phase once, capture the running microVM's memory state as a Virtax point while leaving the source Pod alive, and restore subsequent Pods directly from that point. Restored Pods receive fresh microVM identities, distinct Pod IPs, and updated hostnames, while keeping the already-populated heap intact.</p>
+  <p>Demo walkthrough video: <a href="https://youtu.be/9qxbhKxVQBU" rel="noopener noreferrer">https://youtu.be/9qxbhKxVQBU</a> (script in <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/demo-script.md" rel="noopener noreferrer">docs/demo-script.md</a>).</p>
+</section>
+
+<section>
+  <h2 id="key-concepts">Key Concepts &amp; Terminology<a class="heading-anchor" href="#key-concepts" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>Term</th><th>Identifier / Artifact</th><th>Meaning in Vessi</th></tr></thead><tbody><tr><td><strong>Pod Sandbox</strong></td><td><code>sbx-&lt;uuid&gt;</code></td><td>Logical Kubernetes Pod record in <code>state.json</code>. Vessi does <em>not</em> boot a separate pause container or pause microVM; the single workload VM owns the Pod IP.</td></tr><tr><td><strong>Base Image Disk</strong></td><td><code>dsk_*</code> + <code>vessi.dev/image-ref</code></td><td>Read-only/template Virtax disk created by <code>disks().from_image()</code> during <code>PullImage</code> and reused across Pods.</td></tr><tr><td><strong>Container Boot Disk</strong></td><td><code>vessi-ctr-&lt;uuid&gt;</code></td><td>Writable <code>disk().copy()</code> cloned from either a base image disk (cold start) or a point's frozen boot disk (warm restore).</td></tr><tr><td><strong>Virtax MicroVM</strong></td><td><code>mch_*</code></td><td>KVM-isolated microVM executing a single container's command. Assigned an overlay IP (e.g. <code>10.64.0.2</code>) on the <code>vessi-pods</code> network.</td></tr><tr><td><strong>Virtax Point</strong></td><td><code>pnt_*</code></td><td>Immutable snapshot captured from a running microVM via <code>machine().capture()</code> containing guest memory, vCPU state, and a frozen boot disk.</td></tr><tr><td><strong>Checkpoint Manifest</strong></td><td><code>manifest.json</code></td><td>Host-side JSON metadata written atomically by <code>CheckpointPod</code>. Stores <code>point_id</code>, resource shape, command/args, and SHA-256 <code>env_hashes</code> (never plaintext secrets).</td></tr><tr><td><strong>Annotation Restore</strong></td><td><code>vessi.dev/restore-from</code></td><td>Pod annotation that instructs <code>vessid</code> to restore from <code>&lt;state_dir&gt;/checkpoints/&lt;name&gt;/manifest.json</code> during standard kubelet Pod creation.</td></tr><tr><td><strong>Ownership Epoch</strong> <span class="badge badge-branch">feat/live-migration</span></td><td><code>vessi.dev/owner-epoch</code></td><td>Monotonic counter persisted in <code>state.json</code> and Virtax machine labels that fences stale source daemons during cross-node live migration.</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="how-vessi-differs">How Vessi Differs from Conventional Runtimes<a class="heading-anchor" href="#how-vessi-differs" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>Dimension</th><th>Conventional (runc / containerd)</th><th>Vessi (Virtax microVMs)</th></tr></thead><tbody><tr><td><strong>Isolation boundary</strong></td><td>Host kernel namespaces, cgroups, seccomp, AppArmor</td><td>Hardware KVM microVM boundary managed by Virtax</td></tr><tr><td><strong>Warm startup</strong></td><td>Cold-boot process &amp; re-run warmup every Pod</td><td>Native CRI <code>CheckpointPod</code>/<code>RestorePod</code> + annotation restore from RAM snapshots</td></tr><tr><td><strong>Pod model</strong></td><td>Multi-container, init containers, pause container</td><td>Strictly single-container, zero user volumes, no pause VM</td></tr><tr><td><strong>Networking</strong></td><td>CNI plugins invoked on the host netns</td><td>Virtax overlay network (<code>virtax-net0</code>, <code>10.64.0.0/16</code>)</td></tr><tr><td><strong>Kubelet cgroups</strong></td><td><code>cgroupsPerQOS: true</code> on systemd hosts</td><td>Requires <code>cgroupsPerQOS: false</code> &amp; <code>enforceNodeAllocatable: []</code></td></tr><tr><td><strong>CRI conformance</strong></td><td>Full <code>critest</code> pass required for production runtimes</td><td>Partial: <code>41 / 75 / 53</code> on <code>critest v1.38.0</code></td></tr></tbody></table></div>
+  <p><strong>Prior art:</strong> Vessi is not the first microVM-backed Kubernetes CRI runtime (projects such as <code>a3s-box</code> and <code>Pullrun</code> explore similar territory). Vessi's focus is wiring Kubernetes CRI <code>CheckpointPod</code>/<code>RestorePod</code>, strict manifest compatibility validation, and annotation-based warm memory restore directly onto Virtax points—plus native cross-node live migration on <code>feat/live-migration</code>.</p>
+</section>
+
+<section>
+  <h2 id="project-status">Project Status &amp; Maturity<a class="heading-anchor" href="#project-status" aria-label="Link to this section">#</a></h2>
+  <p>Every capability in this documentation is labeled with one of five explicit statuses: <span class="badge badge-tested">Implemented and tested</span>, <span class="badge badge-untested">Implemented but not fully tested</span>, <span class="badge badge-partial">Partially implemented</span>, <span class="badge badge-planned">Planned or under investigation</span>, or <span class="badge badge-unsupported">Not supported</span>. Features available only on the experimental <code>feat/live-migration</code> branch also carry the <span class="badge badge-branch">feat/live-migration</span> badge.</p>
+  <div class="table-wrap"><table><thead><tr><th>Area</th><th>Branch</th><th>Status</th><th>Evidence / Summary</th></tr></thead><tbody><tr><td>CRI v1 single-container lifecycle, logs, <code>ExecSync</code>, probes, exit codes, restart recovery</td><td><code>main</code> + <code>feat/live-migration</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>3 consecutive clean live E2E runs (R1–R14 + S3) on commit <code>1f1db11</code></td></tr><tr><td><code>CheckpointPod</code>, <code>RestorePod</code>, <code>vessi.dev/restore-from</code>, SHA-256 <code>env_hashes</code></td><td><code>main</code> + <code>feat/live-migration</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Contract tests (R7–R13) + R16 benchmark (20/20 token match)</td></tr><tr><td>Full Kubernetes CRI conformance</td><td>Both</td><td><span class="badge badge-partial">Partially implemented</span></td><td><code>critest v1.38.0</code>: 41 passed, 75 failed, 53 skipped (on <code>b25239a</code>)</td></tr><tr><td>Cross-node live migration &amp; <code>kubectl drain</code></td><td><code>feat/live-migration</code></td><td><span class="badge badge-tested">Implemented and tested</span></td><td>Live 2-node EC2 tests (S6, Phase 3–6) &amp; 48/48 workspace tests</td></tr><tr><td>Remote <code>ClusterIP</code> continuity across live moves</td><td><code>feat/live-migration</code></td><td><span class="badge badge-unsupported">Not supported</span></td><td>Drops due to shared <code>10.64.0.1/32</code> <code>MASQUERADE</code>; direct Pod IP survives</td></tr><tr><td>Multi-container Pods, init containers, user volumes, hostNetwork, streaming Exec/Attach/PortForward</td><td>Both</td><td><span class="badge badge-unsupported">Not supported</span></td><td>Explicitly rejected by <code>vessi-core::validation</code> or returns <code>Unimplemented</code></td></tr></tbody></table></div>
+  <div class="callout callout-warning"><p class="callout-title">Not production CRI conformant</p><p>Vessi is an engineering project and research runtime focused on fast microVM snapshot restore (and experimental live migration on <code>feat/live-migration</code>). Do not deploy it as a drop-in replacement for <code>containerd</code> where full CRI conformance, user volumes, or <code>NetworkPolicy</code> enforcement are required. See <a href="./reference/cri-compatibility.html">CRI Compatibility</a> and <a href="./reference/limitations-roadmap.html">Limitations &amp; Roadmap</a>.</p></div>
+</section>
+
+<section>
+  <h2 id="explore-docs">Where to Go Next<a class="heading-anchor" href="#explore-docs" aria-label="Link to this section">#</a></h2>
+  <div class="card-grid">
+    <a class="doc-card" href="./getting-started/index.html">
+      <span class="doc-card-title">Getting Started &rarr;</span>
+      <span class="doc-card-desc">Install Vessi, start <code>vessid</code>, configure stock kubelet v1.38.0, and run your first cold &rarr; checkpoint &rarr; warm restore cycle.</span>
+    </a>
+    <a class="doc-card" href="./concepts/architecture.html">
+      <span class="doc-card-title">Architecture &rarr;</span>
+      <span class="doc-card-desc">Workspace crates, CRI-to-Virtax lifecycle, disk/point lineage, networking, and startup reconciliation.</span>
+    </a>
+    <a class="doc-card" href="./capabilities/checkpoint-restore.html">
+      <span class="doc-card-title">Checkpoint &amp; Restore &rarr;</span>
+      <span class="doc-card-desc">Deep dive into Virtax points, <code>manifest.json</code>, <code>env_hashes</code>, compatibility checks, and clone safety.</span>
+    </a>
+    <a class="doc-card" href="./capabilities/live-migration.html">
+      <span class="doc-card-title">Live Migration &amp; Drain &rarr;</span>
+      <span class="doc-card-desc">Ownership epochs, <code>VessiMigration</code> CRD, admission webhooks, <code>kubectl drain</code>, and networking matrix.</span>
+    </a>
+    <a class="doc-card" href="./reference/cli.html">
+      <span class="doc-card-title">CLI Reference &rarr;</span>
+      <span class="doc-card-desc">Every implemented command, flag, default, and env var for <code>vessid</code>, <code>vessictl</code>, and <code>vessi-migrator</code>.</span>
+    </a>
+    <a class="doc-card" href="./reference/cri-compatibility.html">
+      <span class="doc-card-title">CRI Compatibility &rarr;</span>
+      <span class="doc-card-desc">Full 46-RPC matrix, KEP-5823 status, and complete <code>critest v1.38.0</code> failure breakdown.</span>
+    </a>
+  </div>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><div></div><a class="pager-link next" href="./getting-started/index.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Quick Start &amp; Install</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#what-is-vessi">What is Vessi?</a></li>
+<li><a class="" href="#why-vessi-exists">Why Vessi Exists</a></li>
+<li><a class="" href="#key-concepts">Key Concepts &amp; Terminology</a></li>
+<li><a class="" href="#how-vessi-differs">How Vessi Differs from Conventional Runtimes</a></li>
+<li><a class="" href="#project-status">Project Status &amp; Maturity</a></li>
+<li><a class="" href="#explore-docs">Where to Go Next</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="./assets/js/search-index.js"></script>
+  <script src="./assets/js/main.js"></script>
+</body>
+</html>
