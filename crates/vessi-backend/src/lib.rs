@@ -22,6 +22,10 @@ pub enum BackendError {
     Conflict(String),
     #[error("deadline exceeded: {0}")]
     DeadlineExceeded(String),
+    #[error("move called off: {0}")]
+    MoveCalledOff(String),
+    #[error("unavailable: {0}")]
+    Unavailable(String),
     #[error("backend error: {0}")]
     Other(String),
 }
@@ -72,6 +76,8 @@ pub struct MachineInfo {
     pub phase: MachinePhase,
     pub address: Option<String>,
     pub on_worker: Option<String>,
+    pub moving_to: Option<String>,
+    pub arriving_from: Option<String>,
     pub from_point: Option<String>,
     pub ended: Option<MachineEnded>,
     pub cpus: u32,
@@ -105,6 +111,7 @@ pub struct CreateOciSpec {
     pub network_id: String,
     pub cpus: u32,
     pub memory_bytes: u64,
+    pub worker: Option<String>,
     pub command: Vec<String>,
     pub args: Vec<String>,
     pub workdir: Option<String>,
@@ -119,6 +126,7 @@ pub struct CreateFromPointSpec {
     pub name: String,
     pub labels: BTreeMap<String, String>,
     pub network_id: String,
+    pub worker: Option<String>,
     /// If `true`, deny all egress on the primary net device; otherwise allow everything.
     pub deny_egress: bool,
 }
@@ -143,8 +151,68 @@ pub struct LogLine {
     pub line: String,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkerMembership {
+    Serving,
+    Draining,
+    Drained,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkerPlacement {
+    Included,
+    Excluded,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkerHealth {
+    Alive,
+    Dead,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WorkerInfo {
+    pub name: String,
+    pub address: String,
+    pub architecture: Option<String>,
+    pub membership: WorkerMembership,
+    pub placement: WorkerPlacement,
+    pub health: WorkerHealth,
+    pub cpus: Option<u32>,
+    pub memory_total_bytes: Option<u64>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MoveStep {
+    Preparing,
+    CopyingMemory,
+    SwitchingOver,
+    Done,
+    Failed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MoveProgress {
+    pub machine_id: String,
+    pub from_worker: String,
+    pub to_worker: String,
+    pub step: MoveStep,
+    pub round: Option<u32>,
+    pub remaining_bytes: Option<u64>,
+    pub held_still: Option<Duration>,
+    pub why: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MoveMachineSpec {
+    pub machine_id: String,
+    pub to_worker: Option<String>,
+    pub max_downtime: Option<Duration>,
+}
+
 pub type LogLineStream = Pin<Box<dyn Stream<Item = BackendResult<LogLine>> + Send>>;
 pub type MachineWatchStream = Pin<Box<dyn Stream<Item = BackendResult<MachineInfo>> + Send>>;
+pub type MoveProgressStream = Pin<Box<dyn Stream<Item = BackendResult<MoveProgress>> + Send>>;
 
 /// Abstraction over the virtax control API so contract tests can run against
 /// `FakeVirtaxBackend` with fault injection while production runs `RealVirtaxBackend`.
@@ -204,4 +272,18 @@ pub trait VirtaxBackend: Send + Sync {
         tail: Option<u32>,
     ) -> BackendResult<LogLineStream>;
     async fn watch_machine(&self, machine_id: &str) -> BackendResult<MachineWatchStream>;
+
+    async fn list_workers(&self) -> BackendResult<Vec<WorkerInfo>>;
+    async fn move_machine(&self, spec: MoveMachineSpec) -> BackendResult<MachineInfo>;
+    async fn watch_move(&self, machine_id: &str) -> BackendResult<MoveProgressStream>;
+    async fn bring_machine_back(
+        &self,
+        machine_id: &str,
+        silent: bool,
+    ) -> BackendResult<MachineInfo>;
+    async fn update_machine_labels(
+        &self,
+        machine_id: &str,
+        labels: BTreeMap<String, String>,
+    ) -> BackendResult<MachineInfo>;
 }

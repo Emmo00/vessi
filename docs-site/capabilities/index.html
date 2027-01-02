@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Core Capabilities | Vessi Documentation</title>
+  <meta name="description" content="Detailed reference for every implemented capability in Vessi: RuntimeService, ImageService, sandboxes, containers, disks, networking, logs, ExecSync, probes, cleanup, and recovery.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/capabilities/index.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Core Capabilities — Vessi Docs">
+  <meta property="og:description" content="Detailed reference for every implemented capability in Vessi: RuntimeService, ImageService, sandboxes, containers, disks, networking, logs, ExecSync, probes, cleanup, and recovery.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/capabilities/index.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Core Capabilities — Vessi Docs">
+  <meta name="twitter:description" content="Detailed reference for every implemented capability in Vessi: RuntimeService, ImageService, sandboxes, containers, disks, networking, logs, ExecSync, probes, cleanup, and recovery.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link active" href="../capabilities/index.html" aria-current="page"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Capabilities</span><span class="breadcrumb-sep">/</span><span aria-current="page">Core Capabilities</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Core Lifecycle Tested</span><span class="badge badge-partial">Partial CRI</span></div>
+          <h1>Core Capabilities</h1>
+          <p class="page-lead">Implementation details, interfaces, status badges, limitations, and examples for every runtime capability built into <code>vessid</code> and <code>vessictl</code>.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#runtime-service">1. CRI v1 RuntimeService</a></li>
+<li><a href="#image-service">2. CRI v1 ImageService</a></li>
+<li><a href="#pod-sandboxes">3. Pod Sandbox Creation &amp; Management</a></li>
+<li><a href="#container-lifecycle">4. Container Lifecycle (Create / Start / Stop / Remove)</a></li>
+<li><a href="#microvm-resources">5. Virtax MicroVM Creation &amp; Resource Configuration</a></li>
+<li><a href="#networking-pod-ip">6. Networking &amp; Pod IP Handling</a></li>
+<li><a href="#logs-reopen">7. Container Logs &amp; ReopenContainerLog</a></li>
+<li><a href="#exec-probes-exit">8. ExecSync , Readiness Probes &amp; Exit-Code Reporting</a></li>
+<li><a href="#cleanup-recovery">9. Resource Cleanup &amp; Daemon Restart Recovery</a></li>
+          </ul>
+        </details>
+
+        <p>This page documents every core runtime capability implemented in <code>vessid</code> and <code>vessictl</code>, structured across purpose, internals, interfaces, limitations, and examples. Dedicated deep-dives cover <a href="./checkpoint-restore.html">Checkpoint &amp; Restore</a> and <a href="./live-migration.html">Live Migration &amp; Drain</a>.</p><section><div class="cap-header"><h2 id="runtime-service">1. CRI v1 RuntimeService<a class="heading-anchor" href="#runtime-service" aria-label="Link to this section">#</a></h2><span class="badge badge-partial">Partially implemented (22 / 37 RPCs)</span></div>
+<h4>What it does</h4><p>Implements the core Kubernetes CRI v1 RuntimeService RPCs required by stock <code>kubelet v1.38.0</code> to report readiness, manage Pod sandboxes and single-container lifecycles, read logs, run <code>ExecSync</code> probes, and perform checkpoint/restore.</p>
+<h4>Why it exists</h4><p>Allows stock <code>kubelet</code> and <code>crictl</code> to drive Virtax microVMs directly without modifying Kubernetes or introducing a shim layer.</p>
+<h4>How it works internally</h4><p><code>VessiService</code> (<code>crates/vessi-daemon/src/service.rs</code>) implements the tonic-generated <code>RuntimeService</code> trait from vendored <code>proto/cri/v1/api.proto</code>. <code>Status</code> reports <code>RuntimeReady=true</code>, <code>NetworkReady=true</code>, and runtime handler <code>vessi</code> with <code>recursive_read_only_mounts=false</code>, <code>user_namespaces=false</code>, and <code>cgroup_namespaces=false</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p><code>kubelet</code> connects over <code>unix:///run/vessi/vessid.sock</code>. Operators inspect it using <code>crictl info</code> and <code>crictl version</code>.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p><code>--socket</code>, <code>RuntimeClass</code> (<code>handler: vessi</code>). Full 37-RPC table in <a href="../reference/cri-compatibility.html#runtime-service-rpcs">CRI Compatibility</a>.</p>
+<h4>Important implementation details</h4><p><code>ListContainerStats</code>, <code>ListPodSandboxStats</code>, <code>ListMetricDescriptors</code>, and <code>ListPodSandboxMetrics</code> return empty lists as minimal kubelet stubs. <code>UpdateRuntimeConfig</code> is a no-op returning <code>Ok</code>.</p>
+<h4>Current limitations &amp; failure cases</h4><p>Streaming RPCs (<code>Exec</code>, <code>Attach</code>, <code>PortForward</code>, <code>Stream*</code>, <code>GetContainerEvents</code>) and resource mutation RPCs (<code>UpdateContainerResources</code>, <code>UpdatePodSandboxResources</code>) return <code>Unimplemented</code>. <code>critest v1.38.0</code> reports <code>41 / 75 / 53</code>.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock version
+sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock info</code></pre></div>
+</section><section><div class="cap-header"><h2 id="image-service">2. CRI v1 ImageService<a class="heading-anchor" href="#image-service" aria-label="Link to this section">#</a></h2><span class="badge badge-partial">Partially implemented (5 / 9 RPCs)</span></div>
+<h4>What it does</h4><p>Pulls OCI container images into Virtax base disks, lists pulled images, queries image status, removes unused image disks, and reports stub filesystem usage.</p>
+<h4>Why it exists</h4><p>Decouples image fetching and caching from container startup so multiple Pods reuse the same Virtax base disk via copy-on-write clones.</p>
+<h4>How it works internally</h4><p><code>PullImage</code> calls <code>backend.pull_image()</code>, which checks for an existing non-frozen <code>Ready</code> Virtax disk labeled with matching <code>vessi.dev/image-ref</code> before invoking <code>disks().from_image()</code>. Returns <code>disk.id</code> as <code>image_ref</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p><code>kubelet</code> calls <code>ImageStatus</code> and <code>PullImage</code> automatically when launching Pods. Operators can manage images with <code>crictl pull</code>, <code>crictl images</code>, and <code>crictl rmi</code>.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p>Virtax label <code>vessi.dev/image-ref</code>. RPCs: <code>PullImage</code>, <code>ListImages</code>, <code>ImageStatus</code>, <code>RemoveImage</code>, <code>ImageFsInfo</code>.</p>
+<h4>Important implementation details</h4><p><code>find_image_in_state()</code> matches by either Virtax <code>disk.id</code> or original <code>image_ref</code> because kubelet passes the <code>disk.id</code> returned by <code>PullImage</code> into <code>CreateContainer.config.image.image</code>. <code>RemoveImage</code> is idempotent for unknown refs.</p>
+<h4>Current limitations &amp; failure cases</h4><p>Incomplete OCI multi-tag and <code>repoDigest</code> metadata tracking (7 <code>critest</code> specs fail). <code>ImageFsInfo</code> reports <code>used_bytes=0</code> and <code>inodes_used=0</code>. <code>StreamImages</code> and security profile RPCs (<code>Pull/List/RemoveSecurityProfile</code>) return <code>Unimplemented</code>.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock pull docker.io/library/busybox:1.37
+sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock images</code></pre></div>
+</section><section><div class="cap-header"><h2 id="pod-sandboxes">3. Pod Sandbox Creation &amp; Management<a class="heading-anchor" href="#pod-sandboxes" aria-label="Link to this section">#</a></h2><span class="badge badge-tested">Implemented and tested</span></div>
+<h4>What it does</h4><p>Creates, tracks, lists, stops, and removes Pod sandbox records with upfront validation of runtime handler, host networking, host ports, metadata uniqueness, and restore/adoption annotations.</p>
+<h4>Why it exists</h4><p>Provides the CRI parent identity for containers, log directories, and reported Pod IP addresses without wasting RAM on an extra pause microVM.</p>
+<h4>How it works internally</h4><p><code>RunPodSandbox</code> validates <code>runtime_handler</code> (empty or <code>"vessi"</code>), rejects <code>NamespaceMode::Node</code> and non-zero <code>host_port</code>, verifies <code>vessi.dev/restore-from</code> manifest existence (or adoption machine existence), checks duplicate <code>(name, namespace, uid, attempt)</code> returning <code>AlreadyExists</code>, and persists <code>SandboxRecord</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p>Driven automatically by <code>kubelet</code> on Pod schedule/delete, or manually via <code>crictl runp</code>, <code>crictl pods</code>, <code>crictl stopp</code>, and <code>crictl rmp</code>.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p>Annotations: <code>vessi.dev/restore-from</code>, plus <code>vessi.dev/adopt-machine</code>, <code>vessi.dev/migration-token</code>, <code>vessi.dev/expected-epoch</code> on <code>feat/live-migration</code>.</p>
+<h4>Important implementation details</h4><p><code>StopPodSandbox</code> and <code>RemovePodSandbox</code> are idempotent and acquire sorted per-container locks before inspecting ownership or stopping machines. Both reject sandboxes whose container is <code>FrozenForMove</code> or <code>Adopting</code> with <code>FailedPrecondition</code>.</p>
+<h4>Current limitations &amp; failure cases</h4><p>Combining <code>vessi.dev/restore-from</code> with live-migration adoption annotations returns <code>InvalidArgument</code>. <code>hostNetwork: true</code> and non-zero <code>hostPort</code> are rejected. DNS config and custom hostname fields in <code>PodSandboxConfig</code> are not applied (<code>critest</code> networking failures).</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock pods
+sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock inspectp &lt;sandbox-id&gt;</code></pre></div>
+</section><section><div class="cap-header"><h2 id="container-lifecycle">4. Container Lifecycle (Create / Start / Stop / Remove)<a class="heading-anchor" href="#container-lifecycle" aria-label="Link to this section">#</a></h2><span class="badge badge-tested">Implemented and tested</span></div>
+<h4>What it does</h4><p>Implements the full single-container state machine (<code>Created</code> &rarr; <code>Running</code> &rarr; <code>Exited</code>) backed by one Virtax microVM per container.</p>
+<h4>Why it exists</h4><p>Maps Kubernetes container operations cleanly onto Virtax boot disks and microVM lifecycle calls while enforcing Vessi's scope and ownership invariants.</p>
+<h4>How it works internally</h4><p><code>CreateContainer</code> validates single-container scope and mounts, clones the base disk (or point boot disk on restore, or validates image identity on adoption), and persists <code>ContainerRecord</code>. <code>StartContainer</code> creates the Virtax microVM, saves <code>machine_id</code> and sandbox <code>ip</code>, and spawns log/exit tasks. <code>StopContainer</code> calls <code>stop_machine(mid, force)</code> where <code>force = timeout &lt;= 0</code>. <code>RemoveContainer</code> deletes the VM and its boot disk via <code>RemoveDisks::All</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p>Managed by <code>kubelet</code> via Pod specs or directly with <code>crictl create/start/stop/rm/ps/inspect</code>.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p>Virtax labels: <code>vessi.dev/managed</code>, <code>vessi.dev/node</code>, <code>vessi.dev/sandbox-id</code>, <code>vessi.dev/container-id</code>, <code>vessi.dev/boot-disk-id</code>.</p>
+<h4>Important implementation details</h4><p>If <code>StateStore::save()</code> fails inside <code>CreateContainer</code>, the newly cloned boot disk is immediately deleted to prevent leaks. Both <code>StopContainer</code> (fixed in commit <code>1f1db11</code>) and <code>RemoveContainer</code> return <code>Ok</code> for unknown IDs.</p>
+<h4>Current limitations &amp; failure cases</h4><p>Multi-container Pods (including init containers) fail with <code>MultiContainerUnsupported</code>. User volume mounts fail with <code>MountUnsupported</code>. Only kubelet's 4 built-in system mount paths (<code>/dev/termination-log</code>, <code>/etc/hosts</code>, <code>/etc/hostname</code>, <code>/etc/resolv.conf</code>) are allowlisted and are not bind-mounted into the microVM.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock ps <span class="tok-flag">-a</span>
+sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock inspect &lt;container-id&gt;</code></pre></div>
+</section><section><div class="cap-header"><h2 id="microvm-resources">5. Virtax MicroVM Creation &amp; Resource Configuration<a class="heading-anchor" href="#microvm-resources" aria-label="Link to this section">#</a></h2><span class="badge badge-tested">Implemented and tested</span></div>
+<h4>What it does</h4><p>Translates Kubernetes CPU, memory, command, args, working directory, environment variables, and user ID/username into Virtax OCI microVM specs.</p>
+<h4>Why it exists</h4><p>Virtax allocates real vCPUs and guest RAM in discrete steps; Kubernetes expresses limits in CFS quota/period and arbitrary byte counts.</p>
+<h4>How it works internally</h4><p><code>parse_resources()</code> sets defaults <code>DEFAULT_CPUS = 1</code> and <code>DEFAULT_MEMORY_BYTES = 1 GiB</code>. When <code>cpu_quota &gt; 0</code> and <code>cpu_period &gt; 0</code>, CPUs round up via <code>(cpu_quota + cpu_period - 1) / cpu_period</code> (minimum 1). Non-zero memory limits round up to multiples of <code>MEMORY_STEP_BYTES = 128 MiB</code> (minimum 128 MiB). <code>parse_user()</code> forwards <code>run_as_username</code> or stringified <code>run_as_user</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p>Set standard <code>resources.limits</code>, <code>command</code>, <code>args</code>, <code>workingDir</code>, <code>env</code>, and <code>securityContext.runAsUser</code> fields on the Pod container spec.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p>Optional <code>vessid --virtax-worker &lt;name&gt;</code> pins <code>create_oci</code> / <code>create_from_point</code> onto a specific Virtax worker.</p>
+<h4>Important implementation details</h4><p>Every OCI microVM is created with <code>WhenItEnds::Stop</code> so exited containers remain inspectable for exit-code retrieval. Non-UTF-8 environment variable values are rejected with <code>InvalidArgument</code>.</p>
+<h4>Current limitations &amp; failure cases</h4><p>Resource limits are applied only at VM creation time (<code>UpdateContainerResources</code> is <code>Unimplemented</code>). On restore, requested CPU and post-rounded memory must exactly match the checkpoint manifest. Host Linux security contexts (AppArmor, Seccomp, sysctls, capabilities, <code>ReadOnlyRootfs</code>) are not applied.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>yaml</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-yaml"><span class="tok-key">resources</span>:
+  <span class="tok-key">requests</span>:
+    <span class="tok-key">cpu</span>: <span class="tok-str">&quot;1&quot;</span>
+    <span class="tok-key">memory</span>: <span class="tok-str">&quot;512Mi&quot;</span>
+  <span class="tok-key">limits</span>:
+    <span class="tok-key">cpu</span>: <span class="tok-str">&quot;1&quot;</span>
+    <span class="tok-key">memory</span>: <span class="tok-str">&quot;512Mi&quot;</span></code></pre></div>
+</section><section><div class="cap-header"><h2 id="networking-pod-ip">6. Networking &amp; Pod IP Handling<a class="heading-anchor" href="#networking-pod-ip" aria-label="Link to this section">#</a></h2><span class="badge badge-tested">Implemented and tested (single-node &amp; direct IP)</span></div>
+<h4>What it does</h4><p>Provisions a shared Virtax overlay network (default <code>vessi-pods</code>), attaches <code>eth0</code> to each microVM, and publishes the assigned IP via CRI <code>PodSandboxStatus.network.ip</code>.</p>
+<h4>Why it exists</h4><p>Provides routable Pod-level IPs for kubelet status reporting, direct host-to-Pod requests, and Pod-to-Pod communication without bundling a separate CNI plugin.</p>
+<h4>How it works internally</h4><p><code>ensure_network_id()</code> lazily lists/creates the Virtax network and caches <code>network_id</code> in <code>state.json</code>. Upon <code>StartContainer</code>, the IP returned in <code>machine.address</code> is persisted in <code>SandboxRecord.ip</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p>Read via <code>kubectl get pod -o jsonpath='{{.status.podIP}}'</code> and reachable directly over the host's <code>virtax-net0</code> interface.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p><code>vessid --network &lt;name&gt;</code> (default <code>vessi-pods</code>).</p>
+<h4>Important implementation details</h4><p>Verified in Spike S3: host reached <code>10.64.0.2:8080</code> directly and restored Pod <code>10.64.0.3</code> reached source Pod <code>10.64.0.2:8080/healthz</code> (<code>S3_POD_TO_POD=REACHABLE</code>).</p>
+<h4>Current limitations &amp; failure cases</h4><p><code>hostNetwork: true</code> and <code>hostPort</code> are rejected. <code>NetworkPolicy</code> is not enforced without a CNI policy controller. On <code>feat/live-migration</code>, remote-host <code>kube-proxy</code> <code>iptables</code> <code>ClusterIP</code> breaks after live moves due to shared <code>10.64.0.1/32</code> <code>MASQUERADE</code>.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-key">IP</span>=$(kubectl get pod vessi-demo-cold <span class="tok-flag">-o</span> jsonpath=<span class="tok-str">&#x27;{.status.podIP}&#x27;</span>)
+ip route get <span class="tok-str">&quot;$IP&quot;</span>
+curl <span class="tok-flag">-sS</span> <span class="tok-str">&quot;http://${IP}:8080/healthz&quot;</span></code></pre></div>
+</section><section><div class="cap-header"><h2 id="logs-reopen">7. Container Logs &amp; <code>ReopenContainerLog</code><a class="heading-anchor" href="#logs-reopen" aria-label="Link to this section">#</a></h2><span class="badge badge-tested">Implemented and tested (live kubelet R4)</span></div>
+<h4>What it does</h4><p>Streams stdout and stderr lines from Virtax microVMs into kubelet's container log file in Kubernetes CRI log format and supports log rotation via <code>ReopenContainerLog</code>.</p>
+<h4>Why it exists</h4><p>Powers <code>kubectl logs</code> and kubelet's log-rotation workflow without requiring guest agents inside the container image.</p>
+<h4>How it works internally</h4><p><code>spawn_log_pump()</code> (<code>crates/vessi-daemon/src/logs.rs</code>) subscribes to <code>backend.logs_stream(machine_id, true, None)</code>, formats each line with <code>format_cri_log_line()</code> as <code>&lt;RFC3339Nano&gt; &lt;stdout|stderr&gt; F &lt;line&gt;\n</code>, writes and flushes to the resolved log path, and listens on an <code>mpsc::channel(8)</code> to reopen the file handle when signaled by <code>ReopenContainerLog</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p>Users run <code>kubectl logs &lt;pod&gt;</code>; <code>kubelet</code> rotates log files and calls <code>ReopenContainerLog</code> automatically.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p><code>ReopenContainerLog</code> RPC; <code>PodSandboxConfig.log_directory</code> + <code>ContainerConfig.log_path</code>.</p>
+<h4>Important implementation details</h4><p><code>resume_running_tasks()</code> restarts the log pump after a <code>vessid</code> restart. Log pumps are aborted on <code>StopContainer</code>, <code>RemoveContainer</code>, and <code>RelinquishOwnership</code>.</p>
+<h4>Current limitations &amp; failure cases</h4><p>All lines are currently tagged <code>F</code> (full) rather than splitting oversized lines into <code>P</code> (partial) chunks. Two <code>critest</code> log specs failed due to test-harness timing interactions, though live kubelet R4 log tests passed across all three E2E runs.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">kubectl logs vessi-demo-cold</code></pre></div>
+</section><section><div class="cap-header"><h2 id="exec-probes-exit">8. <code>ExecSync</code>, Readiness Probes &amp; Exit-Code Reporting<a class="heading-anchor" href="#exec-probes-exit" aria-label="Link to this section">#</a></h2><span class="badge badge-tested">Implemented and tested (live kubelet R4/R5)</span></div>
+<h4>What it does</h4><p>Runs synchronous commands inside a running microVM (capturing stdout, stderr, and exit code) and watches for main-process termination to report exact container exit codes.</p>
+<h4>Why it exists</h4><p>Drives Kubernetes <code>exec</code> readiness/liveness probes, operator one-off checks, and accurate <code>terminated.exitCode</code> status reporting.</p>
+<h4>How it works internally</h4><p><code>ExecSync</code> delegates to <code>backend.exec_sync()</code> (closing stdin immediately with <code>Typed::End</code> and applying optional timeout in seconds). Separately, an <code>exit_watcher</code> task subscribes to <code>backend.watch_machine()</code>; when <code>phase == Stopped</code>, it maps <code>Ended::Code(c)</code> to <code>c</code> and <code>Ended::Signal(_)</code> to <code>137</code> (falling back to <code>get_machine()</code> if <code>ended</code> is absent in the watch event).</p>
+<h4>How Kubernetes or users interact with it</h4><p>Configure <code>readinessProbe.exec</code> on Pods, run <code>crictl exec --sync</code>, or read <code>.status.containerStatuses[0].state.terminated.exitCode</code>.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p><code>ExecSync</code> RPC; <code>crictl exec --sync</code>.</p>
+<h4>Important implementation details</h4><p><code>ExecSync</code> checks <code>matches!(c.ownership, OwnershipState::Owned {{ .. }})</code> and rejects execution while a container is <code>FrozenForMove</code>, <code>Adopting</code>, or <code>Relinquished</code>.</p>
+<h4>Current limitations &amp; failure cases</h4><p>Interactive/streaming <code>kubectl exec</code> (<code>Exec</code> RPC) is <code>Unimplemented</code>. Signals all map to exit code <code>137</code> regardless of specific signal number. Two <code>critest</code> <code>execSync</code> specs failed under harness timing, while live R4/R5 tests passed.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock \
+  exec <span class="tok-flag">--sync</span> &lt;container-id&gt; sh <span class="tok-flag">-c</span> <span class="tok-str">&#x27;echo ok; exit 0&#x27;</span></code></pre></div>
+</section><section><div class="cap-header"><h2 id="cleanup-recovery">9. Resource Cleanup &amp; Daemon Restart Recovery<a class="heading-anchor" href="#cleanup-recovery" aria-label="Link to this section">#</a></h2><span class="badge badge-tested">Implemented and tested (live kill -9 R6)</span></div>
+<h4>What it does</h4><p>Ensures stopped/removed Pods leave zero orphaned Virtax machines or container boot disks, and reconciles local state seamlessly across <code>vessid</code> crashes (<code>kill -9</code>).</p>
+<h4>Why it exists</h4><p>MicroVM crashes or abrupt daemon restarts can leave behind billable/RAM-consuming machines or orphaned disks if state saves and Virtax API calls diverge.</p>
+<h4>How it works internally</h4><p><code>reconcile_on_startup_with_worker()</code> runs on boot holding all sorted per-container locks, syncing persisted container phases against live Virtax state, shielding remote/migrating disks, reaping unreferenced local machines and non-frozen container disks, and restarting background log/exit tasks via <code>resume_running_tasks()</code>.</p>
+<h4>How Kubernetes or users interact with it</h4><p>Automatic on every <code>vessid</code> startup and every <code>RemoveContainer</code> / <code>RemovePodSandbox</code> call.</p>
+<h4>Relevant commands, APIs, config, or annotations</h4><p><code>vx machine list</code>, <code>vx disk list</code>, <code>systemctl restart vessid</code>.</p>
+<h4>Important implementation details</h4><p>All mutating/destructive paths (<code>StartContainer</code>, <code>StopContainer</code>, <code>RemoveContainer</code>, <code>StopPodSandbox</code>, <code>RemovePodSandbox</code>, <code>CheckpointPod</code>, <code>FreezeForMove</code>, <code>UnfreezeMove</code>, <code>RelinquishOwnership</code>, <code>reconcile</code>) serialize on the same per-container async mutex.</p>
+<h4>Current limitations &amp; failure cases</h4><p><code>kubelet</code> defers <code>RemovePodSandbox</code> GC (~60 s+) after <code>kubectl delete pod</code>, so tight benchmark/test loops run <code>crictl rmp</code> on <code>NotReady</code> sandboxes. Only resources carrying <code>vessi.dev/managed=true</code> and matching <code>vessi.dev/node</code> are reaped.</p>
+<h4>Working example</h4><div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-cmt"># Verify zero lingering machines/disks after Pod deletion</span>
+vx machine list
+vx disk list</code></pre></div>
+</section><div class="callout callout-note"><p class="callout-title">Checkpoint, Restore, Compatibility, env_hashes &amp;amp; Live Migration</p><p>For full 8-part technical deep-dives on <code>CheckpointPod</code>, warm memory restoration, <code>validate_restore_compat</code>, SHA-256 <code>env_hashes</code>, and cross-node live migration, continue to <a href="./checkpoint-restore.html">Checkpoint &amp; Restore</a> and <a href="./live-migration.html">Live Migration &amp; Drain</a>.</p></div>
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../concepts/architecture.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Architecture</span></a><a class="pager-link next" href="../capabilities/checkpoint-restore.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Checkpoint &amp; Restore</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#runtime-service">1. CRI v1 RuntimeService</a></li>
+<li><a class="" href="#image-service">2. CRI v1 ImageService</a></li>
+<li><a class="" href="#pod-sandboxes">3. Pod Sandbox Creation &amp; Management</a></li>
+<li><a class="" href="#container-lifecycle">4. Container Lifecycle (Create / Start / Stop / Remove)</a></li>
+<li><a class="" href="#microvm-resources">5. Virtax MicroVM Creation &amp; Resource Configuration</a></li>
+<li><a class="" href="#networking-pod-ip">6. Networking &amp; Pod IP Handling</a></li>
+<li><a class="" href="#logs-reopen">7. Container Logs &amp; ReopenContainerLog</a></li>
+<li><a class="" href="#exec-probes-exit">8. ExecSync , Readiness Probes &amp; Exit-Code Reporting</a></li>
+<li><a class="" href="#cleanup-recovery">9. Resource Cleanup &amp; Daemon Restart Recovery</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

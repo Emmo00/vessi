@@ -24,6 +24,60 @@ pub enum SandboxPhase {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AdoptionSpec {
+    pub machine_id: String,
+    pub token: String,
+    pub expected_epoch: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum OwnershipState {
+    Owned {
+        epoch: u64,
+    },
+    FrozenForMove {
+        epoch: u64,
+        token: String,
+        to_worker: String,
+    },
+    Adopting {
+        epoch: u64,
+        token: String,
+    },
+    Relinquished {
+        epoch: u64,
+        token: String,
+    },
+}
+
+impl Default for OwnershipState {
+    fn default() -> Self {
+        Self::Owned { epoch: 1 }
+    }
+}
+
+impl OwnershipState {
+    pub fn epoch(&self) -> u64 {
+        match self {
+            Self::Owned { epoch }
+            | Self::FrozenForMove { epoch, .. }
+            | Self::Adopting { epoch, .. }
+            | Self::Relinquished { epoch, .. } => *epoch,
+        }
+    }
+
+    pub fn token(&self) -> Option<&str> {
+        match self {
+            Self::Owned { .. } => None,
+            Self::FrozenForMove { token, .. }
+            | Self::Adopting { token, .. }
+            | Self::Relinquished { token, .. } => Some(token.as_str()),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SandboxRecord {
     pub id: String,
     pub name: String,
@@ -36,6 +90,8 @@ pub struct SandboxRecord {
     pub annotations: BTreeMap<String, String>,
     pub labels: BTreeMap<String, String>,
     pub restore_from: Option<String>,
+    #[serde(default)]
+    pub adoption: Option<AdoptionSpec>,
     pub ip: Option<String>,
 }
 
@@ -85,6 +141,8 @@ pub struct ContainerRecord {
     pub reason: Option<String>,
     pub labels: BTreeMap<String, String>,
     pub annotations: BTreeMap<String, String>,
+    #[serde(default)]
+    pub ownership: OwnershipState,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -195,6 +253,7 @@ mod tests {
                 annotations: BTreeMap::new(),
                 labels: BTreeMap::new(),
                 restore_from: None,
+                adoption: None,
                 ip: Some("10.64.0.2".to_string()),
             },
         );
@@ -202,5 +261,114 @@ mod tests {
         store.save(&state).expect("save");
         assert_eq!(store.load().expect("reload"), state);
         assert!(!dir.path().join("state.json.tmp").exists());
+    }
+
+    #[test]
+    fn ownership_state_and_adoption_roundtrip() {
+        let variants = vec![
+            OwnershipState::Owned { epoch: 1 },
+            OwnershipState::FrozenForMove {
+                epoch: 1,
+                token: "tok-1".to_string(),
+                to_worker: "worker-1".to_string(),
+            },
+            OwnershipState::Adopting {
+                epoch: 2,
+                token: "tok-1".to_string(),
+            },
+            OwnershipState::Relinquished {
+                epoch: 2,
+                token: "tok-1".to_string(),
+            },
+        ];
+        for v in variants {
+            let json = serde_json::to_string(&v).expect("serialize ownership");
+            let back: OwnershipState = serde_json::from_str(&json).expect("deserialize ownership");
+            assert_eq!(back, v);
+        }
+        assert_eq!(
+            OwnershipState::default(),
+            OwnershipState::Owned { epoch: 1 }
+        );
+        assert_eq!((OwnershipState::Owned { epoch: 3 }).epoch(), 3);
+        assert_eq!((OwnershipState::Owned { epoch: 3 }).token(), None);
+        assert_eq!(
+            (OwnershipState::Adopting {
+                epoch: 2,
+                token: "tok-abc".to_string()
+            })
+            .token(),
+            Some("tok-abc")
+        );
+
+        let adopt = AdoptionSpec {
+            machine_id: "mch_1".to_string(),
+            token: "tok-1".to_string(),
+            expected_epoch: 2,
+        };
+        let json = serde_json::to_string(&adopt).expect("serialize adoption");
+        let back: AdoptionSpec = serde_json::from_str(&json).expect("deserialize adoption");
+        assert_eq!(back, adopt);
+    }
+
+    #[test]
+    fn legacy_state_json_defaults_ownership_and_adoption() {
+        let legacy = r#"{
+            "network_id": "net_legacy",
+            "images": {},
+            "sandboxes": {
+                "sbx-1": {
+                    "id": "sbx-1",
+                    "name": "pod-legacy",
+                    "namespace": "default",
+                    "uid": "uid-legacy",
+                    "attempt": 0,
+                    "phase": "Ready",
+                    "created_at_ns": 1,
+                    "log_directory": "/tmp",
+                    "annotations": {},
+                    "labels": {},
+                    "restore_from": null,
+                    "ip": "10.64.0.9"
+                }
+            },
+            "containers": {
+                "ctr-1": {
+                    "id": "ctr-1",
+                    "sandbox_id": "sbx-1",
+                    "name": "app",
+                    "attempt": 0,
+                    "image_ref": "busybox:1.37",
+                    "image_digest": "",
+                    "command": [],
+                    "args": [],
+                    "workdir": null,
+                    "user": null,
+                    "env": {},
+                    "cpus": 1,
+                    "memory_bytes": 134217728,
+                    "base_disk_id": null,
+                    "boot_disk_id": "dsk_1",
+                    "machine_id": "mch_1",
+                    "from_point_id": null,
+                    "deny_egress": false,
+                    "log_path": "app.log",
+                    "phase": "Running",
+                    "created_at_ns": 1,
+                    "started_at_ns": 2,
+                    "finished_at_ns": null,
+                    "exit_code": null,
+                    "reason": null,
+                    "labels": {},
+                    "annotations": {}
+                }
+            }
+        }"#;
+        let state: VessiState = serde_json::from_str(legacy).expect("parse legacy state");
+        assert_eq!(state.sandboxes["sbx-1"].adoption, None);
+        assert_eq!(
+            state.containers["ctr-1"].ownership,
+            OwnershipState::Owned { epoch: 1 }
+        );
     }
 }

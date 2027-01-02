@@ -5,6 +5,13 @@ pub mod runtime {
     }
 }
 
+pub mod ownership {
+    #[allow(clippy::all, missing_docs)]
+    pub mod v1 {
+        tonic::include_proto!("vessi.ownership.v1");
+    }
+}
+
 use chrono::{DateTime, SecondsFormat, Utc};
 
 /// Log stream name in CRI log format.

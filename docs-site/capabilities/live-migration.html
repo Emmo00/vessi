@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Migration &amp; Drain | Vessi Documentation</title>
+  <meta name="description" content="Vessi native Virtax live migration on feat/live-migration: ownership epoch fencing, VessiMigration CRD, ReplicaSet webhook tickets, kubectl drain, and empirical kube-proxy ClusterIP limits.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/capabilities/live-migration.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Live Migration &amp; Drain — Vessi Docs">
+  <meta property="og:description" content="Vessi native Virtax live migration on feat/live-migration: ownership epoch fencing, VessiMigration CRD, ReplicaSet webhook tickets, kubectl drain, and empirical kube-proxy ClusterIP limits.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/capabilities/live-migration.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Live Migration &amp; Drain — Vessi Docs">
+  <meta name="twitter:description" content="Vessi native Virtax live migration on feat/live-migration: ownership epoch fencing, VessiMigration CRD, ReplicaSet webhook tickets, kubectl drain, and empirical kube-proxy ClusterIP limits.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link active" href="../capabilities/live-migration.html" aria-current="page"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Capabilities</span><span class="breadcrumb-sep">/</span><span aria-current="page">Live Migration &amp; Drain</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Implemented and tested</span><span class="badge badge-branch">feat/live-migration</span></div>
+          <h1>Live Migration &amp; Drain</h1>
+          <p class="page-lead">Cross-node live microVM migration using Virtax pre-copy <code>move_()</code>, durable CRI ownership fencing, <code>VessiMigration</code> CRD reconciliation, and stock <code>kubectl drain</code> support.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#overview-architecture">Architecture &amp; Separation of Concerns</a></li>
+<li><a href="#ownership-fencing">CRI Ownership Protocol &amp; Fencing</a></li>
+<li><a href="#standalone-vs-deployment">Standalone &amp; Deployment / ReplicaSet Migration</a></li>
+<li><a href="#kubectl-drain">kubectl drain Integration</a></li>
+<li><a href="#identity-contract">Pod Identity Compatibility Contract</a></li>
+<li><a href="#networking-matrix">Empirical Networking Matrix (Measured Live)</a></li>
+<li><a href="#live-migration-results">Measured Live Migration Results &amp; Failure Recovery</a></li>
+<li><a href="#usage-live-migration">Usage</a></li>
+          </ul>
+        </details>
+
+        
+<div class="callout callout-important"><p class="callout-title">Branch availability: feat/live-migration</p><p>Live microVM migration, <code>vessi-migrator</code>, <code>VessiOwnershipService</code>, the <code>VessiMigration</code> CRD, admission webhooks, and <code>kubectl drain</code> integration are implemented and verified live on branch <strong><code>feat/live-migration</code></strong> (commit <code>b805dd3</code>). They are <strong>not</strong> yet merged into <code>main</code> (<code>fe28477</code>).</p></div>
+
+<section>
+  <h2 id="overview-architecture">Architecture &amp; Separation of Concerns<a class="heading-anchor" href="#overview-architecture" aria-label="Link to this section">#</a></h2>
+  <p>Rather than emulating migration with stop-and-restore, Vessi uses Virtax's native pre-copy live move (<code>machine().move_()</code>) to transfer a running microVM across workers while preserving guest RAM and open direct TCP sockets. Kubernetes's <code>proto/cri/v1/api.proto</code> remains 100% unmodified.</p>
+  <ul>
+    <li><strong><code>vessi-backend</code>:</strong> Adds <code>list_workers</code>, <code>move_machine</code>, <code>watch_move</code>, <code>bring_machine_back</code>, <code>update_machine_labels</code>, and worker pinning (<code>.on(worker)</code>).</li>
+    <li><strong><code>vessid</code> (<code>vessi-core</code> + <code>vessi-daemon</code>):</strong> Persists durable <code>OwnershipState</code> and monotonic epochs, enforces a unified per-container lock across every mutating/destructive CRI RPC, and serves <code>vessi.ownership.v1.VessiOwnershipService</code> over UDS and mTLS TCP (<code>:9443</code>).</li>
+    <li><strong><code>vessi-migrator</code>:</strong> Separate cluster-level binary providing a manual CLI (<code>migrate</code>) and a single-writer <code>Lease</code>-elected reconciler (<code>controller</code>) with hot-reloadable HTTPS admission webhooks (<code>:9444</code>).</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="ownership-fencing">CRI Ownership Protocol &amp; Fencing<a class="heading-anchor" href="#ownership-fencing" aria-label="Link to this section">#</a></h2>
+  <p>Two daemons must never treat the same migrated microVM as theirs simultaneously. Vessi enforces strict ownership ordering persisted to <code>state.json</code> and mirrored onto Virtax machine labels (<code>vessi.dev/owner-epoch</code>, <code>vessi.dev/migration-token</code>, <code>vessi.dev/node</code>):</p>
+  
+<div class="diagram-card">
+  <svg viewBox="0 0 760 155" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="CRI ownership state machine for live migration">
+    <defs>
+      <marker id="o-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-stroke-branch)"/>
+      </marker>
+    </defs>
+    <!-- 5 states -->
+    <rect x="12" y="42" width="126" height="58" rx="6" fill="var(--svg-box-ok)" stroke="var(--svg-stroke-ok)" stroke-width="1.6"/>
+    <text x="75" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">Source: Owned(E)</text>
+    <text x="75" y="83" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">Normal CRI lifecycle</text>
+
+    <line x1="138" y1="71" x2="158" y2="71" stroke="var(--svg-stroke-branch)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+
+    <rect x="162" y="42" width="136" height="58" rx="6" fill="var(--svg-box-warn)" stroke="var(--svg-stroke-warn)" stroke-width="1.6"/>
+    <text x="230" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">FrozenForMove(E)</text>
+    <text x="230" y="83" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">Destructive ops fenced</text>
+
+    <line x1="298" y1="71" x2="318" y2="71" stroke="var(--svg-stroke-branch)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+
+    <rect x="322" y="42" width="122" height="58" rx="6" fill="var(--svg-box-branch)" stroke="var(--svg-stroke-branch)" stroke-width="1.6"/>
+    <text x="383" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text)">Virtax move_()</text>
+    <text x="383" y="83" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">Pre-copy to worker B</text>
+
+    <line x1="444" y1="71" x2="464" y2="71" stroke="var(--svg-stroke-branch)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+
+    <rect x="468" y="42" width="132" height="58" rx="6" fill="var(--svg-box-accent)" stroke="var(--svg-stroke-accent)" stroke-width="1.6"/>
+    <text x="534" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">Dest: Adopting(E+1)</text>
+    <text x="534" y="83" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">Persist &rarr; label &rarr; Owned</text>
+
+    <line x1="600" y1="71" x2="620" y2="71" stroke="var(--svg-stroke-branch)" stroke-width="1.6" marker-end="url(#o-arr)"/>
+
+    <rect x="624" y="42" width="124" height="58" rx="6" fill="var(--svg-box)" stroke="var(--svg-stroke)" stroke-width="1.6"/>
+    <text x="686" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="var(--svg-text)">Relinquished(E+1)</text>
+    <text x="686" y="83" text-anchor="middle" font-size="9.5" fill="var(--svg-muted)">Local delete only</text>
+
+    <!-- Rollback arc -->
+    <path d="M 383 100 Q 230 144 75 104" fill="none" stroke="var(--svg-stroke-warn)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#o-arr)"/>
+    <text x="230" y="138" text-anchor="middle" font-size="10" fill="var(--svg-muted)">Call-off / timeout / NotReady &rarr; UnfreezeMove(E) returns Source to Owned(E)</text>
+  </svg>
+  <p class="diagram-caption">Figure 5: Ordered ownership transition protocol across source <code>vessid</code>, Virtax, and destination <code>vessid</code>. Every step is persisted to <code>state.json</code> and guarded by the per-container lock.</p>
+</div>
+
+  <p><strong>Why persistence ordering matters on destination adoption:</strong></p>
+  <ol>
+    <li><strong>Persist <code>Adopting(E+1, token)</code></strong> (and <code>started_at_ns</code>) to destination <code>state.json</code> <em>before</em> mutating Virtax labels.</li>
+    <li><strong>Call <code>update_machine_labels</code></strong> to stamp destination <code>node</code>, <code>sandbox-id</code>, <code>container-id</code>, and <code>owner-epoch = E+1</code> while removing <code>migration-token</code>.</li>
+    <li><strong>Persist <code>Owned(E+1)</code> + <code>Running</code></strong> after Virtax acknowledges the label update.</li>
+    <li><strong>Relinquish source:</strong> <code>RelinquishOwnership</code> verifies Virtax already reports <code>owner-epoch &gt;= E+1</code> on another node before transitioning the source record to <code>Relinquished(E+1)</code>. Once relinquished, deleting the old Pod cleans up local records only—zero Virtax stop/remove calls are sent.</li>
+  </ol>
+  <p>Every mutating/destructive path—<code>StartContainer</code>, <code>StopContainer</code>, <code>RemoveContainer</code>, <code>StopPodSandbox</code>, <code>RemovePodSandbox</code>, <code>CheckpointPod</code>, <code>ExecSync</code>, and startup reconciliation—serializes on the same per-container lock and rejects <code>FrozenForMove</code> / <code>Adopting</code> with <code>FailedPrecondition</code>.</p>
+</section>
+
+<section>
+  <h2 id="standalone-vs-deployment">Standalone &amp; <code>Deployment</code> / <code>ReplicaSet</code> Migration<a class="heading-anchor" href="#standalone-vs-deployment" aria-label="Link to this section">#</a></h2>
+  <h3>Standalone Pods (<code>Move-Before-Create-Pod-B</code>)</h3>
+  <p><code>vessi-migrator</code> freezes Pod A, finishes the Virtax pre-copy move to the destination worker, and <em>only then</em> creates destination Pod B with adoption annotations (<code>vessi.dev/adopt-machine</code>, <code>vessi.dev/migration-token</code>, <code>vessi.dev/expected-epoch</code>). Destination placement uses <code>nodeAffinity</code> (stripping any pre-existing <code>kubernetes.io/hostname</code> terms) instead of <code>spec.nodeName</code> so stock <code>kube-scheduler</code> runs normal fit and policy checks.</p>
+
+  <h3><code>apps/v1</code> <code>Deployment</code> / <code>ReplicaSet</code> Pods</h3>
+  <p>Vessi never edits <code>ownerReferences</code>, selector labels, or <code>spec.replicas</code>. Instead:</p>
+  <ol>
+    <li>Preflight validates that the owning <code>ReplicaSet</code> has <code>replicas &gt;= 1</code> and matching template image, and that the destination node passes taint/toleration and remaining <code>allocatable</code> CPU/memory checks.</li>
+    <li>After Virtax moves the VM, the controller arms an atomic one-time <code>AdoptionTicket</code> in <code>POST /mutate-pods</code>, persists <code>AwaitingReplacement</code>, and calls non-blocking <code>delete_pod_nowait</code> on Pod A.</li>
+    <li>While Pod A is fenced (<code>FrozenForMove</code>), source kubelet receives <code>FailedPrecondition</code> and cannot kill the VM. The native <code>ReplicaSetController</code> creates replacement Pod B with authentic <code>ownerReferences</code>.</li>
+    <li><code>POST /mutate-pods</code> claims the ticket <strong>exactly once</strong> (concurrent scale-up Pods cold-boot normally) and JSON-patches adoption annotations plus <code>nodeAffinity</code> onto Pod B.</li>
+    <li>Destination kubelet adopts the VM at <code>epoch E+1</code> on its first <code>StartContainer</code> (<code>RESTARTS=0</code>). The controller relinquishes Pod A so kubelet's next retry finalizes termination locally.</li>
+  </ol>
+</section>
+
+<section>
+  <h2 id="kubectl-drain"><code>kubectl drain</code> Integration<a class="heading-anchor" href="#kubectl-drain" aria-label="Link to this section">#</a></h2>
+  <p>The controller watches cordoned Vessi nodes (<code>spec.unschedulable: true</code> and <code>vessi.dev/runtime: "true"</code>) and deterministically creates <code>drain-&lt;pod&gt;-&lt;uid8&gt;</code> <code>VessiMigration</code> CRs labeled <code>vessi.dev/trigger=node-drain</code>, serialized one active migration per source node. If a node is uncordoned before a <code>Pending</code> drain CR starts, it is cancelled with reason <code>DrainCancelled</code>.</p>
+  <p>The companion stateless, read-only <code>ValidatingAdmissionWebhook</code> (<code>POST /validate-eviction</code>, <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/deploy/webhooks/webhooks.yaml" rel="noopener noreferrer">deploy/webhooks/webhooks.yaml</a>) always replies with <strong>HTTP <code>200 OK</code></strong> containing an <code>AdmissionReview</code> payload:</p>
+  <ul>
+    <li><code>allowed: false, status.code: 429</code> while the node is cordoned or the migration is <code>Pending</code>/<code>Frozen</code>/<code>Moved</code>/<code>AwaitingReplacement</code> (standalone) — instructs <code>kubectl drain</code> to retry automatically.</li>
+    <li><code>allowed: true</code> once <code>Adopted</code>/<code>Succeeded</code> (or <code>AwaitingReplacement</code> for <code>ReplicaSet</code>-owned Pods), or if the Pod sets <code>vessi.dev/live-migrate: "false"</code>.</li>
+    <li><code>allowed: false, status.code: 403</code> if the migration enters <code>Failed</code>, unless the Pod opts into cold eviction via <code>vessi.dev/evict-on-migration-failure: "true"</code>.</li>
+  </ul>
+  <p><em>Note on KEP-4563:</em> Kubernetes <code>v1.38.0</code> includes <code>EvictionRequestAPI</code> as Alpha-disabled (<code>Default: false</code>), and stock <code>kubectl drain</code> still uses <code>policy/v1</code> <code>pods/eviction</code>.</p>
+</section>
+
+<section>
+  <h2 id="identity-contract">Pod Identity Compatibility Contract<a class="heading-anchor" href="#identity-contract" aria-label="Link to this section">#</a></h2>
+  <p>Destination Pod B gets a new Kubernetes name, UID, and container ID, while the migrated guest process keeps executing uninterrupted with its <strong>startup</strong> hostname, PID (<code>1</code>), and startup environment variables (including any Pod UID injected at initial boot). Applications relying on refreshed Downward API values after migration must account for this behavior.</p>
+</section>
+
+<section>
+  <h2 id="networking-matrix">Empirical Networking Matrix (Measured Live)<a class="heading-anchor" href="#networking-matrix" aria-label="Link to this section">#</a></h2>
+  <p>Measured 2 Jan 2027 on two EC2 nodes (<code>node-a</code> <code>172.31.28.86</code> / <code>worker-0</code> &rarr; <code>node-b</code> <code>172.31.19.22</code> / <code>worker-1</code>, Virtax <code>0.1.30</code>, shared NVMe-oF TCP pool, stock Kubernetes <code>v1.38.0</code> + <code>kube-proxy --proxy-mode=iptables</code>):</p>
+  <div class="table-wrap"><table><thead><tr><th>Network Path</th><th>Result</th><th>Measured Detail</th></tr></thead><tbody><tr><td>Pre-existing direct Pod IP TCP (<code>10.64.0.2:9000</code>)</td><td><span class="badge badge-tested">Survived</span></td><td><code>5,414</code> replies, <code>max_gap_ms=78.93 ms</code>, zero errors</td></tr><tr><td>Pre-existing <code>ClusterIP</code> TCP (<code>10.107.72.69:9000</code> from <code>node-a</code>)</td><td><span class="badge badge-unsupported">Dropped</span></td><td><code>147</code> replies, then timed out on move (see root cause below)</td></tr><tr><td>New direct Pod IP HTTP (<code>10.64.0.2:8080/state</code>)</td><td><span class="badge badge-tested">Passed</span></td><td>Succeeded from both <code>node-a</code> and <code>node-b</code> post-move</td></tr><tr><td>Kubernetes <code>ClusterIP</code> HTTP (<code>10.107.72.69:8080/state</code>)</td><td><span class="badge badge-partial">Local only</span></td><td>Worked on <code>node-a</code> pre-move &amp; <code>node-b</code> post-move; timed out from <code>node-a</code> post-move</td></tr><tr><td><code>EndpointSlice</code> updates</td><td><span class="badge badge-tested">Clean</span></td><td>Tracked pre-move (1), coexistence (2), and post-delete (1) cleanly</td></tr><tr><td>Duplicate <code>Pod.status.podIP</code> coexistence</td><td><span class="badge badge-untested">Observed</span></td><td>Both Pods briefly reported <code>10.64.0.2</code> <code>ready: true</code> until Pod A deletion</td></tr><tr><td><code>NetworkPolicy</code> (deny-all)</td><td><span class="badge badge-unsupported">Not enforced</span></td><td>Accepted by API server; no CNI NetworkPolicy controller installed</td></tr></tbody></table></div>
+  <div class="callout callout-limitation"><p class="callout-title">Root cause of remote ClusterIP failure after live move</p><p>Verified via <code>conntrack -L</code> and <code>iptables -t nat</code>: both <code>node-a</code> and <code>node-b</code> assign the same link-local IP <code>10.64.0.1/32</code> to <code>virtax-net0</code>. <code>kube-proxy</code>'s <code>KUBE-POSTROUTING</code> <code>MASQUERADE</code> rule rewrites the source IP of host-originated <code>ClusterIP</code> traffic to <code>10.64.0.1</code> after DNAT to <code>10.64.0.2</code>. After the VM moves to <code>node-b</code>, replies sent to <code>10.64.0.1</code> terminate on <code>node-b</code>'s local <code>virtax-net0</code> instead of returning to <code>node-a</code>. Direct Pod IP connections preserve the unique VPC source IP and survive cleanly.</p></div>
+</section>
+
+<section>
+  <h2 id="live-migration-results">Measured Live Migration Results &amp; Failure Recovery<a class="heading-anchor" href="#live-migration-results" aria-label="Link to this section">#</a></h2>
+  <div class="table-wrap"><table><thead><tr><th>Live Scenario</th><th>Move / Wall</th><th>Direct TCP Continuity</th><th>Outcome</th></tr></thead><tbody><tr><td>Virtax S6 (<code>worker-0 &rarr; worker-1</code>)</td><td><code>held_still=32 ms</code> / <code>298.9 ms</code></td><td><code>63</code> replies, <code>max_gap=60.79 ms</code></td><td><code>token_match=true</code></td></tr><tr><td>Virtax S6 call-off (<code>--max-downtime-ms 1</code>)</td><td>Aborted in <code>78.8 ms</code></td><td><code>131</code> replies, <code>max_gap=25.54 ms</code></td><td>Stayed on <code>worker-0</code></td></tr><tr><td>Standalone Pod (<code>mig-demo</code>)</td><td><code>move=314.8 ms</code> / <code>2.31 s</code></td><td><code>299</code> replies, <code>max_gap=57.68 ms</code></td><td><code>RESTARTS=0</code>, <code>TOKEN_MATCH=true</code></td></tr><tr><td><code>Deployment</code> Pod (<code>vessi-deploy-demo</code>)</td><td><code>move=306.8 ms</code> / <code>16.13 s</code></td><td><code>1,665</code> replies, <code>max_gap=93.49 ms</code></td><td><code>1/1</code>, authentic <code>ReplicaSet</code></td></tr><tr><td>Stock <code>kubectl drain node-a</code> (solo + deploy)</td><td><code>26.94 s</code> total</td><td><code>2,609</code> / <code>2,608</code> replies</td><td><code>PODS_ON_NODE_A=0</code></td></tr><tr><td><code>kill -9 vessid</code> + <code>vessi-migrator</code> chaos</td><td>Auto-restarted</td><td>Pod stayed <code>Running</code></td><td><code>TOKEN_MATCH=true</code></td></tr><tr><td>Live webhook TLS cert rotation</td><td>Zero restart</td><td><code>WEBHOOK_HEALTHZ=OK</code></td><td>Hot-reloaded serial on disk</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="usage-live-migration">Usage<a class="heading-anchor" href="#usage-live-migration" aria-label="Link to this section">#</a></h2>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-cmt"># 1. Install the VessiMigration CRD and reference webhooks</span>
+<span class="tok-cmt">#    (edit deploy/webhooks/webhooks.yaml with your URL base and CA bundle first)</span>
+kubectl apply <span class="tok-flag">-f</span> deploy/crd/vessimigrations.yaml
+kubectl apply <span class="tok-flag">-f</span> deploy/webhooks/webhooks.yaml
+
+<span class="tok-cmt"># 2. Start vessid with worker pinning and off-loopback mTLS ownership gRPC</span>
+sudo env <span class="tok-key">VIRTAX_API</span>=<span class="tok-str">&quot;&lt;virtax-api-ip&gt;&quot;</span> <span class="tok-key">VIRTAX_API_KEY</span>=<span class="tok-str">&quot;&lt;virtax-api-key&gt;&quot;</span> \
+  vessid <span class="tok-flag">--node-name</span> node-a <span class="tok-flag">--virtax-worker</span> worker-0 \
+  <span class="tok-flag">--ownership-listen</span> 0.0.0.0:9443 \
+  <span class="tok-flag">--ownership-tls-cert</span> /etc/vessi-tls/node-a.crt \
+  <span class="tok-flag">--ownership-tls-key</span> /etc/vessi-tls/node-a.key \
+  <span class="tok-flag">--ownership-tls-client-ca</span> /etc/vessi-tls/ca.crt
+
+<span class="tok-cmt"># 3. Run the controller + HTTPS webhook server</span>
+vessi-migrator controller <span class="tok-flag">--namespace</span> default <span class="tok-flag">--default-max-downtime-ms</span> 100 \
+  <span class="tok-flag">--webhook-listen</span> &lt;host-ip&gt;:9444 \
+  <span class="tok-flag">--webhook-tls-cert</span> /etc/vessi-tls/webhook.crt \
+  <span class="tok-flag">--webhook-tls-key</span> /etc/vessi-tls/webhook.key \
+  <span class="tok-flag">--tls-ca</span> /etc/vessi-tls/ca.crt \
+  <span class="tok-flag">--tls-cert</span> /etc/vessi-tls/client.crt \
+  <span class="tok-flag">--tls-key</span> /etc/vessi-tls/client.key
+
+<span class="tok-cmt"># 4. Trigger a manual migration (standalone or Deployment-managed Pod)</span>
+vessi-migrator migrate mig-demo <span class="tok-flag">--to-node</span> node-b <span class="tok-flag">--max-downtime-ms</span> 100 \
+  <span class="tok-flag">--tls-ca</span> /etc/vessi-tls/ca.crt <span class="tok-flag">--tls-cert</span> /etc/vessi-tls/client.crt \
+  <span class="tok-flag">--tls-key</span> /etc/vessi-tls/client.key <span class="tok-flag">--json</span>
+
+<span class="tok-cmt"># 5. Or drain a node with stock kubectl</span>
+kubectl drain node-a <span class="tok-flag">--force</span> <span class="tok-flag">--ignore-daemonsets</span> <span class="tok-flag">--timeout</span>=120s</code></pre></div>
+  <p>Note: <code>vessi-migrator migrate</code> sets <code>delete_source</code> to <code>true</code> by default. To keep source Pod A alive after migration (<code>deleteSource: false</code>), apply a <code>VessiMigration</code> CR YAML directly instead of passing a CLI flag.</p>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../capabilities/checkpoint-restore.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Checkpoint &amp; Restore</span></a><a class="pager-link next" href="../guides/kubernetes-integration.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Kubernetes Integration</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#overview-architecture">Architecture &amp; Separation of Concerns</a></li>
+<li><a class="" href="#ownership-fencing">CRI Ownership Protocol &amp; Fencing</a></li>
+<li><a class="" href="#standalone-vs-deployment">Standalone &amp; Deployment / ReplicaSet Migration</a></li>
+<li><a class="" href="#kubectl-drain">kubectl drain Integration</a></li>
+<li><a class="" href="#identity-contract">Pod Identity Compatibility Contract</a></li>
+<li><a class="" href="#networking-matrix">Empirical Networking Matrix (Measured Live)</a></li>
+<li><a class="" href="#live-migration-results">Measured Live Migration Results &amp; Failure Recovery</a></li>
+<li><a class="" href="#usage-live-migration">Usage</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

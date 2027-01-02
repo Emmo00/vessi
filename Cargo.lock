@@ -1733,6 +1733,7 @@ dependencies = [
  "hyper-util",
  "serde_json",
  "tokio",
+ "tokio-stream",
  "tonic",
  "tower",
  "tracing",
@@ -1760,6 +1761,36 @@ dependencies = [
  "vessi-backend",
  "vessi-core",
  "vessi-cri",
+]
+
+[[package]]
+name = "vessi-migrator"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "base64",
+ "chrono",
+ "clap",
+ "http",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "rustls",
+ "rustls-pki-types",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tokio",
+ "tokio-rustls",
+ "tonic",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "vessi-backend",
+ "vessi-core",
+ "vessi-cri",
+ "vessi-daemon",
 ]
 
 [[package]]

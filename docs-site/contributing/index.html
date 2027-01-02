@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Development &amp; Contributing | Vessi Documentation</title>
+  <meta name="description" content="Vessi repository layout, Rust 1.101.0 build/test workflows, FakeVirtaxBackend fault injection, live E2E/benchmark scripts, and GitHub Pages documentation deployment.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/contributing/index.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Development &amp; Contributing — Vessi Docs">
+  <meta property="og:description" content="Vessi repository layout, Rust 1.101.0 build/test workflows, FakeVirtaxBackend fault injection, live E2E/benchmark scripts, and GitHub Pages documentation deployment.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/contributing/index.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Development &amp; Contributing — Vessi Docs">
+  <meta name="twitter:description" content="Vessi repository layout, Rust 1.101.0 build/test workflows, FakeVirtaxBackend fault injection, live E2E/benchmark scripts, and GitHub Pages documentation deployment.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link active" href="../contributing/index.html" aria-current="page"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Development</span><span class="breadcrumb-sep">/</span><span aria-current="page">Development &amp; Contributing</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">48/48 Offline Tests</span></div>
+          <h1>Development &amp; Contributing</h1>
+          <p class="page-lead">How to build, test with <code>FakeVirtaxBackend</code>, run live cluster suites, contribute changes, and deploy this documentation site to GitHub Pages.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#repo-layout">Repository Layout</a></li>
+<li><a href="#build-and-check">Build, Lint &amp; Test Commands</a></li>
+<li><a href="#testing-fake-backend">Offline Testing with FakeVirtaxBackend</a></li>
+<li><a href="#live-tests">Running Live Cluster Tests &amp; Benchmarks</a></li>
+<li><a href="#docs-and-pages">Documentation &amp; GitHub Pages Deployment</a></li>
+          </ul>
+        </details>
+
+        
+<section>
+  <h2 id="repo-layout">Repository Layout<a class="heading-anchor" href="#repo-layout" aria-label="Link to this section">#</a></h2>
+  <div class="code-block"><div class="code-header"><span>text</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-text">vessi/
+├── Cargo.toml                  # Workspace (6 crates, edition 2024, virtax = &quot;=0.1.24&quot;)
+├── Makefile                    # check, build, test, fmt, clippy, e2e, bench, critest
+├── rust-toolchain.toml         # Pinned Rust 1.101.0 (minimal + clippy + rustfmt)
+├── proto/
+│   ├── cri/v1/api.proto        # Vendored unmodified Kubernetes v1.38.0 CRI proto
+│   └── vessi/v1/ownership.proto# Internal ownership gRPC proto (feat/live-migration)
+├── crates/
+│   ├── vessi-cri/              # Proto compilation + CRI log formatter
+│   ├── vessi-backend/          # VirtaxBackend trait, RealVirtaxBackend, FakeVirtaxBackend
+│   ├── vessi-core/             # StateStore, CheckpointManifest, validation, constants
+│   ├── vessi-daemon/           # vessid binary + phase2/phase3/phase4 contract tests
+│   ├── vessi-ctl/              # vessictl binary (inspect, checkpoint, restore, spikes)
+│   └── vessi-migrator/         # Live migration CLI/controller/webhooks (feat/live-migration)
+├── demo/
+│   ├── app/server.py           # Slow-to-warm Python HTTP demo server
+│   └── manifests/              # cold-pod.yaml &amp; restore-pod.yaml
+├── deploy/
+│   ├── crd/vessimigrations.yaml# VessiMigration CRD (feat/live-migration)
+│   └── webhooks/webhooks.yaml  # Mutating &amp; Validating webhook configs (feat/live-migration)
+├── tests/e2e/
+│   ├── run_e2e.sh              # Full live R1–R14 + S3 pod-to-pod E2E suite
+│   └── bench_r16.py            # 20-run cold vs warm restore benchmark
+├── docs/                       # conformance.md, spikes.md, demo-script.md, evidence/
+├── docs-site/                  # Static HTML/CSS/JS documentation website (GitHub Pages)
+└── .github/workflows/pages.yml # GitHub Pages deployment workflow</code></pre></div>
+</section>
+
+<section>
+  <h2 id="build-and-check">Build, Lint &amp; Test Commands<a class="heading-anchor" href="#build-and-check" aria-label="Link to this section">#</a></h2>
+  <p>The workspace enforces <code>unsafe_op_in_unsafe_fn = "deny"</code>, <code>deprecated = "deny"</code>, and <code>clippy::all = "warn"</code> / <code>unwrap_used = "warn"</code>. No host <code>protoc</code> install is required (<code>protoc-bin-vendored = "3"</code>).</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">make check    <span class="tok-cmt"># cargo fmt --all -- --check &amp;&amp; clippy -D warnings &amp;&amp; test --workspace</span>
+make build    <span class="tok-cmt"># cargo build --workspace</span>
+make test     <span class="tok-cmt"># cargo test --workspace (48 unit &amp; contract tests, offline)</span>
+make fmt      <span class="tok-cmt"># cargo fmt --all -- --check</span>
+make clippy   <span class="tok-cmt"># cargo clippy --workspace --all-targets -- -D warnings</span>
+make clean    <span class="tok-cmt"># cargo clean</span>
+
+<span class="tok-cmt"># Override build directory on WSL mounted drives for faster compilation:</span>
+<span class="tok-key">CARGO_TARGET_DIR</span>=<span class="tok-str">&quot;$HOME/vessi-target&quot;</span> make check</code></pre></div>
+</section>
+
+<section>
+  <h2 id="testing-fake-backend">Offline Testing with <code>FakeVirtaxBackend</code><a class="heading-anchor" href="#testing-fake-backend" aria-label="Link to this section">#</a></h2>
+  <p>All 48 unit and contract tests run without KVM or a Virtax cluster using <code>FakeVirtaxBackend</code> and its fault-injection struct <code>FaultConfig</code> (<code>crates/vessi-backend/src/fake.rs</code>):</p>
+  <div class="table-wrap"><table><thead><tr><th>Suite</th><th>File</th><th>What It Covers</th></tr></thead><tbody><tr><td>Unit tests</td><td><code>vessi-cri</code>, <code>vessi-core</code>, <code>vessi-backend</code></td><td>CRI log format, atomic <code>state.json</code>, legacy defaults, <code>env_hashes</code>, R14 validation, fake worker/move semantics</td></tr><tr><td>Phase 2 contract</td><td><code>crates/vessi-daemon/tests/phase2_contract.rs</code></td><td>20-cycle lifecycle cleanup, logs/reopen, <code>ExecSync</code>, exit codes, R6 restart recovery, R12/R14 rejections, R15 idempotency</td></tr><tr><td>Phase 3 contract</td><td><code>crates/vessi-daemon/tests/phase3_contract.rs</code></td><td><code>CheckpointPod</code> manifest &amp; deadline rollback (R7/R8), <code>RestorePod</code> <code>CREATED</code> state (R10), mismatch cleanup (R11), annotation restore (R12/R13)</td></tr><tr><td>Phase 4 ownership <span class="badge badge-branch">feat/live-migration</span></td><td><code>crates/vessi-daemon/tests/phase4_ownership_contract.rs</code></td><td>Two-daemon handoff, destructive-op fencing, stop-vs-freeze lock race, dual-daemon crash recovery, token/epoch/worker/image mismatch rejection</td></tr><tr><td>Migrator suites <span class="badge badge-branch">feat/live-migration</span></td><td><code>crates/vessi-migrator/tests/phase{3,4,5,6}_*.rs</code></td><td>Standalone move &amp; rollback, <code>Deployment</code> webhook single-claim, <code>Lease</code> CAS failover, cordon/uncordon drain, 403/429 eviction policy, stuck-arriving rollback, TLS hot-reload</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="live-tests">Running Live Cluster Tests &amp; Benchmarks<a class="heading-anchor" href="#live-tests" aria-label="Link to this section">#</a></h2>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-cmt"># Full live E2E suite (R1–R14 + S3 pod-to-pod)</span>
+<span class="tok-key">VIRTAX_API</span>=<span class="tok-str">&quot;&lt;virtax-api-ip&gt;&quot;</span> <span class="tok-key">VIRTAX_API_KEY</span>=<span class="tok-str">&quot;&lt;api-key&gt;&quot;</span> <span class="tok-key">KUBECONFIG</span>=~/.kube/config \
+  bash tests/e2e/run_e2e.sh
+
+<span class="tok-cmt"># R16 benchmark (20 runs each; requires warm-demo checkpoint from run_e2e.sh or Quick Start)</span>
+python3 tests/e2e/bench_r16.py \
+  <span class="tok-flag">--runs</span> 20 <span class="tok-flag">--checkpoint</span> warm-demo \
+  <span class="tok-flag">--expected-token</span> <span class="tok-str">&quot;$(cat /tmp/vessi-warm-token.txt)&quot;</span>
+
+<span class="tok-cmt"># CRI validation suite (do not pass --parallel=1 on cri-tools v1.38.0)</span>
+sudo critest <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock \
+  <span class="tok-flag">--image-endpoint</span> unix:///run/vessi/vessid.sock \
+  <span class="tok-flag">--ginkgo</span>.no-color <span class="tok-flag">--ginkgo</span>.fail-fast=false | tee docs/evidence/critest.log</code></pre></div>
+</section>
+
+<section>
+  <h2 id="docs-and-pages">Documentation &amp; GitHub Pages Deployment<a class="heading-anchor" href="#docs-and-pages" aria-label="Link to this section">#</a></h2>
+  <p>This documentation website lives in <code>docs-site/</code> as pure static HTML5, CSS, and vanilla JavaScript (no framework, no Node build step, no external CDNs). Every internal link uses relative paths (<code>./</code> on root pages, <code>../</code> on nested pages) so it works identically under GitHub Pages project URL <code>https://emmo00.github.io/vessi/</code>.</p>
+
+  <h3>Previewing Locally (Including <code>/vessi/</code> Base Path)</h3>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-cmt"># Direct root preview</span>
+python3 <span class="tok-flag">-m</span> http.server 8000 <span class="tok-flag">--directory</span> docs-site
+<span class="tok-cmt"># Open http://127.0.0.1:8000/</span>
+
+<span class="tok-cmt"># Simulate GitHub Pages /vessi/ project subpath</span>
+mkdir <span class="tok-flag">-p</span> /tmp/ghpages-preview &amp;&amp; ln <span class="tok-flag">-sfn</span> <span class="tok-str">&quot;$(pwd)/docs-site&quot;</span> /tmp/ghpages-preview/vessi
+python3 <span class="tok-flag">-m</span> http.server 8001 <span class="tok-flag">--directory</span> /tmp/ghpages-preview
+<span class="tok-cmt"># Open http://127.0.0.1:8001/vessi/</span></code></pre></div>
+
+  <h3>Deploying via GitHub Actions</h3>
+  <ol>
+    <li>In your GitHub repository, open <strong>Settings &rarr; Pages &rarr; Build and deployment &rarr; Source</strong> and select <strong>GitHub Actions</strong>.</li>
+    <li>Push changes under <code>docs-site/</code> or <code>.github/workflows/pages.yml</code> to <code>main</code> or <code>feat/live-migration</code> (or trigger <strong>Actions &rarr; Deploy Docs to GitHub Pages &rarr; Run workflow</strong> manually).</li>
+    <li><code>.github/workflows/pages.yml</code> uploads <code>./docs-site</code> (with <code>.nojekyll</code> to skip Jekyll processing) and publishes to <code>https://emmo00.github.io/vessi/</code>.</li>
+  </ol>
+
+  <h3>Contribution Guidelines</h3>
+  <ul>
+    <li>Never modify <code>proto/cri/v1/api.proto</code>; place Vessi-specific gRPC extensions in separate proto packages.</li>
+    <li>Keep <code>make check</code> passing with zero Clippy warnings and add <code>FakeVirtaxBackend</code> contract tests for any behavioral or error-path change.</li>
+    <li>Never commit API keys, kubeconfigs, TLS private keys, or <code>.pem</code> files (<code>.gitignore</code> already excludes <code>*.pem</code> and <code>.env</code>).</li>
+    <li>Keep docs strictly grounded in verified implementation and clearly distinguish planned work from implemented capabilities.</li>
+  </ul>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../reference/limitations-roadmap.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Limitations &amp; Roadmap</span></a><div></div></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#repo-layout">Repository Layout</a></li>
+<li><a class="" href="#build-and-check">Build, Lint &amp; Test Commands</a></li>
+<li><a class="" href="#testing-fake-backend">Offline Testing with FakeVirtaxBackend</a></li>
+<li><a class="" href="#live-tests">Running Live Cluster Tests &amp; Benchmarks</a></li>
+<li><a class="" href="#docs-and-pages">Documentation &amp; GitHub Pages Deployment</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

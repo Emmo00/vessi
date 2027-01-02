@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security &amp; Operations | Vessi Documentation</title>
+  <meta name="description" content="Vessi security model separating implemented controls from recommended deployment practices: VIRTAX_API_KEY, UDS permissions, mTLS, env_hashes vs state.json, RAM secrets, and isolation boundaries.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/guides/security-operations.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Security &amp; Operations — Vessi Docs">
+  <meta property="og:description" content="Vessi security model separating implemented controls from recommended deployment practices: VIRTAX_API_KEY, UDS permissions, mTLS, env_hashes vs state.json, RAM secrets, and isolation boundaries.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/guides/security-operations.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Security &amp; Operations — Vessi Docs">
+  <meta name="twitter:description" content="Vessi security model separating implemented controls from recommended deployment practices: VIRTAX_API_KEY, UDS permissions, mTLS, env_hashes vs state.json, RAM secrets, and isolation boundaries.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link active" href="../guides/security-operations.html" aria-current="page"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Operational Guides</span><span class="breadcrumb-sep">/</span><span aria-current="page">Security &amp; Operations</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Controls Verified Against Source</span></div>
+          <h1>Security &amp; Operations</h1>
+          <p class="page-lead">Implemented security controls vs recommended operator practices for running <code>vessid</code>, managing checkpoints, and securing live-migration endpoints.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#implemented-vs-recommended">Implemented Controls vs Recommended Practices</a></li>
+<li><a href="#memory-snapshot-secrets">Secrets &amp; State Inherited in Memory Snapshots</a></li>
+<li><a href="#isolation-assumptions">Isolation &amp; Network Assumptions</a></li>
+<li><a href="#operational-cleanup">Operational Hygiene &amp; Resource Cleanup</a></li>
+          </ul>
+        </details>
+
+        
+<section>
+  <h2 id="implemented-vs-recommended">Implemented Controls vs Recommended Practices<a class="heading-anchor" href="#implemented-vs-recommended" aria-label="Link to this section">#</a></h2>
+  <p>This page strictly distinguishes security controls enforced by Vessi's code today from operational deployment practices you must apply when running Vessi.</p>
+  <div class="table-wrap"><table><thead><tr><th>Area</th><th>Implemented in Vessi Code</th><th>Recommended Operator Practice</th></tr></thead><tbody><tr><td><strong><code>VIRTAX_API_KEY</code></strong></td><td>Read strictly from env via <code>Client::from_env()</code>; never persisted in <code>state.json</code> or <code>manifest.json</code>; never printed by <code>run_e2e.sh</code>.</td><td>Store in a root-only systemd <code>EnvironmentFile</code> (<code>chmod 0600</code>); never commit keys to git or shell history.</td></tr><tr><td><strong>CRI Unix socket</strong></td><td>Listens on <code>/run/vessi/vessid.sock</code>; creates parent dirs if absent.</td><td>Run <code>vessid</code> as root inside a <code>0700</code> parent directory (<code>/run/vessi</code>) because <code>vessid</code> binds with the process default umask.</td></tr><tr><td><strong>Ownership TCP RPC</strong> <span class="badge badge-branch">feat/live-migration</span></td><td><code>vessid</code> refuses non-loopback <code>--ownership-listen</code> unless cert, key, and client CA PEMs are all supplied (mutual TLS required).</td><td>Issue per-node certificates from a dedicated private CA; rotate regularly and restrict TCP <code>:9443</code> to cluster nodes.</td></tr><tr><td><strong>Admission webhooks</strong> <span class="badge badge-branch">feat/live-migration</span></td><td>Served over HTTPS (<code>rustls</code> <code>ring</code> provider) with zero-restart mtime-based <code>HotReloadTlsAcceptor</code>.</td><td>Rotate <code>webhook.crt</code>/<code>webhook.key</code> atomically; keep <code>failurePolicy: Fail</code> scoped via <code>namespaceSelector</code>.</td></tr><tr><td><strong><code>manifest.json</code></strong></td><td>Stores only SHA-256 hashes (<code>env_hashes</code>) of environment variables—never plaintext values.</td><td>Treat checkpoint directories and Virtax points (<code>pnt_*</code>) as sensitive artifacts anyway because guest RAM may contain secrets.</td></tr><tr><td><strong><code>state.json</code></strong></td><td>Written atomically via <code>state.json.tmp</code> + <code>sync_all</code> + <code>rename</code>.</td><td>Protect <code>/var/lib/vessi</code> with <code>chmod 0700</code>: <code>ContainerRecord.env</code> stores live container env vars on the local host.</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="memory-snapshot-secrets">Secrets &amp; State Inherited in Memory Snapshots<a class="heading-anchor" href="#memory-snapshot-secrets" aria-label="Link to this section">#</a></h2>
+  <p>Although <code>manifest.json</code> hashes environment variables with SHA-256, a Virtax <strong>point</strong> captures the full contents of guest RAM and the writable boot disk. Any secret already loaded into memory—decrypted config files, database passwords, API tokens, or TLS private keys—is preserved inside the point and cloned into every restored Pod.</p>
+  <ul>
+    <li><strong>Capture before tenant-specific secrets:</strong> Snapshot a generic warmed runtime before injecting per-tenant keys or credentials.</li>
+    <li><strong>Re-seed user-space PRNGs:</strong> Libraries that seed a PRNG at process start will emit duplicate sequences across restored Pods unless re-seeded from OS entropy post-restore.</li>
+    <li><strong>Restrict point access:</strong> Treat Virtax point IDs and storage pools with the same ACLs as live memory dumps or production VM images.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="isolation-assumptions">Isolation &amp; Network Assumptions<a class="heading-anchor" href="#isolation-assumptions" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>MicroVM boundary vs Linux security contexts:</strong> Workloads are isolated by KVM microVMs managed by Virtax. Vessi does <strong>not</strong> implement container-level AppArmor, Seccomp, sysctls, Linux capabilities, <code>MaskedPaths</code>, <code>ReadonlyPaths</code>, <code>NoNewPrivs</code>, or <code>ReadOnlyRootfs</code> inside guests (33 <code>critest</code> specs fail here).</li>
+    <li><strong><code>deny_egress</code> on restore:</strong> Restored VMs honor <code>manifest.json</code>'s <code>deny_egress</code> flag (<code>Egress::Nothing</code> vs <code>Egress::Everything</code>). Currently <code>vessid</code> always writes <code>deny_egress: false</code> during <code>CreateContainer</code> and <code>CheckpointPod</code>; there is no Pod annotation to enable <code>deny_egress</code> yet.</li>
+    <li><strong>No <code>NetworkPolicy</code> enforcement:</strong> On test clusters without a CNI policy controller, Kubernetes <code>NetworkPolicy</code> objects are accepted by the API server but do not block traffic. Apply VPC security groups or Virtax network rules for east-west isolation.</li>
+    <li><strong>Multi-tenant host caution:</strong> Because <code>vessi-migrator</code> runs <code>kubectl</code> subprocesses with its configured kubeconfig, bind its RBAC strictly to the minimum required verbs on <code>pods</code>, <code>nodes</code>, <code>replicasets</code>, <code>leases</code>, and <code>vessimigrations</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="operational-cleanup">Operational Hygiene &amp; Resource Cleanup<a class="heading-anchor" href="#operational-cleanup" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Audit orphaned resources periodically:</strong> Run <code>vx machine list</code>, <code>vx disk list</code>, and <code>vx point list</code> alongside <code>crictl pods --state NotReady</code>.</li>
+    <li><strong>Graceful shutdown:</strong> Stop <code>vessid</code> with <code>SIGINT</code> (Ctrl+C) or <code>SIGTERM</code> via systemd; abrupt <code>kill -9</code> is handled safely by startup reconciliation (R6), though graceful shutdown avoids interrupting active RPCs.</li>
+    <li><strong>Eviction failure policy</strong> <span class="badge badge-branch">feat/live-migration</span>: Failed live migrations block <code>kubectl drain</code> with HTTP <code>403</code> by default so stateful workloads are not silently cold-evicted. Set <code>vessi.dev/evict-on-migration-failure: "true"</code> only on Pods where losing in-memory state is acceptable.</li>
+  </ul>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../guides/benchmarks.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Performance &amp; Benchmarks</span></a><a class="pager-link next" href="../guides/troubleshooting.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Troubleshooting</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#implemented-vs-recommended">Implemented Controls vs Recommended Practices</a></li>
+<li><a class="" href="#memory-snapshot-secrets">Secrets &amp; State Inherited in Memory Snapshots</a></li>
+<li><a class="" href="#isolation-assumptions">Isolation &amp; Network Assumptions</a></li>
+<li><a class="" href="#operational-cleanup">Operational Hygiene &amp; Resource Cleanup</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

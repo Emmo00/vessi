@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quick Start &amp; Install | Vessi Documentation</title>
+  <meta name="description" content="Install Vessi, configure Virtax and stock kubelet v1.38.0, register the RuntimeClass, and run your first cold, checkpoint, and warm-restore Pods.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/getting-started/index.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Quick Start &amp; Install — Vessi Docs">
+  <meta property="og:description" content="Install Vessi, configure Virtax and stock kubelet v1.38.0, register the RuntimeClass, and run your first cold, checkpoint, and warm-restore Pods.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/getting-started/index.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Quick Start &amp; Install — Vessi Docs">
+  <meta name="twitter:description" content="Install Vessi, configure Virtax and stock kubelet v1.38.0, register the RuntimeClass, and run your first cold, checkpoint, and warm-restore Pods.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link active" href="../getting-started/index.html" aria-current="page"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Getting Started</span><span class="breadcrumb-sep">/</span><span aria-current="page">Quick Start &amp; Install</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Verified on EC2 Ubuntu 26.04</span></div>
+          <h1>Quick Start &amp; Install</h1>
+          <p class="page-lead">Step-by-step instructions to build Vessi, connect it to Virtax and stock Kubernetes <code>v1.38.0</code>, and complete a full cold-start &rarr; checkpoint &rarr; warm-restore workflow.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#prerequisites">Prerequisites &amp; Supported Environments</a></li>
+<li><a href="#build-and-install">1. Clone, Verify, Build &amp; Install</a></li>
+<li><a href="#configure-virtax">2. Verify Virtax Connectivity</a></li>
+<li><a href="#start-vessid">3. Start vessid</a></li>
+<li><a href="#configure-kubelet">4. Configure Stock kubelet v1.38.0</a></li>
+<li><a href="#create-runtimeclass">5. Create the vessi RuntimeClass</a></li>
+<li><a href="#first-workload">6. Deploy, Checkpoint &amp; Warm-Restore Your First Workload</a></li>
+<li><a href="#verify-cleanup">7. Verify &amp; Clean Up</a></li>
+          </ul>
+        </details>
+
+        
+<section>
+  <h2 id="prerequisites">Prerequisites &amp; Supported Environments<a class="heading-anchor" href="#prerequisites" aria-label="Link to this section">#</a></h2>
+  <p>Vessi splits cleanly between your <strong>build machine</strong> (any Linux or WSL environment) and your <strong>worker node</strong> (KVM-capable Linux host running Virtax and stock Kubernetes).</p>
+  <div class="table-wrap"><table><thead><tr><th>Component</th><th>Requirement / Verified Version</th><th>Notes</th></tr></thead><tbody><tr><td><strong>Build toolchain</strong></td><td>Rust <code>1.101.0</code> (<code>rust-toolchain.toml</code>)</td><td>Edition 2024, MSRV <code>1.100</code>. <code>protoc</code> is vendored via <code>protoc-bin-vendored = "3"</code>.</td></tr><tr><td><strong>Host OS &amp; CPU</strong></td><td>Linux <code>x86-64</code> with <code>/dev/kvm</code></td><td>Verified on Ubuntu 26.04.1 LTS, kernel <code>7.0.0-1021-aws</code>, 2 vCPU, 7.6 GiB RAM.</td></tr><tr><td><strong>Virtax cluster</strong></td><td><code>0.1.26</code> (single-node) or <code>0.1.30</code> (2-node live migration)</td><td>Requires <code>vx</code> CLI, <code>VIRTAX_API</code>, and <code>VIRTAX_API_KEY</code>. SDK pinned at <code>virtax = "=0.1.24"</code>.</td></tr><tr><td><strong>Kubernetes</strong></td><td>Stock <code>v1.38.0</code> binaries + <code>etcd 3.5.16</code></td><td><code>kube-apiserver</code>, <code>kube-controller-manager</code>, <code>kube-scheduler</code>, <code>kubelet</code>, <code>kubectl</code>.</td></tr><tr><td><strong>CRI tooling</strong></td><td><code>cri-tools v1.38.0</code></td><td>Provides <code>crictl</code> and <code>critest</code>.</td></tr></tbody></table></div>
+  <div class="callout callout-warning"><p class="callout-title">Do not install Docker on the Virtax host</p><p>Docker sets the host <code>iptables</code> <code>FORWARD</code> policy to <code>DROP</code>, which breaks outbound egress traffic from Virtax microVMs (image pulls and guest internet access). Keep Docker uninstalled on Virtax worker hosts.</p></div>
+</section>
+
+<section>
+  <h2 id="build-and-install">1. Clone, Verify, Build &amp; Install<a class="heading-anchor" href="#build-and-install" aria-label="Link to this section">#</a></h2>
+  <p>Run on your Linux/WSL build machine. On <code>feat/live-migration</code>, <code>make build</code> produces three binaries: <code>vessid</code>, <code>vessictl</code>, and <code>vessi-migrator</code>.</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">git clone https://github.com/Emmo00/vessi.git
+cd vessi
+
+<span class="tok-cmt"># Optional: switch to main if you do not want experimental live migration</span>
+<span class="tok-cmt"># git checkout main</span>
+
+make check   <span class="tok-cmt"># rustfmt --check, clippy -D warnings, cargo test --workspace (48 tests)</span>
+make build   <span class="tok-cmt"># builds target/debug/{vessid,vessictl,vessi-migrator}</span>
+
+<span class="tok-cmt"># Copy binaries onto your worker node&#x27;s PATH</span>
+sudo install <span class="tok-flag">-m</span> 755 target/debug/vessid /usr/local/bin/vessid
+sudo install <span class="tok-flag">-m</span> 755 target/debug/vessictl /usr/local/bin/vessictl
+sudo install <span class="tok-flag">-m</span> 755 target/debug/vessi-migrator /usr/local/bin/vessi-migrator</code></pre></div>
+  <p>If building inside WSL against a mounted Windows directory (<code>/mnt/c/...</code>), set <code>CARGO_TARGET_DIR="$HOME/vessi-target"</code> for much faster incremental builds.</p>
+</section>
+
+<section>
+  <h2 id="configure-virtax">2. Verify Virtax Connectivity<a class="heading-anchor" href="#configure-virtax" aria-label="Link to this section">#</a></h2>
+  <p>Follow the official Virtax documentation (<a href="https://docs.virtax.dev" rel="noopener noreferrer">docs.virtax.dev</a>) to deploy a cluster and obtain your control API endpoint and operator API key. Confirm the cluster has an alive worker and pool capacity before starting <code>vessid</code>:</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-cmt"># Replace placeholders with values from your Virtax cluster (never commit API keys)</span>
+export <span class="tok-key">VIRTAX_API</span>=<span class="tok-str">&quot;&lt;virtax-api-ip&gt;&quot;</span>
+export <span class="tok-key">VIRTAX_API_KEY</span>=<span class="tok-str">&quot;&lt;virtax-api-key&gt;&quot;</span>
+
+vx node list
+vx cluster totals</code></pre></div>
+</section>
+
+<section>
+  <h2 id="start-vessid">3. Start <code>vessid</code><a class="heading-anchor" href="#start-vessid" aria-label="Link to this section">#</a></h2>
+  <p>Run <code>vessid</code> as root on the Kubernetes worker node so it can bind <code>/run/vessi/vessid.sock</code> and write state under <code>/var/lib/vessi</code>:</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo env <span class="tok-key">VIRTAX_API</span>=<span class="tok-str">&quot;&lt;virtax-api-ip&gt;&quot;</span> <span class="tok-key">VIRTAX_API_KEY</span>=<span class="tok-str">&quot;&lt;virtax-api-key&gt;&quot;</span> \
+  vessid \
+  <span class="tok-flag">--socket</span> /run/vessi/vessid.sock \
+  <span class="tok-flag">--state-dir</span> /var/lib/vessi \
+  <span class="tok-flag">--node-name</span> vessi-node \
+  <span class="tok-flag">--network</span> vessi-pods</code></pre></div>
+  <p><strong>Placeholder reference:</strong></p>
+  <ul>
+    <li><code>&lt;virtax-api-ip&gt;</code> &mdash; IP or endpoint of the Virtax control API (e.g. <code>172.31.13.148</code>).</li>
+    <li><code>&lt;virtax-api-key&gt;</code> &mdash; Operator API key used by <code>virtax::Client::from_env()</code>.</li>
+    <li>Add <code>--virtax-worker &lt;worker-name&gt;</code> (<code>feat/live-migration</code>) to pin newly created microVMs 1:1 to a specific Virtax worker (required for multi-node live migration).</li>
+  </ul>
+  <div class="callout callout-note"><p class="callout-title">Trying kubelet registration without Virtax</p><p>Pass <code>--fake</code> to run <code>vessid</code> with the in-memory <code>FakeVirtaxBackend</code> (no <code>VIRTAX_API</code> or KVM needed). Useful for testing CRI RPCs, <code>kubelet</code> registration, and local contract workflows.</p></div>
+</section>
+
+<section>
+  <h2 id="configure-kubelet">4. Configure Stock <code>kubelet</code> v1.38.0<a class="heading-anchor" href="#configure-kubelet" aria-label="Link to this section">#</a></h2>
+  <p>Virtax microVMs run outside host systemd pod slices. On systemd hosts, you <strong>must</strong> set <code>cgroupsPerQOS: false</code> and <code>enforceNodeAllocatable: []</code> in <code>kubelet-config.yaml</code>; otherwise kubelet kills every running Vessi Pod within milliseconds of <code>ContainerStarted</code> (see <a href="../guides/kubernetes-integration.html#systemd-cgroups">Kubernetes Integration</a> for the exact root cause).</p>
+  <div class="code-block"><div class="code-header"><span>kubelet-config.yaml</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-yaml"><span class="tok-cmt"># /etc/vessi-k8s/kubelet-config.yaml</span>
+<span class="tok-key">apiVersion</span>: kubelet.config.k8s.io/v1beta1
+<span class="tok-key">kind</span>: KubeletConfiguration
+<span class="tok-key">cgroupDriver</span>: systemd
+<span class="tok-key">containerRuntimeEndpoint</span>: unix:///run/vessi/vessid.sock
+<span class="tok-key">cgroupsPerQOS</span>: <span class="tok-kw">false</span>
+<span class="tok-key">enforceNodeAllocatable</span>: []</code></pre></div>
+  <p>Start <code>kubelet</code> with the matching Vessi taint and node label so ordinary system Pods are not scheduled onto Vessi nodes:</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo kubelet \
+  <span class="tok-flag">--hostname-override</span>=vessi-node \
+  <span class="tok-flag">--node-ip</span>=<span class="tok-str">&quot;&lt;node-private-ip&gt;&quot;</span> \
+  <span class="tok-flag">--root-dir</span>=/var/lib/vessi-kubelet \
+  <span class="tok-flag">--kubeconfig</span>=/etc/vessi-k8s/kubelet.kubeconfig \
+  <span class="tok-flag">--config</span>=/etc/vessi-k8s/kubelet-config.yaml \
+  <span class="tok-flag">--register-with-taints</span>=vessi.dev/runtime=true:NoSchedule \
+  <span class="tok-flag">--node-labels</span>=vessi.dev/runtime=true</code></pre></div>
+</section>
+
+<section>
+  <h2 id="create-runtimeclass">5. Create the <code>vessi</code> RuntimeClass<a class="heading-anchor" href="#create-runtimeclass" aria-label="Link to this section">#</a></h2>
+  <p>Register the <code>vessi</code> handler with Kubernetes and confirm the node reports <code>Ready</code> and <code>vessi://0.1.0</code>:</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">kubectl apply <span class="tok-flag">-f</span> - &lt;&lt;<span class="tok-str">&#x27;EOF&#x27;</span>
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: vessi
+handler: vessi
+EOF
+
+kubectl get node vessi-node <span class="tok-flag">-o</span> wide
+<span class="tok-cmt"># Expect: STATUS=Ready  VERSION=v1.38.0  CONTAINER-RUNTIME=vessi://0.1.0</span></code></pre></div>
+</section>
+
+<section>
+  <h2 id="first-workload">6. Deploy, Checkpoint &amp; Warm-Restore Your First Workload<a class="heading-anchor" href="#first-workload" aria-label="Link to this section">#</a></h2>
+  <p>The demo manifests deploy a <code>docker.io/library/python:3.13-alpine</code> HTTP server that populates an in-memory lookup table over 5 seconds, generates a random 128-bit token strictly in RAM (never logged or written to disk), and serves <code>/healthz</code> and <code>/state</code> on port <code>8080</code>.</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh"><span class="tok-cmt"># 1. Start the cold Pod and wait for its 5 s warmup + readiness probe</span>
+kubectl apply <span class="tok-flag">-f</span> demo/manifests/cold-pod.yaml
+kubectl wait <span class="tok-flag">--for</span>=condition=Ready pod/vessi-demo-cold <span class="tok-flag">--timeout</span>=60s
+<span class="tok-key">IP1</span>=$(kubectl get pod vessi-demo-cold <span class="tok-flag">-o</span> jsonpath=<span class="tok-str">&#x27;{.status.podIP}&#x27;</span>)
+curl <span class="tok-flag">-sS</span> <span class="tok-str">&quot;http://${IP1}:8080/state&quot;</span>
+<span class="tok-cmt"># Note the &quot;token&quot;, &quot;hostname&quot;, and IP1</span>
+
+<span class="tok-cmt"># 2. Capture a non-disruptive checkpoint via CRI CheckpointPod</span>
+<span class="tok-key">SBX</span>=$(sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock pods <span class="tok-flag">--name</span> vessi-demo-cold <span class="tok-flag">-q</span>)
+sudo mkdir <span class="tok-flag">-p</span> /var/lib/vessi/checkpoints/warm-demo
+sudo vessictl checkpoint <span class="tok-str">&quot;$SBX&quot;</span> <span class="tok-flag">--output</span> /var/lib/vessi/checkpoints/warm-demo <span class="tok-flag">--timeout</span> 60
+
+<span class="tok-cmt"># Inspect manifest.json (contains SHA-256 env_hashes, never plaintext env values)</span>
+sudo vessictl inspect /var/lib/vessi/checkpoints/warm-demo
+
+<span class="tok-cmt"># Confirm source Pod stayed running throughout capture</span>
+curl <span class="tok-flag">-sS</span> <span class="tok-str">&quot;http://${IP1}:8080/healthz&quot;</span>   <span class="tok-cmt"># prints: ok</span>
+
+<span class="tok-cmt"># 3. Restore a second Pod warm via annotation (same token, distinct IP &amp; hostname)</span>
+kubectl apply <span class="tok-flag">-f</span> demo/manifests/restore-pod.yaml
+kubectl wait <span class="tok-flag">--for</span>=condition=Ready pod/vessi-demo-restore <span class="tok-flag">--timeout</span>=30s
+<span class="tok-key">IP2</span>=$(kubectl get pod vessi-demo-restore <span class="tok-flag">-o</span> jsonpath=<span class="tok-str">&#x27;{.status.podIP}&#x27;</span>)
+curl <span class="tok-flag">-sS</span> <span class="tok-str">&quot;http://${IP2}:8080/state&quot;</span>
+<span class="tok-cmt"># Expect: identical &quot;token&quot;, new &quot;hostname&quot;, IP2 != IP1, table_len=1000000</span></code></pre></div>
+</section>
+
+<section>
+  <h2 id="verify-cleanup">7. Verify &amp; Clean Up<a class="heading-anchor" href="#verify-cleanup" aria-label="Link to this section">#</a></h2>
+  <p>Delete both Pods and clean up stopped CRI sandboxes (kubelet calls <code>StopPodSandbox</code> immediately on deletion and defers <code>RemovePodSandbox</code> garbage collection for ~60 s+):</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">kubectl delete pod vessi-demo-restore vessi-demo-cold <span class="tok-flag">--wait</span>=true
+
+<span class="tok-cmt"># Optional: remove NotReady sandboxes immediately instead of waiting for kubelet GC</span>
+for sbx in $(sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock pods <span class="tok-flag">--state</span> NotReady <span class="tok-flag">-q</span>); do
+  sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock rmp <span class="tok-str">&quot;$sbx&quot;</span>
+done
+
+<span class="tok-cmt"># Confirm zero lingering microVMs</span>
+vx machine list</code></pre></div>
+  <p>To remove the saved checkpoint on disk, delete <code>/var/lib/vessi/checkpoints/warm-demo</code> and run <code>vx point remove &lt;point_id&gt;</code> using the <code>point_id</code> printed by <code>vessictl inspect</code>.</p>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../index.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Overview</span></a><a class="pager-link next" href="../concepts/architecture.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Architecture</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#prerequisites">Prerequisites &amp; Supported Environments</a></li>
+<li><a class="" href="#build-and-install">1. Clone, Verify, Build &amp; Install</a></li>
+<li><a class="" href="#configure-virtax">2. Verify Virtax Connectivity</a></li>
+<li><a class="" href="#start-vessid">3. Start vessid</a></li>
+<li><a class="" href="#configure-kubelet">4. Configure Stock kubelet v1.38.0</a></li>
+<li><a class="" href="#create-runtimeclass">5. Create the vessi RuntimeClass</a></li>
+<li><a class="" href="#first-workload">6. Deploy, Checkpoint &amp; Warm-Restore Your First Workload</a></li>
+<li><a class="" href="#verify-cleanup">7. Verify &amp; Clean Up</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

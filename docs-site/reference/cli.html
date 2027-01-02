@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CLI Reference | Vessi Documentation</title>
+  <meta name="description" content="Complete verified CLI flag, argument, environment variable, example, and error reference for vessid, vessictl, and vessi-migrator.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/reference/cli.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="CLI Reference — Vessi Docs">
+  <meta property="og:description" content="Complete verified CLI flag, argument, environment variable, example, and error reference for vessid, vessictl, and vessi-migrator.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/reference/cli.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="CLI Reference — Vessi Docs">
+  <meta name="twitter:description" content="Complete verified CLI flag, argument, environment variable, example, and error reference for vessid, vessictl, and vessi-migrator.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link" href="../guides/troubleshooting.html"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link active" href="../reference/cli.html" aria-current="page"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Reference</span><span class="breadcrumb-sep">/</span><span aria-current="page">CLI Reference</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Verified Against Clap Definitions</span></div>
+          <h1>CLI Reference</h1>
+          <p class="page-lead">Every implemented command, flag, default value, permission requirement, and example across <code>vessid</code>, <code>vessictl</code>, and <code>vessi-migrator</code>.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#vessid">vessid — CRI Runtime Daemon</a></li>
+<li><a href="#vessictl">vessictl — Checkpoint, Restore &amp; Spike CLI</a></li>
+<li><a href="#vessi-migrator">vessi-migrator — Live Migration Controller &amp; CLI feat/live-migration</a></li>
+          </ul>
+        </details>
+
+        
+<p>Every flag, default, and environment variable on this page is verified directly against <code>crates/vessi-daemon/src/main.rs</code>, <code>crates/vessi-ctl/src/main.rs</code>, and <code>crates/vessi-migrator/src/main.rs</code>.</p>
+
+<section>
+  <h2 id="vessid"><code>vessid</code> &mdash; CRI Runtime Daemon<a class="heading-anchor" href="#vessid" aria-label="Link to this section">#</a></h2>
+  <p><strong>Permissions:</strong> Typically run as <code>root</code> to bind <code>/run/vessi/vessid.sock</code> and persist state in <code>/var/lib/vessi</code>.</p>
+  <div class="table-wrap"><table><thead><tr><th>Flag</th><th>Default</th><th>Branch</th><th>Description</th></tr></thead><tbody><tr><td><code>--socket &lt;PATH&gt;</code></td><td><code>/run/vessi/vessid.sock</code></td><td>Both</td><td>Unix domain socket path serving CRI v1 &amp; <code>VessiOwnershipService</code></td></tr><tr><td><code>--state-dir &lt;PATH&gt;</code></td><td><code>/var/lib/vessi</code></td><td>Both</td><td>Directory containing <code>state.json</code> and <code>checkpoints/</code></td></tr><tr><td><code>--node-name &lt;NAME&gt;</code></td><td><code>vessi-node</code></td><td>Both</td><td>Value stamped into <code>vessi.dev/node</code> labels and used by reconciliation</td></tr><tr><td><code>--network &lt;NAME&gt;</code></td><td><code>vessi-pods</code></td><td>Both</td><td>Virtax network name created/reused for microVM <code>eth0</code> interfaces</td></tr><tr><td><code>--fake</code></td><td><code>false</code></td><td>Both</td><td>Use in-memory <code>FakeVirtaxBackend</code> (no Virtax credentials or KVM required)</td></tr><tr><td><code>--virtax-worker &lt;WORKER&gt;</code></td><td>none</td><td><span class="badge badge-branch">feat/live-migration</span></td><td>Pin newly created microVMs 1:1 to a specific Virtax worker</td></tr><tr><td><code>--ownership-listen &lt;ADDR&gt;</code></td><td>none</td><td><span class="badge badge-branch">feat/live-migration</span></td><td>Optional TCP address (e.g. <code>0.0.0.0:9443</code>) exposing <code>VessiOwnershipService</code></td></tr><tr><td><code>--ownership-tls-cert &lt;PATH&gt;</code></td><td>none</td><td><span class="badge badge-branch">feat/live-migration</span></td><td>Server TLS certificate PEM (required together with key + client CA)</td></tr><tr><td><code>--ownership-tls-key &lt;PATH&gt;</code></td><td>none</td><td><span class="badge badge-branch">feat/live-migration</span></td><td>Server TLS private key PEM</td></tr><tr><td><code>--ownership-tls-client-ca &lt;PATH&gt;</code></td><td>none</td><td><span class="badge badge-branch">feat/live-migration</span></td><td>Client CA certificate PEM for mutual TLS verification</td></tr></tbody></table></div>
+  <p><strong>Environment variables:</strong> <code>VIRTAX_API</code>, <code>VIRTAX_API_KEY</code> (required unless <code>--fake</code>), and <code>RUST_LOG</code> (default <code>info</code>).</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo env <span class="tok-key">VIRTAX_API</span>=172.31.13.148 <span class="tok-key">VIRTAX_API_KEY</span>=<span class="tok-str">&quot;&lt;api-key&gt;&quot;</span> \
+  vessid <span class="tok-flag">--socket</span> /run/vessi/vessid.sock <span class="tok-flag">--state-dir</span> /var/lib/vessi \
+  <span class="tok-flag">--node-name</span> vessi-node <span class="tok-flag">--network</span> vessi-pods</code></pre></div>
+  <p><strong>Common errors:</strong> Partial <code>--ownership-tls-*</code> flags exit immediately; non-loopback <code>--ownership-listen</code> without all three mTLS flags exits immediately.</p>
+</section>
+
+<section>
+  <h2 id="vessictl"><code>vessictl</code> &mdash; Checkpoint, Restore &amp; Spike CLI<a class="heading-anchor" href="#vessictl" aria-label="Link to this section">#</a></h2>
+  <p>Global flag: <code>--socket &lt;PATH&gt;</code> (default <code>/run/vessi/vessid.sock</code>).</p>
+
+  <h3 id="vessictl-inspect"><code>vessictl inspect &lt;CHECKPOINT_PATH&gt;</code><a class="heading-anchor" href="#vessictl-inspect" aria-label="Link to this section">#</a></h3>
+  <p>Reads <code>&lt;CHECKPOINT_PATH&gt;/manifest.json</code> locally and prints pretty-formatted JSON. Does not require <code>vessid</code> socket access (only read access to the directory).</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo vessictl inspect /var/lib/vessi/checkpoints/warm-demo</code></pre></div>
+
+  <h3 id="vessictl-checkpoint"><code>vessictl checkpoint &lt;POD_SANDBOX_ID&gt; --output &lt;DIR&gt; [--timeout 60]</code><a class="heading-anchor" href="#vessictl-checkpoint" aria-label="Link to this section">#</a></h3>
+  <p>Creates <code>&lt;DIR&gt;</code> if missing (resolving relative paths against cwd), queries <code>ListContainers</code> for running containers in <code>&lt;POD_SANDBOX_ID&gt;</code>, and invokes CRI <code>CheckpointPod</code> with gRPC timeout <code>--timeout</code> seconds. Requires write access to <code>--socket</code>.</p>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo vessictl checkpoint sbx-0123abcd <span class="tok-flag">--output</span> /var/lib/vessi/checkpoints/warm-demo <span class="tok-flag">--timeout</span> 60
+<span class="tok-cmt"># Output: checkpointed sandbox sbx-0123abcd to /var/lib/vessi/checkpoints/warm-demo</span></code></pre></div>
+  <p><strong>Common errors:</strong> <code>no running containers found in sandbox</code>; <code>output_path must be empty</code> (if reusing a directory without clearing it first); <code>DeadlineExceeded</code>.</p>
+
+  <h3 id="vessictl-restore"><code>vessictl restore &lt;CHECKPOINT_PATH&gt; [OPTIONS]</code><a class="heading-anchor" href="#vessictl-restore" aria-label="Link to this section">#</a></h3>
+  <p>Reads <code>manifest.json</code> from <code>&lt;CHECKPOINT_PATH&gt;</code>, constructs a matching CRI <code>RestorePodRequest</code>, and optionally calls <code>StartContainer</code>.</p>
+  <div class="table-wrap"><table><thead><tr><th>Flag</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>--name &lt;NAME&gt;</code></td><td><code>restored-pod</code></td><td>Restored Pod sandbox name</td></tr><tr><td><code>--namespace &lt;NS&gt;</code></td><td><code>default</code></td><td>Restored Pod namespace</td></tr><tr><td><code>--env &lt;KEY=VAL&gt;</code></td><td>none (repeatable)</td><td>Environment variables matching the checkpoint's <code>env_hashes</code></td></tr><tr><td><code>--timeout &lt;SECS&gt;</code></td><td><code>60</code></td><td>gRPC deadline passed to <code>RestorePod</code></td></tr><tr><td><code>--start</code></td><td><code>false</code></td><td>Also invoke <code>StartContainer</code> after <code>RestorePod</code> returns <code>CREATED</code></td></tr></tbody></table></div>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo vessictl restore /var/lib/vessi/checkpoints/warm-demo \
+  <span class="tok-flag">--name</span> restored-demo <span class="tok-flag">--env</span> <span class="tok-key">PORT</span>=8080 <span class="tok-flag">--env</span> <span class="tok-key">WARMUP_SECONDS</span>=5 <span class="tok-flag">--timeout</span> 60 <span class="tok-flag">--start</span>
+<span class="tok-cmt"># Output:</span>
+<span class="tok-cmt"># restored sandbox: sbx-...</span>
+<span class="tok-cmt">#   container app -&gt; ctr-... (CREATED)</span>
+<span class="tok-cmt">#   started ctr-...</span></code></pre></div>
+  <p><strong>Common errors:</strong> <code>invalid --env '...', expected KEY=VALUE</code>; <code>environment mismatch</code> when any env var differs from the checkpoint (remember Kubernetes service-link env vars if <code>enableServiceLinks</code> was not <code>false</code>!).</p>
+
+  <h3 id="vessictl-spike"><code>vessictl spike &lt;s1s2|s4|s6&gt;</code><a class="heading-anchor" href="#vessictl-spike" aria-label="Link to this section">#</a></h3>
+  <p>Runs direct Virtax SDK verification spikes (requires <code>VIRTAX_API</code> and <code>VIRTAX_API_KEY</code>; does not require <code>vessid</code>):</p>
+  <div class="table-wrap"><table><thead><tr><th>Subcommand</th><th>Flags &amp;amp; Defaults</th><th>Purpose</th></tr></thead><tbody><tr><td><code>spike s1s2</code></td><td><code>--image python:3.13-alpine</code>, <code>--network vessi-spike</code></td><td>Boots OCI VM, captures point, forks, verifies RAM token + new IP/hostname, cleans up</td></tr><tr><td><code>spike s4</code></td><td><code>--image busybox:1.37</code>, <code>--network vessi-spike</code></td><td>Runs containers exiting with codes <code>0</code> and <code>7</code>, prints <code>phase</code> and <code>ended</code></td></tr><tr><td><code>spike s6</code> (alias <code>live-move</code>) <span class="badge badge-branch">feat/live-migration</span></td><td><code>--from-worker &lt;W&gt;</code>, <code>--to-worker &lt;W&gt;</code>, <code>--image</code>, <code>--network</code>, <code>--max-downtime-ms</code>, <code>--dirty-mb 0</code>, <code>--skip-direct-tcp</code></td><td>Cross-worker live move with progress stream, optional dirty-RAM loop, and 100 Hz direct TCP probe</td></tr></tbody></table></div>
+</section>
+
+<section>
+  <h2 id="vessi-migrator"><code>vessi-migrator</code> &mdash; Live Migration Controller &amp; CLI <span class="badge badge-branch">feat/live-migration</span><a class="heading-anchor" href="#vessi-migrator" aria-label="Link to this section">#</a></h2>
+  <p>Uses <code>kubectl</code> subprocess calls (optional <code>--kubeconfig</code>) and connects directly to Virtax via <code>VIRTAX_API</code> / <code>VIRTAX_API_KEY</code>. Logs go to <code>stderr</code> so <code>--json</code> stdout stays clean.</p>
+
+  <h3 id="migrator-controller"><code>vessi-migrator controller</code><a class="heading-anchor" href="#migrator-controller" aria-label="Link to this section">#</a></h3>
+  <div class="table-wrap"><table><thead><tr><th>Flag</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>-n, --namespace &lt;NS&gt;</code></td><td>all namespaces</td><td>Restrict controller watching to one namespace</td></tr><tr><td><code>--lease-namespace &lt;NS&gt;</code></td><td><code>default</code></td><td>Namespace storing leader-election <code>Lease</code></td></tr><tr><td><code>--lease-name &lt;NAME&gt;</code></td><td><code>vessi-migrator-leader</code></td><td>Name of the <code>coordination.k8s.io/v1</code> <code>Lease</code></td></tr><tr><td><code>--holder-id &lt;ID&gt;</code></td><td>auto UUID</td><td>Leader identity written to <code>Lease.spec.holderIdentity</code></td></tr><tr><td><code>--webhook-listen &lt;ADDR&gt;</code></td><td><code>0.0.0.0:9444</code></td><td>HTTPS bind address for <code>/mutate-pods</code>, <code>/validate-eviction</code>, <code>/healthz</code></td></tr><tr><td><code>--webhook-tls-cert &lt;PATH&gt;</code></td><td><em>required</em></td><td>Webhook TLS certificate PEM (hot-reloaded on mtime change)</td></tr><tr><td><code>--webhook-tls-key &lt;PATH&gt;</code></td><td><em>required</em></td><td>Webhook TLS private key PEM</td></tr><tr><td><code>--kubeconfig &lt;PATH&gt;</code></td><td>default kubectl</td><td>Optional kubeconfig path passed to <code>kubectl</code></td></tr><tr><td><code>--ownership-port &lt;PORT&gt;</code></td><td><code>9443</code></td><td>Default TCP port for <code>vessid</code> <code>VessiOwnershipService</code></td></tr><tr><td><code>--tls-ca / --tls-cert / --tls-key</code></td><td>none</td><td>Client mTLS files (all 3 must be set together if used)</td></tr><tr><td><code>--ready-timeout-secs &lt;SECS&gt;</code></td><td><code>60</code></td><td>Timeout waiting for destination Pod readiness</td></tr><tr><td><code>--poll-interval-ms &lt;MS&gt;</code></td><td><code>500</code></td><td>Reconcile loop polling interval</td></tr><tr><td><code>--default-max-downtime-ms &lt;MS&gt;</code></td><td>none</td><td>Default Virtax pause budget for auto-created node-drain CRs</td></tr></tbody></table></div>
+
+  <h3 id="migrator-migrate"><code>vessi-migrator migrate &lt;POD&gt;</code><a class="heading-anchor" href="#migrator-migrate" aria-label="Link to this section">#</a></h3>
+  <div class="table-wrap"><table><thead><tr><th>Flag</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>-n, --namespace &lt;NS&gt;</code></td><td><code>default</code></td><td>Namespace of the source Pod</td></tr><tr><td><code>--to-node &lt;NODE&gt;</code></td><td>auto-selected</td><td>Target Kubernetes node name</td></tr><tr><td><code>--max-downtime-ms &lt;MS&gt;</code></td><td>none</td><td>Max Virtax switch-over pause budget (ms)</td></tr><tr><td><code>--delete-source</code></td><td><code>true</code></td><td>Delete source Pod after adoption/relinquish (always true for <code>ReplicaSet</code> Pods)</td></tr><tr><td><code>--ready-timeout-secs &lt;SECS&gt;</code></td><td><code>90</code></td><td>Seconds to wait for completion</td></tr><tr><td><code>--direct</code></td><td><code>false</code></td><td>Phase 3 direct standalone migration bypassing <code>VessiMigration</code> CR</td></tr><tr><td><code>--kubeconfig</code> / <code>--ownership-port</code> / <code>--tls-*</code></td><td>same as controller</td><td>Cluster &amp; mTLS connection settings</td></tr><tr><td><code>--json</code></td><td><code>false</code></td><td>Print structured <code>MigrationReport</code> JSON to stdout</td></tr></tbody></table></div>
+  <div class="callout callout-note"><p class="callout-title">Setting deleteSource: false</p><p>Because <code>--delete-source</code> is a <code>clap</code> boolean flag with <code>default_value_t = true</code>, <code>--delete-source=false</code> is not accepted on the command line. To keep source Pod A alive after migration (for coexistence testing), apply a <code>VessiMigration</code> CR YAML manifest with <code>spec.deleteSource: false</code>.</p></div>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../guides/troubleshooting.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Troubleshooting</span></a><a class="pager-link next" href="../reference/configuration.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">Configuration Reference</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#vessid">vessid — CRI Runtime Daemon</a></li>
+<li><a class="" href="#vessictl">vessictl — Checkpoint, Restore &amp; Spike CLI</a></li>
+<li><a class="toc-sub" href="#vessictl-inspect">vessictl inspect &lt;CHECKPOINT_PATH&gt;</a></li>
+<li><a class="toc-sub" href="#vessictl-checkpoint">vessictl checkpoint &lt;POD_SANDBOX_ID&gt; --output &lt;DIR&gt; [--timeout 60]</a></li>
+<li><a class="toc-sub" href="#vessictl-restore">vessictl restore &lt;CHECKPOINT_PATH&gt; [OPTIONS]</a></li>
+<li><a class="toc-sub" href="#vessictl-spike">vessictl spike &lt;s1s2|s4|s6&gt;</a></li>
+<li><a class="" href="#vessi-migrator">vessi-migrator — Live Migration Controller &amp; CLI feat/live-migration</a></li>
+<li><a class="toc-sub" href="#migrator-controller">vessi-migrator controller</a></li>
+<li><a class="toc-sub" href="#migrator-migrate">vessi-migrator migrate &lt;POD&gt;</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>

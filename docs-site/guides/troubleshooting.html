@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" data-root="..">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting | Vessi Documentation</title>
+  <meta name="description" content="Practical troubleshooting runbooks for Vessi startup, Virtax connectivity, kubelet cgroupsPerQOS, image/disk errors, checkpoint/restore mismatches, networking, cleanup, and daemon crashes.">
+  <link rel="canonical" href="https://emmo00.github.io/vessi/guides/troubleshooting.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vessi Documentation">
+  <meta property="og:title" content="Troubleshooting — Vessi Docs">
+  <meta property="og:description" content="Practical troubleshooting runbooks for Vessi startup, Virtax connectivity, kubelet cgroupsPerQOS, image/disk errors, checkpoint/restore mismatches, networking, cleanup, and daemon crashes.">
+  <meta property="og:url" content="https://emmo00.github.io/vessi/guides/troubleshooting.html">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Troubleshooting — Vessi Docs">
+  <meta name="twitter:description" content="Practical troubleshooting runbooks for Vessi startup, Virtax connectivity, kubelet cgroupsPerQOS, image/disk errors, checkpoint/restore mismatches, networking, cleanup, and daemon crashes.">
+  <link rel="icon" type="image/svg+xml" href="../assets/images/favicon.svg">
+  <script>(function(){try{var t=localStorage.getItem('vessi-docs-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-controls="site-sidebar" aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <a class="brand" href="../index.html">
+          <span class="brand-mark" aria-hidden="true">V</span>
+          <span>Vessi Docs</span>
+        </a>
+        <span class="version-pill">v0.1.0</span>
+      </div>
+      <div class="header-right">
+        <button type="button" class="search-trigger" id="search-trigger" aria-label="Search documentation">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span class="search-trigger-label">Search docs...</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <a class="icon-btn" href="https://github.com/Emmo00/vessi" rel="noopener noreferrer" aria-label="Vessi on GitHub">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.02 1.76 2.68 1.25 3.34.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.35.78 1.05.78 2.12v3.14c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+          <span class="gh-label">GitHub</span>
+        </a>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme" title="Toggle color theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <nav class="sidebar" id="site-sidebar" aria-label="Documentation navigation">
+<div class="nav-group">
+<p class="nav-group-title">Overview</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../index.html"><span>Overview</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Getting Started</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../getting-started/index.html"><span>Quick Start &amp; Install</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Concepts</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../concepts/architecture.html"><span>Architecture</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Capabilities</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../capabilities/index.html"><span>Core Capabilities</span></a></li>
+<li><a class="nav-link" href="../capabilities/checkpoint-restore.html"><span>Checkpoint &amp; Restore</span></a></li>
+<li><a class="nav-link" href="../capabilities/live-migration.html"><span>Live Migration &amp; Drain</span><span class="nav-tag">live-mig</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Operational Guides</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../guides/kubernetes-integration.html"><span>Kubernetes Integration</span></a></li>
+<li><a class="nav-link" href="../guides/benchmarks.html"><span>Performance &amp; Benchmarks</span></a></li>
+<li><a class="nav-link" href="../guides/security-operations.html"><span>Security &amp; Operations</span></a></li>
+<li><a class="nav-link active" href="../guides/troubleshooting.html" aria-current="page"><span>Troubleshooting</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Reference</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../reference/cli.html"><span>CLI Reference</span></a></li>
+<li><a class="nav-link" href="../reference/configuration.html"><span>Configuration Reference</span></a></li>
+<li><a class="nav-link" href="../reference/cri-compatibility.html"><span>CRI Compatibility</span></a></li>
+<li><a class="nav-link" href="../reference/limitations-roadmap.html"><span>Limitations &amp; Roadmap</span></a></li>
+</ul></div>
+<div class="nav-group">
+<p class="nav-group-title">Development</p>
+<ul class="nav-list">
+<li><a class="nav-link" href="../contributing/index.html"><span>Development &amp; Contributing</span></a></li>
+</ul></div>
+</nav>
+
+    <main class="content-wrap" id="main-content">
+      <article class="article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Vessi Docs</a><span class="breadcrumb-sep">/</span><span>Operational Guides</span><span class="breadcrumb-sep">/</span><span aria-current="page">Troubleshooting</span>
+        </nav>
+
+        <header class="page-header">
+          <div class="page-badges"><span class="badge badge-tested">Runbooks Verified Live</span></div>
+          <h1>Troubleshooting</h1>
+          <p class="page-lead">Diagnostic commands, root causes, and verified fixes for the twelve most common failure scenarios in Vessi and Virtax.</p>
+        </header>
+
+        <details class="toc-inline">
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#vessid-startup">1. vessid Fails to Start</a></li>
+<li><a href="#virtax-connectivity">2. Virtax Connection or Worker Placement Failures</a></li>
+<li><a href="#kubelet-socket">3. kubelet Fails to Connect to CRI Socket</a></li>
+<li><a href="#runtimeclass-scheduling">4. Pods Stuck in Pending ( RuntimeClass / Taints)</a></li>
+<li><a href="#premature-pod-kill">5. Pods Killed 0.3–2 ms After ContainerStarted</a></li>
+<li><a href="#image-disk-errors">6. Image Pull &amp; Disk Errors</a></li>
+<li><a href="#scope-rejections">7. Out-of-Scope Pod Startup Failures</a></li>
+<li><a href="#checkpoint-failures">8. CheckpointPod Failures</a></li>
+<li><a href="#restore-incompatibility">9. Restore Incompatibility ( vessi.dev/restore-from )</a></li>
+<li><a href="#networking-issues">10. Networking &amp; Post-Migration ClusterIP Timeouts</a></li>
+<li><a href="#cleanup-orphans">11. Deferred Cleanup &amp; Orphaned Resources</a></li>
+<li><a href="#daemon-crashes">12. Daemon Crashes &amp; Stuck Live Migrations feat/live-migration</a></li>
+          </ul>
+        </details>
+
+        
+<p>Practical symptom &rarr; cause &rarr; diagnostic &rarr; fix runbooks verified against Vessi's source code and live EC2 deployments.</p>
+
+<section>
+  <h2 id="vessid-startup">1. <code>vessid</code> Fails to Start<a class="heading-anchor" href="#vessid-startup" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> Exits immediately with missing env var, TLS error, or bind error.</li>
+    <li><strong>Likely causes:</strong> Missing <code>VIRTAX_API</code> / <code>VIRTAX_API_KEY</code> (without <code>--fake</code>); partial <code>--ownership-tls-*</code> flags; non-loopback <code>--ownership-listen</code> without all three mTLS flags; insufficient permissions on <code>/run/vessi</code> or <code>/var/lib/vessi</code>.</li>
+    <li><strong>Diagnostic:</strong></li>
+  </ul>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo journalctl <span class="tok-flag">-u</span> vessid <span class="tok-flag">-n</span> 50 <span class="tok-flag">--no-pager</span>
+ls <span class="tok-flag">-ld</span> /run/vessi /var/lib/vessi</code></pre></div>
+  <p><strong>Fix:</strong> Provide both <code>VIRTAX_API</code> and <code>VIRTAX_API_KEY</code> (or pass <code>--fake</code> for offline testing). When using <code>--ownership-listen</code> on a non-loopback IP, pass all three of <code>--ownership-tls-cert</code>, <code>--ownership-tls-key</code>, and <code>--ownership-tls-client-ca</code>.</p>
+</section>
+
+<section>
+  <h2 id="virtax-connectivity">2. Virtax Connection or Worker Placement Failures<a class="heading-anchor" href="#virtax-connectivity" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> <code>Unavailable</code>, <code>worker ... not found</code>, or <code>conflict: worker ... is not eligible for placement</code>.</li>
+    <li><strong>Diagnostic:</strong></li>
+  </ul>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">vx node list
+vx cluster totals</code></pre></div>
+  <p><strong>Fix:</strong> Confirm <code>ctl-0</code> and target workers report <code>MEMBERSHIP=Serving</code>, <code>PLACEMENT=Included</code>, <code>HEALTH=Alive</code>, and sufficient free memory/pool space. Verify <code>--virtax-worker</code> matches the exact worker name reported by <code>vx node list</code>.</p>
+</section>
+
+<section>
+  <h2 id="kubelet-socket">3. <code>kubelet</code> Fails to Connect to CRI Socket<a class="heading-anchor" href="#kubelet-socket" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> Node remains <code>NotReady</code>; kubelet logs <code>no such file or directory</code> or <code>connection refused</code> on the runtime endpoint.</li>
+    <li><strong>Diagnostic:</strong></li>
+  </ul>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">ls <span class="tok-flag">-l</span> /run/vessi/vessid.sock
+sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock info</code></pre></div>
+  <p><strong>Fix:</strong> Ensure <code>containerRuntimeEndpoint</code> includes the <code>unix://</code> prefix (<code>unix:///run/vessi/vessid.sock</code>) and matches <code>vessid --socket</code>. Start <code>vessid</code> before <code>kubelet</code>.</p>
+</section>
+
+<section>
+  <h2 id="runtimeclass-scheduling">4. Pods Stuck in <code>Pending</code> (<code>RuntimeClass</code> / Taints)<a class="heading-anchor" href="#runtimeclass-scheduling" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> Pod never schedules or fails sandbox creation with <code>unsupported runtime handler</code>.</li>
+    <li><strong>Diagnostic:</strong></li>
+  </ul>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">kubectl get runtimeclass
+kubectl describe pod &lt;pod-name&gt; | tail <span class="tok-flag">-n</span> 25</code></pre></div>
+  <p><strong>Fix:</strong> Apply the <code>RuntimeClass</code> named <code>vessi</code> with <code>handler: vessi</code>. Add both <code>nodeSelector: { vessi.dev/runtime: "true" }</code> and the matching <code>NoSchedule</code> toleration to the Pod spec.</p>
+</section>
+
+<section>
+  <h2 id="premature-pod-kill">5. Pods Killed 0.3–2 ms After <code>ContainerStarted</code><a class="heading-anchor" href="#premature-pod-kill" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> Container starts, briefly enters <code>Running</code>, and is immediately stopped/killed by kubelet on a systemd host.</li>
+    <li><strong>Cause:</strong> Default <code>cgroupsPerQOS: true</code> causes systemd to auto-reap the empty host pod slice, triggering kubelet's <code>!pcm.Exists(pod)</code> kill path.</li>
+    <li><strong>Fix:</strong> Set <strong>both</strong> <code>cgroupsPerQOS: false</code> and <code>enforceNodeAllocatable: []</code> in <code>kubelet-config.yaml</code>, then restart kubelet.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="image-disk-errors">6. Image Pull &amp; Disk Errors<a class="heading-anchor" href="#image-disk-errors" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> <code>image '&lt;ref&gt;' has not been pulled on this node</code>, timeout pulling from registry, or out-of-space errors in Virtax.</li>
+    <li><strong>Diagnostic:</strong></li>
+  </ul>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo crictl <span class="tok-flag">--runtime-endpoint</span> unix:///run/vessi/vessid.sock images
+vx disk list
+sudo iptables <span class="tok-flag">-S</span> FORWARD</code></pre></div>
+  <p><strong>Fix:</strong> Verify Docker is not installed (<code>-P FORWARD DROP</code> blocks Virtax egress). Check Virtax storage pool capacity via <code>vx cluster totals</code> and remove stale container disks if full.</p>
+</section>
+
+<section>
+  <h2 id="scope-rejections">7. Out-of-Scope Pod Startup Failures<a class="heading-anchor" href="#scope-rejections" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> <code>FailedCreatePodSandBox</code> or <code>Failed</code> with <code>MountUnsupported</code>, <code>MultiContainerUnsupported</code>, <code>HostNetworkUnsupported</code>, or <code>HostPortUnsupported</code>.</li>
+    <li><strong>Common cause:</strong> Omitting <code>automountServiceAccountToken: false</code> causes Kubernetes to inject a projected token mount at <code>/var/run/secrets/kubernetes.io/serviceaccount</code>, which Vessi rejects.</li>
+    <li><strong>Fix:</strong> Set <code>automountServiceAccountToken: false</code>, remove user volumes and init/sidecar containers, and avoid <code>hostNetwork: true</code> / <code>hostPort</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="checkpoint-failures">8. <code>CheckpointPod</code> Failures<a class="heading-anchor" href="#checkpoint-failures" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> <code>caller deadline (grpc-timeout) is required</code>, <code>output_path must be empty</code>, <code>must already exist</code>, or <code>container must be running to checkpoint</code>.</li>
+    <li><strong>Fix:</strong> Always pass a positive <code>--timeout</code> in <code>vessictl checkpoint</code> (or gRPC <code>grpc-timeout</code> metadata). Ensure the output directory is absolute and empty before calling CRI directly (<code>vessictl checkpoint</code> creates the directory if missing). Confirm the container is <code>Running</code> and not <code>FrozenForMove</code>.</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="restore-incompatibility">9. Restore Incompatibility (<code>vessi.dev/restore-from</code>)<a class="heading-anchor" href="#restore-incompatibility" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> <code>FailedCreatePodSandBox</code> or <code>CreateContainer</code> returns <code>FailedPrecondition</code> (e.g. <code>No such file or directory</code> on <code>manifest.json</code> or <code>environment mismatch: variable names or value hashes differ from checkpoint</code>).</li>
+    <li><strong>Note:</strong> This is <em>intentional</em> R12 fail-safety—Vessi refuses to silently fall back to a cold boot.</li>
+    <li><strong>Diagnostic:</strong></li>
+  </ul>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">sudo vessictl inspect /var/lib/vessi/checkpoints/&lt;name&gt;
+kubectl describe pod &lt;pod-name&gt; | tail <span class="tok-flag">-n</span> 20</code></pre></div>
+  <p><strong>Fix:</strong> Confirm <code>&lt;state_dir&gt;/checkpoints/&lt;name&gt;/manifest.json</code> exists on the node running the Pod. Match <code>container_name</code>, <code>image</code>, <code>command</code>, <code>args</code>, <code>workingDir</code>, <code>user</code>, CPU/memory limits (after 128 MiB rounding), and exact <code>env</code> keys/values. Set <code>enableServiceLinks: false</code> on both cold and restored Pods to prevent dynamic K8s service-link env vars from changing <code>env_hashes</code>.</p>
+</section>
+
+<section>
+  <h2 id="networking-issues">10. Networking &amp; Post-Migration <code>ClusterIP</code> Timeouts<a class="heading-anchor" href="#networking-issues" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> Pod IP unreachable from host, or (on <code>feat/live-migration</code>) <code>ClusterIP</code> times out from a remote node after live migration while working locally.</li>
+    <li><strong>Diagnostic:</strong></li>
+  </ul>
+  <div class="code-block"><div class="code-header"><span>sh</span><button type="button" class="copy-btn" data-label="Copy" aria-label="Copy code snippet">Copy</button></div><pre><code class="lang-sh">ip route get &lt;pod-ip&gt;
+sudo conntrack <span class="tok-flag">-L</span> | grep &lt;pod-ip&gt; || true
+sudo iptables <span class="tok-flag">-t</span> nat <span class="tok-flag">-S</span> KUBE-POSTROUTING</code></pre></div>
+  <p><strong>Fix:</strong> If direct Pod IP fails, check <code>virtax-net0</code> exists and <code>FORWARD</code> policy is not <code>DROP</code>. If remote <code>ClusterIP</code> fails <em>after a live move</em> on <code>feat/live-migration</code>, this is the known shared <code>10.64.0.1/32</code> <code>MASQUERADE</code> limitation—connect directly to the Pod IP or see <a href="../capabilities/live-migration.html#networking-matrix">Live Migration Networking Matrix</a>.</p>
+</section>
+
+<section>
+  <h2 id="cleanup-orphans">11. Deferred Cleanup &amp; Orphaned Resources<a class="heading-anchor" href="#cleanup-orphans" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong>Symptom:</strong> <code>crictl pods</code> still shows <code>NotReady</code> sandboxes after <code>kubectl delete pod</code>, or <code>vx machine list</code> shows unexpected machines.</li>
+    <li><strong>Fix:</strong> Remember kubelet defers <code>RemovePodSandbox</code> GC for ~60 s+. Run <code>crictl rmp &lt;sandbox-id&gt;</code> to clean up immediately, or restart <code>vessid</code> to trigger startup reconciliation (note: migrating or remote-worker machines are intentionally shielded).</li>
+  </ul>
+</section>
+
+<section>
+  <h2 id="daemon-crashes">12. Daemon Crashes &amp; Stuck Live Migrations <span class="badge badge-branch">feat/live-migration</span><a class="heading-anchor" href="#daemon-crashes" aria-label="Link to this section">#</a></h2>
+  <ul>
+    <li><strong><code>kill -9 vessid</code>:</strong> Restarting <code>vessid</code> runs <code>reconcile_on_startup_with_worker()</code>, re-attaches log pumps/exit watchers for <code>Owned</code> running containers, and self-heals any <code>FrozenForMove</code> source record whose VM was already adopted on another node.</li>
+    <li><strong>VM stuck in <code>arriving</code> phase:</strong> <code>vessi-migrator</code> automatically invokes <code>bring_machine_back(silent=true)</code> and unfreezes the source container on its next reconcile pass.</li>
+    <li><strong>Inspection command:</strong> <code>kubectl get vmig -A</code> displays <code>PHASE</code>, <code>POD</code>, <code>DEST-POD</code>, <code>FROM</code>, <code>TO</code>, and <code>EPOCH</code>.</li>
+  </ul>
+</section>
+
+
+        <nav class="pager" aria-label="Pagination"><a class="pager-link prev" href="../guides/security-operations.html"><span class="pager-dir">&larr; Previous</span><span class="pager-title">Security &amp; Operations</span></a><a class="pager-link next" href="../reference/cli.html"><span class="pager-dir">Next &rarr;</span><span class="pager-title">CLI Reference</span></a></nav>
+
+        <footer class="site-footer">
+          <span>Vessi v0.1.0 &middot; Apache-2.0 License &middot; Docs baseline: <code>feat/live-migration</code> (<code>b805dd3</code>)</span>
+          <span>
+            <a href="https://github.com/Emmo00/vessi" rel="noopener noreferrer">Repository</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/conformance.md" rel="noopener noreferrer">Conformance</a> &middot;
+            <a href="https://github.com/Emmo00/vessi/blob/feat/live-migration/docs/spikes.md" rel="noopener noreferrer">Spikes &amp; Evidence</a>
+          </span>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="toc-panel" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ul class="toc-list">
+        <li><a class="" href="#vessid-startup">1. vessid Fails to Start</a></li>
+<li><a class="" href="#virtax-connectivity">2. Virtax Connection or Worker Placement Failures</a></li>
+<li><a class="" href="#kubelet-socket">3. kubelet Fails to Connect to CRI Socket</a></li>
+<li><a class="" href="#runtimeclass-scheduling">4. Pods Stuck in Pending ( RuntimeClass / Taints)</a></li>
+<li><a class="" href="#premature-pod-kill">5. Pods Killed 0.3–2 ms After ContainerStarted</a></li>
+<li><a class="" href="#image-disk-errors">6. Image Pull &amp; Disk Errors</a></li>
+<li><a class="" href="#scope-rejections">7. Out-of-Scope Pod Startup Failures</a></li>
+<li><a class="" href="#checkpoint-failures">8. CheckpointPod Failures</a></li>
+<li><a class="" href="#restore-incompatibility">9. Restore Incompatibility ( vessi.dev/restore-from )</a></li>
+<li><a class="" href="#networking-issues">10. Networking &amp; Post-Migration ClusterIP Timeouts</a></li>
+<li><a class="" href="#cleanup-orphans">11. Deferred Cleanup &amp; Orphaned Resources</a></li>
+<li><a class="" href="#daemon-crashes">12. Daemon Crashes &amp; Stuck Live Migrations feat/live-migration</a></li>
+      </ul>
+    </aside>
+  </div>
+
+  <div class="search-modal" id="search-modal" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-dialog">
+      <div class="search-input-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" class="search-input" id="search-input" placeholder="Search concepts, RPCs, CLI flags, errors..." autocomplete="off" spellcheck="false">
+        <button type="button" class="search-close-btn" id="search-close">Esc</button>
+      </div>
+      <ul class="search-results" id="search-results" role="listbox"></ul>
+      <div class="search-footer">
+        <span><span class="kbd">&uarr;&darr;</span> Navigate</span>
+        <span><span class="kbd">Enter</span> Open</span>
+        <span><span class="kbd">/</span> or <span class="kbd">Ctrl K</span> Search</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/js/search-index.js"></script>
+  <script src="../assets/js/main.js"></script>
+</body>
+</html>
